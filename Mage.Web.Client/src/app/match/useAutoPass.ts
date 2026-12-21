@@ -19,17 +19,18 @@ const COMMANDS: Record<AutoAnswer, Command> = {
 /**
  * Answers for the player when they have nothing to decide (see core/game/autoPass): passing priority with nothing
  * to play, declaring no attacks or blocks when nothing can. Holding priority turns it off. Returns what it is about
- * to answer, so the decision corner can say so. passTurn (Arena's ">>") passes everything this turn, holding or not.
+ * to answer, so the decision corner can say so. passTurn (Arena's ">>") passes everything this turn, and resolving
+ * (useResolveStack) every priority while the stack resolves, holding or not.
  */
-export function useAutoPass(session: GameSession, state: GameSessionState, enabled: boolean, passTurn = false): AutoAnswer | null {
+export function useAutoPass(session: GameSession, state: GameSessionState, enabled: boolean, passTurn = false, resolving = false): AutoAnswer | null {
   const autoPass = useSettings((store) => store.settings.autoPass);
   const autoSkipCombat = useSettings((store) => store.settings.autoSkipCombat);
   const abilitiesOnTheirTurn = useSettings((store) => store.settings.abilitiesOnTheirTurn);
   const combatStops = useSettings((store) => store.settings.combatStops);
   const beginCombatStop = useSettings((store) => !!store.settings.stops.yourTurn?.beforeCombat);
   const fullControl = useSettings((store) => store.fullControl);
-  const answer = (enabled || passTurn) && state.mode === 'play' && !state.awaitingServer && !state.gameOver
-    ? autoAnswer(state.view, state.prompt, { autoPass, autoSkipCombat, abilitiesOnTheirTurn, fullControl, passTurn, combatStops, beginCombatStop })
+  const answer = (enabled || passTurn || resolving) && state.mode === 'play' && !state.awaitingServer && !state.gameOver
+    ? autoAnswer(state.view, state.prompt, { autoPass, autoSkipCombat, abilitiesOnTheirTurn, fullControl, passTurn, combatStops, beginCombatStop, resolving })
     : null;
 
   useEffect(() => {

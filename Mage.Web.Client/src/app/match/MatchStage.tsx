@@ -4,6 +4,7 @@ import { Fragment, lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef
 import { useNavigate } from 'react-router-dom';
 import type { GameSession, GameSessionState } from '../../core/game/gameSession';
 import type { Command } from '../../core/game/interaction';
+import type { StackRequests } from '../../core/game/stackHistory';
 import {
   commanderDamageTo,
   commandersByPlayer,
@@ -93,6 +94,7 @@ import { usePeekKey } from './usePeekKey';
 import { useTapPreview } from './useTapPreview';
 import { useBatchTarget } from './useBatchTarget';
 import { useAutoPass } from './useAutoPass';
+import { useResolveStack } from './useResolveStack';
 import { useBlockDrag } from './useBlockDrag';
 import { useAutoOrder } from './useAutoOrder';
 import { Vfx } from './Vfx';
@@ -232,6 +234,7 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
   const catalog = useCosmetics((cosmetics) => cosmetics.byKey);
   const [holding, setHolding] = useState(false);
   const fullControl = useSettings((settings) => settings.fullControl);
+  const passAfterCasting = useSettings((settings) => settings.settings.passAfterCasting);
   const setFullControl = useSettings((settings) => settings.setFullControl);
   // full control lasts for the match on screen, as on Arena
   useEffect(() => () => useSettings.getState().setFullControl(false), []);
@@ -240,21 +243,23 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
   const passTurn = !!passTurnAt && passTurnAt.gameId === state.gameId && passTurnAt.turn === (view?.turn ?? 0) && !state.gameOver;
   // Server-side skip actions (F4/F5/F9/F10): tracked so pressing again, Full Control, F3, or clicking Cancel clears them.
   const [skipAt, setSkipAt] = useState<{ gameId: string; action: PlayerAction; turn: number } | null>(null);
-  const stackSize = Object.keys(view?.stack ?? {}).length;
   const activeSkip: PlayerAction | null = (() => {
     if (!skipAt || skipAt.gameId !== state.gameId || state.gameOver) return null;
     const currentTurn = view?.turn ?? 0;
-    if (skipAt.action === 'PASS_PRIORITY_UNTIL_STACK_RESOLVED' && stackSize === 0) return null;
     if ((skipAt.action === 'PASS_PRIORITY_UNTIL_NEXT_TURN' || skipAt.action === 'PASS_PRIORITY_UNTIL_TURN_END_STEP') && currentTurn !== skipAt.turn) return null;
     if (skipAt.action === 'PASS_PRIORITY_UNTIL_TURN_END_STEP' && view?.step === 'END_TURN' && interaction.mode === 'priority') return null;
     if (skipAt.action === 'PASS_PRIORITY_UNTIL_MY_NEXT_TURN' && view?.activePlayerId === view?.myPlayerId && currentTurn > skipAt.turn) return null;
     return skipAt.action;
   })();
+  // Resolve the stack is the client's own (core/game/stackHistory), so it can tell the player's objects from the opponent's
+  const [stackRequests, setStackRequests] = useState<StackRequests>({ acted: 0, resolve: 0, cancel: 0 });
+  const requestStack = useCallback((key: keyof StackRequests) => setStackRequests((current) => ({ ...current, [key]: current[key] + 1 })), []);
   const onCancelSkip = useCallback(() => {
     setSkipAt(null);
     setPassTurnAt(null);
+    requestStack('cancel');
     void session.respond({ type: 'action', action: 'PASS_PRIORITY_CANCEL_ALL_ACTIONS' }).catch(() => undefined);
-  }, [session]);
+  }, [session, requestStack]);
   const onPassTurn = useCallback((on: boolean) => {
     if (!on) {
       setPassTurnAt(null);
@@ -272,11 +277,12 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
     if (on) {
       setPassTurnAt(null);
       setSkipAt(null);
+      requestStack('cancel');
       // Full control also cancels any active server-side skip (such as F9).
       void session.respond({ type: 'action', action: 'PASS_PRIORITY_CANCEL_ALL_ACTIONS' }).catch(() => undefined);
     }
     setFullControl(on);
-  }, [session, setFullControl]);
+  }, [session, setFullControl, requestStack]);
 
   useEffect(() => setCardMotion(animations), [animations]);
   // a new game starts with a clean table
@@ -400,20 +406,24 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
       setHolding(command.action === 'HOLD_PRIORITY');
     }
     if (command.type === 'action') {
+      if (command.action === 'PASS_PRIORITY_UNTIL_STACK_RESOLVED') {
+        requestStack('resolve');
+        return;
+      }
       if (command.action === 'PASS_PRIORITY_CANCEL_ALL_ACTIONS') {
         setSkipAt(null);
+        requestStack('cancel');
       } else if (
         command.action === 'PASS_PRIORITY_UNTIL_MY_NEXT_TURN'
         || command.action === 'PASS_PRIORITY_UNTIL_NEXT_TURN'
         || command.action === 'PASS_PRIORITY_UNTIL_TURN_END_STEP'
-        || command.action === 'PASS_PRIORITY_UNTIL_STACK_RESOLVED'
       ) {
         setSkipAt({ gameId: state.gameId, action: command.action, turn: current.view?.turn ?? 0 });
         useSettings.getState().setFullControl(false);
       }
     }
     void session.respond(command).catch(() => undefined);
-  }, [session, state.gameId, t, blockWarned]);
+  }, [session, state.gameId, t, blockWarned, requestStack]);
   const onResend = useCallback(() => void session.resend().catch(() => undefined), [session]);
   const onResync = useCallback(() => {
     void session.resync().then((resent) => {
@@ -440,9 +450,10 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
     if (session.getState().interaction.mode === 'declareBlockers') setLastBlocker(id);
     if (session.getState().interaction.mode === 'declareAttackers') setLastAttacker(id);
     // what the click will likely do shows at once (prediction.ts), until the server's answer
-    const { view: current, interaction: now } = session.getState();
+    const { view: current, interaction: now, awaitingServer } = session.getState();
+    if (now.mode === 'priority' && !awaitingServer) requestStack('acted');
     if (session.click(id, predict(current, now, id))) setChoiceSource(id);
-  }, [session, damageSplit]);
+  }, [session, damageSplit, requestStack]);
 
   const blockDrop = useBlockDrag(session, state);
   const onBlockDrop = useCallback((blockerId: string, attackerId: string) => {
@@ -510,7 +521,9 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
   useSkipSingleChoice(session, state, automation.skipSingleChoice && mode === 'play');
   useAutoDamage(session, state, mode === 'play' ? damageSplit : null, { plain: automation.autoAssignDamage, trample: automation.autoAssignTrample });
   // holding priority means the player wants every stop
-  const autoPassing = useAutoPass(session, state, !holding, passTurn && mode === 'play');
+  const resolving = useResolveStack(state, stackRequests, passAfterCasting && !fullControl && !holding && mode === 'play');
+  const shownSkip = activeSkip ?? (resolving ? 'PASS_PRIORITY_UNTIL_STACK_RESOLVED' : null);
+  const autoPassing = useAutoPass(session, state, !holding, passTurn && mode === 'play', resolving && mode === 'play');
   useGameCues(state, myId, !!autoPassing);
   useAutoOrder(session, state);
   // the players' own looks (servers with accounts), refreshed during the match so late uploads reach every seat
@@ -980,7 +993,7 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
                 onFullControl={onFullControl}
                 passTurn={passTurn}
                 onPassTurn={onPassTurn}
-                activeSkip={activeSkip}
+                activeSkip={shownSkip}
                 onCancelSkip={onCancelSkip}
                 autoAnswers={canAct ? <ActiveAutoAnswers gameId={state.gameId} onCommand={onCommand} /> : undefined}
                 stalled={state.stalled}

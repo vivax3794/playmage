@@ -88,6 +88,13 @@ describe('autoAnswer', () => {
     expect(autoAnswer({ ...instant, step: 'BEGIN_COMBAT' }, priority, on)).toBeNull();
     expect(autoAnswer({ ...instant, step: 'DECLARE_ATTACKERS' }, priority, { ...on, autoSkipCombat: false })).toBeNull();
   });
+  it('passes while the stack resolves, even with instants in hand, auto-pass off or in full control', () => {
+    const instant = { ...view({ roar: { basicCastAbilities: record } }), stack: { gain: {} } } as GameView;
+    expect(autoAnswer(instant, priority, { ...on, resolving: true })).toBe('pass');
+    expect(autoAnswer(instant, priority, { ...on, autoPass: false, resolving: true })).toBe('pass');
+    expect(autoAnswer(instant, priority, { ...on, resolving: true, fullControl: true })).toBe('pass');
+    expect(autoAnswer(instant, priority, on)).toBeNull();
+  });
   it('never answers other decisions', () => {
     const target = parsePrompt('GAME_TARGET', { message: 'Choose a target', targets: ['x'], flag: true });
     expect(autoAnswer(view({}), target, on)).toBeNull();

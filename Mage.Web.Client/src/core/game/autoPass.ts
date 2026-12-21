@@ -58,6 +58,8 @@ export interface AutoPassSettings {
    * (core/game/stops) and keeps it only to crew a Vehicle or animate a permanent before attackers are declared
    */
   beginCombatStop?: boolean;
+  /** Arena's Resolve all (core/game/stackHistory): every priority is passed until the stack is empty */
+  resolving?: boolean;
 }
 
 /**
@@ -145,6 +147,7 @@ export function autoAnswer(view: GameView | null | undefined, prompt: Prompt | n
     if (prompt.kind === 'declareAttackers' && myAttackers(view).length === 0) return 'noAttacks';
     return null;
   }
+  if (settings.resolving && prompt.kind === 'priority') return 'pass';
   if (settings.fullControl) return null;
   switch (prompt.kind) {
     case 'priority':

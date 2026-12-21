@@ -66,7 +66,7 @@ export default {
   'settings.skipCombat': 'Skip attacks and blocks when nothing can',
   'settings.skipCombat.detail': 'Answers for you when no creature can attack or block, and lets the rest of combat go by when nobody attacks.',
   'settings.passAfterCasting': 'Resolve my spells right away',
-  'settings.passAfterCasting.detail': 'After you cast a spell or activate an ability, it resolves unless the opponent responds. Turn off to keep priority and respond to your own spells.',
+  'settings.passAfterCasting.detail': 'When you cast a spell, activate an ability or play a land, the stack resolves as with Resolve the stack, triggers included, until the opponent adds something to it. Turn off to keep priority and respond to your own spells.',
   'settings.autoPay': 'Pay mana automatically',
   'settings.autoPay.detail': 'Taps the right lands when the payment is clear.',
   'settings.autoPayPool': 'Use floating mana automatically',
