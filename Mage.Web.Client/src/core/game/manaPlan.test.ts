@@ -27,6 +27,8 @@ const CARDS: Record<string, Pick<PermanentView, 'rules' | 'subTypes' | 'cardType
   Grotto: { rules: ['{T}: Add {C}.', '{1}, {T}: Scry 1.'] },
   'Sol Ring': { rules: ['{T}: Add {C}{C}.'] },
   Spawn: { rules: ['Sacrifice this creature: Add {C}.'] },
+  // Java's Eldrazi Scion keeps SacrificeSourceCost's own text: "sacrifice {this}"
+  'Eldrazi Scion Token': { rules: ['Sacrifice {this}: Add {C}.'], cardTypes: ['CREATURE'] },
   Treasure: { rules: ['{T}, Sacrifice this artifact: Add one mana of any color.'] },
   Forest: { rules: [], subTypes: ['FOREST'] },
   Mountain: { rules: [], subTypes: ['MOUNTAIN'] },
@@ -77,6 +79,7 @@ describe('planPayment', () => {
     ['Wastes before sacrificing a Spawn', '{1}', ['Spawn', 'Wastes'], null, 'Wastes {C}'],
     ['a Spawn when nothing else pays, tapped last', '{2}', ['Spawn', 'Wastes'], null, 'Wastes {C}, Spawn {C}'],
     ['a tapped Spawn still sacrifices for mana', '{2}', ['Tapped Spawn', 'Wastes'], null, 'Wastes {C}, Tapped Spawn {C}'],
+    ['Echoes of Eternity: two Scions and a Wastes make the {C}{C}{C}', '{3}{C}{C}{C}', ['Wastes', 'Forest', 'Forest', 'Forest', 'Eldrazi Scion Token', 'Eldrazi Scion Token'], null, 'Wastes {C}, Forest {G}, Forest {G}, Forest {G}, Eldrazi Scion Token {C}, Eldrazi Scion Token {C}'],
     ['tapped lands make nothing', '{1}', ['Tapped Wastes', 'Tapped Forest'], null, "can't pay"],
     ['Forest before a Treasure', '{G}', ['Treasure', 'Forest'], null, 'Forest {G}'],
     ['a Treasure for a color nothing else makes', '{R}', ['Treasure', 'Forest'], null, 'Treasure {R}'],
@@ -110,6 +113,25 @@ describe('planPayment', () => {
     expect(pay('{3}{R}', ['Forest', 'Forest', 'Island', 'Island', 'Island', 'Mountain'], null, { U: 2 })).toBe('Forest {G}, Forest {G}, Island {U}, Mountain {R}');
     // ...unless the hand wants more than is left
     expect(pay('{2}', ['Forest', 'Island'], null, { G: 1, U: 1 })).toBe('Forest {G}, Island {U}');
+  });
+
+  it.each<[string, string, string]>([
+    ['Eldrazi Spawn', 'Sacrifice this creature: Add {C}.', 'Eldrazi Spawn Token'],
+    ['Java\'s Eldrazi Scion, {this} unreplaced', 'Sacrifice {this}: Add {C}.', 'Eldrazi Scion Token'],
+    ['Java\'s Eldrazi Scion, named with " Token"', 'Sacrifice Eldrazi Scion Token: Add {C}.', 'Eldrazi Scion'],
+    ['Java\'s Eldrazi Scion, named without " Token"', 'Sacrifice Eldrazi Scion: Add {C}.', 'Eldrazi Scion Token'],
+    ['Treasure', '{T}, Sacrifice this artifact: Add one mana of any color.', 'Treasure Token'],
+    ['a named Treasure, {this} unreplaced', '{T}, sacrifice {this}: Add one mana of any color.', 'Treasure Token'],
+    ['a named Treasure, named', '{T}, Sacrifice Treasure Token: Add one mana of any color.', 'Treasure'],
+  ])('reads %s as sacrificing itself', (_, rule, name) => {
+    const [option] = manaOptions({ name, rules: [rule], cardTypes: [] } as unknown as PermanentView, REACH, () => true);
+    expect(option).toMatchObject({ sacrifices: true, blocked: false });
+  });
+
+  it('doesn\'t read sacrificing something else as a sacrifice source', () => {
+    // Ashnod's Altar: "Sacrifice a creature: Add {C}{C}."
+    const [option] = manaOptions({ name: 'Ashnod\'s Altar', rules: ['Sacrifice a creature: Add {C}{C}.'], cardTypes: [] } as unknown as PermanentView, REACH, () => true);
+    expect(option).toMatchObject({ blocked: true });
   });
 
   it('leaves out what the player hasn\'t allowed', () => {

@@ -55,10 +55,16 @@ export function manaOptions(permanent: ManaPermanent, reach: ManaReach, pays: (a
   return options;
 }
 
-/** "Sacrifice this creature", "{T}, Sacrifice Treasure": the price is the source itself (and maybe tapping it). */
+/**
+ * "Sacrifice this creature", "{T}, Sacrifice Treasure": the price is the source itself (and maybe tapping it). The
+ * Java server writes a token's own name with or without " Token" (Eldrazi Scion Token), or leaves "{this}" as is.
+ */
 function sacrificesItself(price: string, name: string | undefined): boolean {
   const what = price.match(/^(?:\{T\},\s*)?sacrifice (.+)$/i)?.[1].toLowerCase();
-  return !!what && (/^(this \w+|it|cardname)$/.test(what) || what === name?.toLowerCase());
+  if (!what) return false;
+  if (/^(this \w+|it|cardname|\{this\})$/.test(what)) return true;
+  const bare = (text: string) => text.replace(/\s+token$/, '');
+  return !!name && bare(what) === bare(name.toLowerCase());
 }
 
 /** The units an "Add …" clause makes: "{C}{C}" two of {C}, "{W} or {U}" (or "{G}, {U}, or {R}") one of them; null when unreadable. */
