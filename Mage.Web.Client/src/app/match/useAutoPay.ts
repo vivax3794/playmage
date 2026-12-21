@@ -150,7 +150,7 @@ export function useAutoPay(session: GameSession, state: GameSessionState, me: Pl
     if (costs.some((cost) => !cost)) return; // lands have nothing to pay: the special payment is the player's
     const best = planAutoPay({
       readings: costs as ManaCostParts[],
-      permanents: [...interaction.clickable.keys()].map((id) => permanents.get(id)).filter((permanent) => !!permanent && !permanent.tapped && permanent.id !== payingFor) as PermanentView[],
+      permanents: [...interaction.clickable.keys()].map((id) => permanents.get(id)).filter((permanent) => !!permanent && permanent.id !== payingFor) as PermanentView[],
       reach: { anyColor, painful, sacrifice, commander },
       answers,
       spell,

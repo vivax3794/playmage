@@ -26,7 +26,7 @@ export function tapPreviewFor(card: CardView, permanents: readonly PermanentView
   if ((card.rules ?? []).some((rule) => /\bconverge\b|colors? of mana spent|\bsunburst\b|\badamant\b/i.test(rule))) return null;
   const best = planAutoPay({
     readings,
-    permanents: permanents.filter((permanent) => !permanent.tapped),
+    permanents,
     reach: options,
     answers: options.answers ?? NO_ANSWERS,
     spell: card.name ?? '',

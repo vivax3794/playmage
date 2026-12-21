@@ -7,7 +7,7 @@ import { bestPlan, type ManaPlan, type PlanSource } from './manaPlan';
 export interface AutoPayRequest {
   /** the ways to read the cost (see parseCostOptions) */
   readings: ManaCostParts[];
-  /** the untapped permanents auto-pay may tap */
+  /** the permanents auto-pay may use: a tapped one only for what doesn't tap it (see manaOptions) */
   permanents: readonly PermanentView[];
   reach: ManaReach;
   /** what the deck's games learned about restricted mana */

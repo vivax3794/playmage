@@ -7,7 +7,10 @@ import { bestPlan, compare, planPayment, rateChoice, type ManaOption, type ManaP
 
 const ELDRAZI = 'Spend this mana only to cast colorless Eldrazi spells or activate abilities of colorless Eldrazi.';
 
-const CARDS: Record<string, Pick<PermanentView, 'rules' | 'subTypes' | 'cardTypes'>> = {
+const CARDS: Record<string, Pick<PermanentView, 'rules' | 'subTypes' | 'cardTypes' | 'tapped'>> = {
+  'Tapped Spawn': { rules: ['Sacrifice this creature: Add {C}.'], tapped: true },
+  'Tapped Wastes': { rules: ['{T}: Add {C}.'], tapped: true },
+  'Tapped Forest': { rules: [], subTypes: ['FOREST'], tapped: true },
   Plains: { rules: [], subTypes: ['PLAINS'] },
   Island: { rules: [], subTypes: ['ISLAND'] },
   'Sacred Foundry': { rules: ['({T}: Add {R} or {W}.)', 'As Sacred Foundry enters, you may pay 2 life.'], subTypes: ['MOUNTAIN', 'PLAINS'] },
@@ -73,6 +76,8 @@ describe('planPayment', () => {
     // sacrifice last
     ['Wastes before sacrificing a Spawn', '{1}', ['Spawn', 'Wastes'], null, 'Wastes {C}'],
     ['a Spawn when nothing else pays, tapped last', '{2}', ['Spawn', 'Wastes'], null, 'Wastes {C}, Spawn {C}'],
+    ['a tapped Spawn still sacrifices for mana', '{2}', ['Tapped Spawn', 'Wastes'], null, 'Wastes {C}, Tapped Spawn {C}'],
+    ['tapped lands make nothing', '{1}', ['Tapped Wastes', 'Tapped Forest'], null, "can't pay"],
     ['Forest before a Treasure', '{G}', ['Treasure', 'Forest'], null, 'Forest {G}'],
     ['a Treasure for a color nothing else makes', '{R}', ['Treasure', 'Forest'], null, 'Treasure {R}'],
     ['too little mana', '{3}', ['Wastes', 'Wastes'], null, "can't pay"],

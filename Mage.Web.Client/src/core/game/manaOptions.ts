@@ -3,7 +3,7 @@ import type { ManaColor, ManaReach } from './autoPay';
 import type { ManaOption } from './manaPlan';
 import { stripMarkup } from './prompt';
 
-type ManaPermanent = Pick<PermanentView, 'name' | 'rules' | 'subTypes' | 'cardTypes'>;
+type ManaPermanent = Pick<PermanentView, 'name' | 'rules' | 'subTypes' | 'cardTypes' | 'tapped'>;
 
 const BASIC_TYPES: Record<string, ManaColor> = { PLAINS: 'W', ISLAND: 'U', SWAMP: 'B', MOUNTAIN: 'R', FOREST: 'G' };
 const COLORS: ManaColor[] = ['W', 'U', 'B', 'R', 'G'];
@@ -32,6 +32,8 @@ export function manaOptions(permanent: ManaPermanent, reach: ManaReach, pays: (a
     const found = rule.match(/^([^:]+):\s*Add ([^.]*)\.?\s*(.*)$/i);
     if (!found) continue;
     const [, price, clause, rider] = found;
+    // a tapped permanent still pays with what doesn't tap it (an Eldrazi Scion that attacked)
+    if (permanent.tapped && /\{T\}/i.test(price)) continue;
     const sacrifice = sacrificesItself(price, permanent.name);
     const restricted = /spend this mana only/i.test(rider);
     const painful = hurtsWhenTapped || /pay \d+ life/i.test(price) || PAINFUL.test(rider);
@@ -47,7 +49,7 @@ export function manaOptions(permanent: ManaPermanent, reach: ManaReach, pays: (a
   }
   // basic land types make mana without rules text to read ("Forest Island")
   const basic = (permanent.subTypes ?? []).map((type) => BASIC_TYPES[type]).filter(Boolean);
-  if (basic.length > 0 && !options.some((option) => option.units.length === 1 && basic.every((color) => option.units[0].includes(color)))) {
+  if (basic.length > 0 && !permanent.tapped && !options.some((option) => option.units.length === 1 && basic.every((color) => option.units[0].includes(color)))) {
     options.push({ ability: `{T}: Add ${basic.map((color) => `{${color}}`).join(' or ')}.`, units: [basic], restricted: false, trial: false, rank: RANK.plain });
   }
   return options;
