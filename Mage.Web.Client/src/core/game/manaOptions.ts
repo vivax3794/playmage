@@ -22,15 +22,16 @@ export function manaOptions(permanent: ManaPermanent, reach: ManaReach, pays: (a
   const rules = (permanent.rules ?? []).map((rule) => stripMarkup(rule).trim().replace(/^\((.*)\)$/, '$1'));
   // City of Brass: "Whenever City of Brass becomes tapped, it deals 1 damage to you."
   const hurtsWhenTapped = rules.some((rule) => /becomes tapped/i.test(rule) && PAINFUL.test(rule));
-  // a utility land or creature: an activated ability besides its mana abilities makes it worth keeping
-  const utility = rules.some((rule) => /^[^:(]*\{[^}]+\}[^:(]*:(?!\s*Add\b)/i.test(rule));
+  // a utility land, or a creature (it can attack and block): worth keeping untapped over a plain land
+  const utility = rules.some((rule) => /^[^:(]*\{[^}]+\}[^:(]*:(?!\s*Add\b)/i.test(rule))
+    || ((permanent.cardTypes ?? []).includes('CREATURE') && !(permanent.cardTypes ?? []).includes('LAND'));
   const options: ManaOption[] = [];
   for (const rule of rules) {
     const found = rule.match(/^([^:]+):\s*Add ([^.]*)\.?\s*(.*)$/i);
     if (!found) continue;
     const [, price, clause, rider] = found;
     const sacrifice = sacrificesItself(price, permanent.name);
-    if (!sacrifice && !/^\{T\}(,\s*pay \d+ life)?$/i.test(price)) continue;
+    if (sacrifice ? !reach.sacrifice : !/^\{T\}(,\s*pay \d+ life)?$/i.test(price)) continue;
     const restricted = /spend this mana only/i.test(rider);
     const painful = hurtsWhenTapped || /pay \d+ life/i.test(price) || PAINFUL.test(rider);
     if (rider && !restricted && !PAINFUL.test(rider)) continue;

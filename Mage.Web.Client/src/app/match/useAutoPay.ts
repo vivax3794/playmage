@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { commandersByPlayer } from '../../core/game/commander';
-import { abilityFor, canAskAbilityChoice, canAskColorChoice, colorChoiceFor, handNeeds, landsPartOf, manaAmount, manaOf, manaTier, nextTap, orderReadings, parseCostOptions, type ManaCostParts, type ManaReach, type ManaSource, type ManaTap } from '../../core/game/autoPay';
+import { abilityFor, canAskAbilityChoice, canAskColorChoice, colorChoiceFor, handNeeds, landsPartOf, parseCostOptions, type ManaColor, type ManaCostParts, type ManaReach } from '../../core/game/autoPay';
 import { isStackAbility } from '../../core/game/cards';
-import { abilityText, isRestrictedAbility, restrictedChoice, restrictedPlan, savedPays, type ManaAnswer } from '../../core/game/manaAnswers';
+import { abilityText, isRestrictedAbility, restrictedChoice, savedPays, type ManaAnswer } from '../../core/game/manaAnswers';
+import { manaOptions } from '../../core/game/manaOptions';
+import { bestPlan, type PlanSource } from '../../core/game/manaPlan';
 import { parsePayment } from '../../core/game/payment';
 import { useManaQuestion } from './manaQuestion';
 import type { GameSession, GameSessionState } from '../../core/game/gameSession';
@@ -11,10 +13,10 @@ import type { PlayerBoard } from './boardModel';
 const TAP_DELAY_MS = 220;
 
 /**
- * Pays mana costs for the player when the payment is unambiguous: taps one source, waits for the server to ask
- * for the rest, and repeats. When the server asks which of a dual land's abilities to use, answers with the color
- * the plan tapped it for. Stops (leaving the payment to the player) as soon as a real choice would be needed or a
- * tap doesn't change what's still owed.
+ * Pays mana costs for the player: plans the whole payment (see planPayment), taps its first source, waits for the
+ * server to ask for the rest, and plans again. When the server asks which of a source's abilities to use, answers
+ * with the planned one. Stops (leaving the payment to the player) when nothing pays, a real choice would be needed,
+ * or a tap doesn't change what's still owed.
  */
 export interface AutoPayOptions extends ManaReach {
   /** hybrid, twobrid and Phyrexian symbols (Phyrexian with mana only) */
@@ -33,7 +35,12 @@ const NO_ANSWERS: readonly ManaAnswer[] = [];
 
 export function useAutoPay(session: GameSession, state: GameSessionState, me: PlayerBoard | null, enabled: boolean, options: AutoPayOptions = {}) {
   const lastAsk = useRef<{ text: string; tries: number } | null>(null);
-  const lastTap = useRef<(ManaTap & {
+  const lastTap = useRef<({
+    id: string;
+    /** the color the plan has it make */
+    color: ManaColor;
+    /** the plan taps it for its restricted ability */
+    restricted: boolean;
     /** the source, and what it pays for */
     use: Pick<ManaAnswer, 'source' | 'spell' | 'activating'>;
     /** what the payment asked for when the source was tapped */
@@ -48,7 +55,7 @@ export function useAutoPay(session: GameSession, state: GameSessionState, me: Pl
   const xAnnounced = useRef(false);
   const { interaction, awaitingServer, view } = state;
   const prompt = interaction.prompt;
-  const { hybrid = false, afterX = true, anyColor = false, painful = false, answers = NO_ANSWERS, poolRestricted = false, onLearned } = options;
+  const { hybrid = false, afterX = true, anyColor = false, painful = false, sacrifice = false, answers = NO_ANSWERS, poolRestricted = false, onLearned } = options;
   // the server spends the tried mana by itself only into an empty pool while restricted (`ManaPool.autoPaymentRestricted`)
   const pool = me?.player.manaPool;
   const poolEmpty = !pool || Object.values(pool).every((amount) => !amount);
@@ -77,12 +84,10 @@ export function useAutoPay(session: GameSession, state: GameSessionState, me: Pl
       const restricted = restrictedChoice(prompt.choices);
       const unrestricted = prompt.choices.filter((choice) => !isRestrictedAbility(choice.text));
       const pays = savedPays(answers, use);
-      const tries = restricted !== null && pays === null && canTry;
-      const ability = unrestricted.length === prompt.choices.length
-        ? abilityFor(prompt.choices, color)
+      const tries = lastTap.current.restricted && restricted !== null && pays === null && canTry;
+      const ability = !lastTap.current.restricted ? abilityFor(unrestricted, color)
         : restricted && (pays === true || tries) ? restricted.id
-          : restricted && pays === false ? abilityFor(unrestricted, color)
-            : null;
+          : null;
       const trying = tries && restricted ? { before, ability: abilityText(restricted.text) } : undefined;
       lastTap.current = ability ? { ...lastTap.current, answered: true, trying } : null;
       if (ability) void session.respond({ type: 'uuid', id: ability }).catch(() => undefined);
@@ -137,43 +142,27 @@ export function useAutoPay(session: GameSession, state: GameSessionState, me: Pl
     // an ability on the stack, or a permanent's (a mana ability with a cost never goes on the stack): not a cast
     const activating = stackCard ? isStackAbility(stackCard) : !!payingFor && permanents.has(payingFor);
     if (stackCard?.rules?.some((rule) => /\bconverge\b|colors? of mana spent|\bsunburst\b|\badamant\b/i.test(rule))) return;
-    const sources: ManaSource[] = [];
+    if (costs.some((cost) => !cost)) return; // lands have nothing to pay: the special payment is the player's
+    const reach = { anyColor, painful, sacrifice, commander };
+    const sources: PlanSource[] = [];
     for (const id of interaction.clickable.keys()) {
       const permanent = permanents.get(id);
       if (!permanent || permanent.tapped || id === payingFor) continue;
-      const reach = { anyColor, painful, commander };
-      const colors = manaOf(permanent, reach);
-      if (colors === undefined) continue;
-      const restricted = restrictedPlan(permanent.rules ?? [], savedPays(answers, { source: permanent.name ?? '', spell, activating }));
-      const tier = manaTier(permanent, reach);
-      sources.push({
-        id,
-        colors,
-        isLand: (permanent.cardTypes ?? []).includes('LAND'),
-        tier: restricted?.early ? Math.floor(tier) : tier,
-        amount: restricted?.amount ?? manaAmount(permanent),
-      });
+      const source = permanent.name ?? '';
+      const options = manaOptions(permanent, reach, () => savedPays(answers, { source, spell, activating }));
+      if (options.length > 0) sources.push({ id, options });
     }
-    // generic mana leaves untapped the colors the rest of the hand still needs this turn
+    // the colors the rest of the hand still needs this turn stay untapped when they can
     const handCosts = Object.values(view?.myHand ?? {}).map((card) => (card.manaCostLeftStr ?? []).join(''));
-    if (costs.some((cost) => !cost)) return; // lands have nothing to pay: the special payment is the player's
-    let next: ManaTap | null = null;
-    // a hybrid cost: the reading the plainest sources can pay, and of those the one plain sources cover best
-    const tiers = [...new Set(sources.map((source) => source.tier ?? 0))].sort((a, b) => a - b);
-    search: for (const tier of tiers) {
-      const pool = sources.filter((source) => (source.tier ?? 0) <= tier);
-      for (const cost of orderReadings(costs as ManaCostParts[], pool)) {
-        const owed = cost.generic + Object.values(cost.colored).reduce((sum, value) => sum + (value ?? 0), 0);
-        next = nextTap(cost, pool, handNeeds(handCosts, pool.length - owed));
-        if (next) break search;
-      }
-    }
-    if (!next) return;
-    const tap = next;
-    const tappedPermanent = permanents.get(tap.id);
-    const expectAbilityChoice = tappedPermanent ? canAskAbilityChoice(tappedPermanent) : false;
-    const expectColorChoice = tappedPermanent ? canAskColorChoice(tappedPermanent) : false;
-
+    const fewest = Math.min(...(costs as ManaCostParts[]).map((cost) => cost.generic + Object.values(cost.colored).reduce((sum, value) => sum + (value ?? 0), 0)));
+    const best = bestPlan(costs as ManaCostParts[], sources, handNeeds(handCosts, sources.length - fewest));
+    if (!best || best.plan.length === 0) return;
+    // the plan is made again after each tap, from what the server then still asks for
+    const next = best.plan[0];
+    const tappedPermanent = permanents.get(next.id);
+    const expectAbilityChoice = !!tappedPermanent && (canAskAbilityChoice(tappedPermanent) || (sources.find((each) => each.id === next.id)?.options.length ?? 0) > 1);
+    const expectColorChoice = !!tappedPermanent && canAskColorChoice(tappedPermanent);
+    const tap = { id: next.id, color: next.colors[0], restricted: next.option.restricted, trial: next.option.trial };
     const source = tappedPermanent?.name ?? '';
 
     const timer = setTimeout(() => {
@@ -182,5 +171,5 @@ export function useAutoPay(session: GameSession, state: GameSessionState, me: Pl
       session.click(tap.id);
     }, TAP_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [enabled, me, awaitingServer, interaction, prompt, session, view, hybrid, afterX, anyColor, painful, commander, answers, onLearned, canTry]);
+  }, [enabled, me, awaitingServer, interaction, prompt, session, view, hybrid, afterX, anyColor, painful, sacrifice, commander, answers, onLearned, canTry]);
 }

@@ -1,13 +1,23 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { PermanentView } from '../../protocol/generated/views';
-import { parseCost, type ManaColor, type ManaReach } from './autoPay';
+import { parseCost, parseCostOptions, type ManaColor, type ManaReach } from './autoPay';
 import { manaOptions } from './manaOptions';
-import { compare, planPayment, rateChoice, type ManaOption, type ManaPlan, type PlanSource } from './manaPlan';
+import { bestPlan, compare, planPayment, rateChoice, type ManaOption, type ManaPlan, type PlanSource } from './manaPlan';
 
 const ELDRAZI = 'Spend this mana only to cast colorless Eldrazi spells or activate abilities of colorless Eldrazi.';
 
-const CARDS: Record<string, Pick<PermanentView, 'rules' | 'subTypes'>> = {
+const CARDS: Record<string, Pick<PermanentView, 'rules' | 'subTypes' | 'cardTypes'>> = {
+  Plains: { rules: [], subTypes: ['PLAINS'] },
+  Island: { rules: [], subTypes: ['ISLAND'] },
+  'Sacred Foundry': { rules: ['({T}: Add {R} or {W}.)', 'As Sacred Foundry enters, you may pay 2 life.'], subTypes: ['MOUNTAIN', 'PLAINS'] },
+  'Azorius Guildgate': { rules: ['{T}: Add {W} or {U}.'] },
+  'Dimir Guildgate': { rules: ['{T}: Add {U} or {B}.'] },
+  'Raugrin Triome': { rules: [], subTypes: ['ISLAND', 'MOUNTAIN', 'PLAINS'] },
+  'Ancient Den': { rules: ['({T}: Add {W}.)'], cardTypes: ['ARTIFACT', 'LAND'] },
+  'Llanowar Elves': { rules: ['{T}: Add {G}.'], cardTypes: ['CREATURE'] },
+  'Command Tower': { rules: ['{T}: Add one mana of any color in your commander\'s color identity.'] },
+  Lith: { rules: ['{T}: Add one mana of any color.'], cardTypes: ['ARTIFACT'] },
   Wastes: { rules: ['{T}: Add {C}.'] },
   Temple: { rules: ['{T}: Add {C}.', `{T}: Add {C}{C}. ${ELDRAZI}`] },
   Fountain: { rules: ['When Radiant Fountain enters, you gain 2 life.', '{T}: Add {C}.'] },
@@ -21,7 +31,7 @@ const CARDS: Record<string, Pick<PermanentView, 'rules' | 'subTypes'>> = {
   'Llanowar Wastes': { rules: ['{T}: Add {C}.', '{T}: Add {B} or {G}. Llanowar Wastes deals 1 damage to you.'] },
 };
 
-const REACH: ManaReach = { anyColor: true, painful: true };
+const REACH: ManaReach = { anyColor: true, painful: true, sacrifice: true };
 
 /** A board of the cards above, Temple's restricted mana paying as `temple` says (null: unknown). */
 function board(names: string[], temple: boolean | null = null, reach = REACH): PlanSource[] {
@@ -66,6 +76,24 @@ describe('planPayment', () => {
     ['Forest before a Treasure', '{G}', ['Treasure', 'Forest'], null, 'Forest {G}'],
     ['a Treasure for a color nothing else makes', '{R}', ['Treasure', 'Forest'], null, 'Treasure {R}'],
     ['too little mana', '{3}', ['Wastes', 'Wastes'], null, "can't pay"],
+    ['no source of the color', '{U}', ['Forest'], null, "can't pay"],
+    ['generic from what the colors don\'t need', '{1}{G}', ['Mountain', 'Forest'], null, 'Mountain {R}, Forest {G}'],
+    // Hill Giant: a Forest and an Island stay, so both colors are open
+    ['the most colors stay open', '{3}{R}', ['Forest', 'Forest', 'Island', 'Island', 'Island', 'Mountain'], null, 'Forest {G}, Island {U}, Island {U}, Mountain {R}'],
+    ['a land before a mana creature', '{G}', ['Llanowar Elves', 'Forest'], null, 'Forest {G}'],
+    // duals: each makes the color nothing else can
+    ['a shockland makes the white', '{1}{R}{W}', ['Sacred Foundry', 'Mountain', 'Forest'], null, 'Sacred Foundry {W}, Mountain {R}, Forest {G}'],
+    ['a basic before a shockland', '{R}', ['Sacred Foundry', 'Mountain'], null, 'Mountain {R}'],
+    ['a guildgate makes the color the other dual can\'t', '{W}{U}', ['Azorius Guildgate', 'Dimir Guildgate'], null, 'Azorius Guildgate {W}, Dimir Guildgate {U}'],
+    ['a triome', '{1}{U}{R}', ['Raugrin Triome', 'Island', 'Plains'], null, 'Raugrin Triome {R}, Island {U}, Plains {W}'],
+    ['duals that can\'t cover the colors', '{W}{U}', ['Azorius Guildgate', 'Forest'], null, "can't pay"],
+    // sources that add more than one (#235)
+    ['two Plains and Sol Ring, Ancient Den kept', '{2}{W}{W}', ['Plains', 'Plains', 'Ancient Den', 'Sol Ring'], null, 'Plains {W}, Plains {W}, Sol Ring {C}{C}'],
+    ['both of Sol Ring\'s mana count', '{2}{W}', ['Plains', 'Sol Ring'], null, 'Plains {W}, Sol Ring {C}{C}'],
+    ['Sol Ring alone pays a {1} it has to', '{1}', ['Sol Ring'], null, 'Sol Ring {C}{C}'],
+    // any color
+    ['any color for the color nothing else makes', '{B}', ['Lith', 'Forest'], null, 'Lith {B}'],
+    ['a land before any color', '{1}', ['Lith', 'Forest'], null, 'Forest {G}'],
   ])('%s', (_, cost, names, temple, expected) => {
     expect(pay(cost, names, temple)).toBe(expected);
   });
@@ -73,11 +101,27 @@ describe('planPayment', () => {
   it('keeps the colors the rest of the hand needs', () => {
     expect(pay('{1}{G}', ['Forest', 'Mountain', 'Forest'], null, { R: 1 })).toBe('Forest {G}, Forest {G}');
     expect(pay('{1}{G}', ['Forest', 'Mountain', 'Forest'], null, { G: 1 })).toBe('Forest {G}, Mountain {R}');
+    // Hill Giant with {U}{U} to cast next
+    expect(pay('{3}{R}', ['Forest', 'Forest', 'Island', 'Island', 'Island', 'Mountain'], null, { U: 2 })).toBe('Forest {G}, Forest {G}, Island {U}, Mountain {R}');
+    // ...unless the hand wants more than is left
+    expect(pay('{2}', ['Forest', 'Island'], null, { G: 1, U: 1 })).toBe('Forest {G}, Island {U}');
   });
 
   it('leaves out what the player hasn\'t allowed', () => {
-    const plan = planPayment(parseCost('{R}')!, board(['Treasure', 'Llanowar Wastes'], null, {}));
-    expect(plan).toBeNull();
+    expect(planPayment(parseCost('{R}')!, board(['Treasure', 'Llanowar Wastes'], null, {}))).toBeNull();
+    expect(planPayment(parseCost('{1}')!, board(['Spawn'], null, { sacrifice: false }))).toBeNull();
+    expect(planPayment(parseCost('{R}')!, board(['Command Tower'], null, { anyColor: true }))).toBeNull();
+    expect(show(planPayment(parseCost('{R}')!, board(['Command Tower'], null, { anyColor: true, commander: true })))).toBe('Command Tower {R}');
+  });
+
+  it('reads hybrid costs the way that leaves the most', () => {
+    // Ulalek, Fused Atrocity with four Wastes and an Island: the {U} reading
+    const ulalek = bestPlan(parseCostOptions('Pay {C/W}{C/U}{C/B}{C/R}{C/G}')!, board(['Wastes', 'Wastes', 'Wastes', 'Wastes', 'Island']));
+    expect(show(ulalek!.plan)).toBe('Wastes {C}, Wastes {C}, Wastes {C}, Wastes {C}, Island {U}');
+    // {G/W}{G/W} with a Plains and an any-color source
+    expect(show(bestPlan(parseCostOptions('Pay {G/W}{G/W}')!, board(['Plains', 'Lith']))!.plan)).toMatch(/^Plains \{W\}, Lith \{[GW]\}$/);
+    // {2/W}: one Plains, not two lands
+    expect(show(bestPlan(parseCostOptions('Pay {2/W}')!, board(['Plains', 'Wastes', 'Wastes']))!.plan)).toBe('Plains {W}');
   });
 });
 

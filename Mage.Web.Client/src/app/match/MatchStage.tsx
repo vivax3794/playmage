@@ -481,6 +481,7 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
     hybrid: automation.autoPayHybrid,
     anyColor: automation.autoPayAnyColor,
     painful: automation.autoPayPainful,
+    sacrifice: automation.autoPaySacrifice,
     afterX: automation.autoPayX,
     answers: savedMana,
     poolRestricted,

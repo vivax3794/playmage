@@ -1,33 +1,18 @@
 import type { PermanentView } from '../../protocol/generated/views';
 
 /**
- * Automatic mana payment, decided on the client: the server asks for mana one source at a time and has no
- * auto-tap for human players. Sources that make one color, or a few colors from plain "Add {W} or {U}" abilities
- * and basic land types (shocklands, guildgates, triomes), are tapped only while the whole remaining cost can still be
- * covered. Sources that make any color, or that cost life or deal damage, are tapped only when the player allows them
- * (see ManaReach), and then after every other source; anything else that needs a real choice is left to the player.
+ * Reading costs and mana sources for automatic mana payment, decided on the client: the server asks for mana one
+ * source at a time and has no auto-tap for human players. The payment itself is planned in manaPlan.
  */
 
 export type ManaColor = 'W' | 'U' | 'B' | 'R' | 'G' | 'C';
-
-export interface ManaSource {
-  id: string;
-  /** the kinds of mana one activation can add, one of them per activation; null when auto-pay can't decide for it */
-  colors: ManaColor[] | null;
-  isLand: boolean;
-  /**
-   * 0 plain, 1 any color, 2 costs life or deals damage, each half a tier later for a source the server asks about or
-   * that has other uses (see manaTier): higher tiers are tapped only when lower ones can't pay
-   */
-  tier?: number;
-  /** how much mana one activation adds (Sol Ring: 2); 1 when left out */
-  amount?: number;
-}
 
 /** Which sources beyond the plain ones auto-pay may tap (Settings: Use any-color mana, Use painful mana). */
 export interface ManaReach {
   anyColor?: boolean;
   painful?: boolean;
+  /** sources that sacrifice themselves (Treasure, Eldrazi Spawn); Settings: Sacrifice for mana */
+  sacrifice?: boolean;
   /** the player has a commander: sources limited to its color identity (Command Tower, Arcane Signet) make mana */
   commander?: boolean;
 }
@@ -35,13 +20,6 @@ export interface ManaReach {
 export interface ManaCostParts {
   generic: number;
   colored: Partial<Record<ManaColor, number>>;
-}
-
-/** A source to tap, and the mana it should make: when the server can't tell which (both colors are still owed), it asks, and `ask` says to answer with `color`. */
-export interface ManaTap {
-  id: string;
-  color: ManaColor;
-  ask: boolean;
 }
 
 const COLORS: ManaColor[] = ['W', 'U', 'B', 'R', 'G', 'C'];
@@ -101,15 +79,12 @@ function readMana(permanent: ManaPermanent): {
   identity: boolean;
   amount: number;
   ambiguous: boolean;
-  fussy: boolean;
 } | null | undefined {
   const rules = (permanent.rules ?? []).map((rule) => rule.replace(/<[^>]*>/g, ''));
   const manaRules = rules.filter((rule) => /:\s*Add\b/i.test(rule));
   // two mana abilities that make the same kind of mana: the server can't tell which one autopay meant, so it asks
   const madeBy = manaRules.flatMap((rule) => [...new Set(kindsAdded(rule))]);
   const ambiguous = new Set(madeBy).size < madeBy.length;
-  // an activated ability that isn't a mana ability ("{2}, {T}: You gain 1 life…"): its source may be worth keeping
-  const otherActivated = rules.some((rule) => /^[^:(]*\{[^}]+\}[^:(]*:(?!\s*Add\b)/i.test(rule));
   const painlessKinds = new Set<ManaColor>();
   const painfulKinds = new Set<ManaColor>();
   // the least any one of its abilities adds: "{T}: Add {C}{C}" is two, a choice of abilities counts its smallest
@@ -173,7 +148,6 @@ function readMana(permanent: ManaPermanent): {
     identity,
     amount: Number.isFinite(amount) ? amount : 1,
     ambiguous,
-    fussy: ambiguous || otherActivated,
   };
 }
 
@@ -203,37 +177,9 @@ export function manaOf(permanent: ManaPermanent, reach: ManaReach = {}): ManaCol
   return mana.colors;
 }
 
-/**
- * A hybrid cost's readings (see parseCostOptions) in the order to try them: those the plain sources (tier 0) cover
- * best first, so {G/W} is read as W when there's a Plains and only an any-color source makes G.
- */
-export function orderReadings(readings: ManaCostParts[], sources: ManaSource[]): ManaCostParts[] {
-  const plain = sources.filter((source) => source.colors !== null && (source.tier ?? 0) === 0);
-  const covered = (cost: ManaCostParts) => COLORS.reduce(
-    (sum, color) => sum + Math.min(cost.colored[color] ?? 0, plain.filter((source) => source.colors!.includes(color)).length), 0);
-  return readings.map((cost, index) => ({ cost, index, score: covered(cost) }))
-    .sort((a, b) => b.score - a.score || a.index - b.index)
-    .map((entry) => entry.cost);
-}
-
-/** How much mana one activation of a permanent's mana ability adds (see ManaSource.amount). */
+/** How much mana one activation of a permanent's mana ability adds (Sol Ring: 2; a choice of abilities, its least). */
 export function manaAmount(permanent: ManaPermanent): number {
   return readMana(permanent)?.amount ?? 1;
-}
-
-/**
- * The ManaSource tier of a permanent (see ManaSource.tier). A source with two mana abilities that make the same mana
- * (the server asks which one), or with an activated ability that isn't one (worth keeping untapped), is half a tier
- * later than the plain sources of its kind.
- */
-export function manaTier(permanent: ManaPermanent, reach?: ManaReach): number {
-  const mana = readMana(permanent);
-  if (!mana) return 0;
-  const later = mana.fussy ? 0.5 : 0;
-  if (reach && !reach.painful && mana.painful && mana.painlessColors.length > 0) {
-    return (mana.painlessAnyColor ? 1 : 0) + later;
-  }
-  return (mana.painful ? 2 : mana.anyColor ? 1 : 0) + later;
 }
 
 /** Whether tapping this permanent can prompt the server's any-color `chooseChoice` dialog. */
@@ -267,140 +213,6 @@ export function handNeeds(costs: string[], spare: number): Partial<Record<ManaCo
 }
 
 const total = (cost: ManaCostParts) => cost.generic + Object.values(cost.colored).reduce((sum, value) => sum + (value ?? 0), 0);
-
-/** Whether `sources` can still pay `cost`: every colored symbol gets a source that makes it, and enough are left for the rest. */
-export function canPay(cost: ManaCostParts, sources: ManaSource[]): boolean {
-  // a source that adds two (Sol Ring) can cover two symbols
-  const usable = sources.filter((source) => source.colors !== null).flatMap((source) => Array<ManaSource>(amountOf(source)).fill(source).map((slot) => ({ ...slot })));
-  if (usable.length < total(cost)) return false;
-  const symbols = COLORS.flatMap((color) => Array<ManaColor>(cost.colored[color] ?? 0).fill(color));
-  // bipartite matching of colored symbols to sources (augmenting paths; costs are a handful of symbols)
-  const owner = new Map<ManaSource, number>();
-  const assign = (symbol: number, seen: Set<ManaSource>): boolean => {
-    for (const source of usable) {
-      if (seen.has(source) || !source.colors!.includes(symbols[symbol])) continue;
-      seen.add(source);
-      const held = owner.get(source);
-      if (held === undefined || assign(held, seen)) {
-        owner.set(source, symbol);
-        return true;
-      }
-    }
-    return false;
-  };
-  return symbols.every((_, symbol) => assign(symbol, new Set()));
-}
-
-/** What the server makes a source add towards `cost` on its own: its one color, the one owed color it makes, 'generic' when it makes none that's owed, or 'ask'. */
-function serverPick(source: ManaSource, cost: ManaCostParts): ManaColor | 'generic' | 'ask' {
-  const colors = source.colors!;
-  if (colors.length === 1) return colors[0];
-  const owed = colors.filter((color) => (cost.colored[color] ?? 0) > 0);
-  if (owed.length === 1) return owed[0];
-  return owed.length === 0 ? 'generic' : 'ask';
-}
-
-const amountOf = (source: ManaSource) => Math.max(1, source.amount ?? 1);
-
-/** The cost after one mana of `color` is paid: a colored symbol of that color if one is owed, otherwise generic; null when the mana would be wasted. */
-function afterOne(cost: ManaCostParts, color: ManaColor | 'generic'): ManaCostParts | null {
-  if (color !== 'generic' && (cost.colored[color] ?? 0) > 0) return { ...cost, colored: { ...cost.colored, [color]: cost.colored[color]! - 1 } };
-  return cost.generic > 0 ? { ...cost, generic: cost.generic - 1 } : null;
-}
-
-/**
- * The cost after a source adds `amount` mana of `color` and the server spends it, and how much of it is left floating
- * unspent; null when none of it pays anything.
- */
-function afterPaying(cost: ManaCostParts, color: ManaColor | 'generic', amount: number): { cost: ManaCostParts; wasted: number } | null {
-  let rest = afterOne(cost, color);
-  if (!rest) return null;
-  let wasted = 0;
-  for (let unit = 1; unit < amount; unit++) {
-    const next = afterOne(rest, color);
-    if (next) rest = next;
-    else wasted++;
-  }
-  return { cost: rest, wasted };
-}
-
-/**
- * The next source to tap for this cost, or null when the payment isn't clear enough to make for the player. A tap is
- * only made if the rest of the cost can still be covered afterwards. Colored symbols are covered first by sources of
- * just that color, then by multicolor sources the server will point at the owed color itself; generic mana then uses
- * sources that add several mana at once (Sol Ring) for as much of it as they cover, then lands before creatures,
- * single colors before multicolor sources, colorless before colors, and of the colors the ones
- * with sources to spare beyond what `keep` (the rest of the hand, see handNeeds) wants untapped, colors nothing needs
- * before needed ones, and the most plentiful first. Multicolor sources that would make the server ask come last.
- */
-export function nextTap(cost: ManaCostParts, sources: ManaSource[], keep: Partial<Record<ManaColor, number>> = {}): ManaTap | null {
-  const usable = sources.filter((source) => source.colors !== null);
-  if (!canPay(cost, usable)) return null;
-  // any-color and painful sources only when the plainer ones can't make the next tap
-  const tiers = [...new Set(usable.map((source) => source.tier ?? 0))].sort((a, b) => a - b);
-  for (const tier of tiers) {
-    const tap = tapFrom(cost, usable, usable.filter((source) => (source.tier ?? 0) <= tier), keep);
-    if (tap) return tap;
-  }
-  return null;
-}
-
-/** nextTap's choice among `pool`, keeping the whole cost payable with all `usable` sources. */
-function tapFrom(cost: ManaCostParts, usable: ManaSource[], pool: ManaSource[], keep: Partial<Record<ManaColor, number>>): ManaTap | null {
-  const single = pool.filter((source) => source.colors!.length === 1);
-  const multi = pool.filter((source) => source.colors!.length > 1);
-  const landsFirst = (a: ManaSource, b: ManaSource) => Number(b.isLand) - Number(a.isLand);
-  const left = (color: ManaColor) => single.filter((source) => source.colors![0] === color).length;
-  // colorless first; then colors with sources to spare, and of those the ones nothing in hand needs
-  const rank = (source: ManaSource) => {
-    const color = source.colors![0];
-    const needed = keep[color] ?? 0;
-    return color === 'C' ? 9 : 2 * Number(left(color) > needed) + Number(!needed);
-  };
-
-  const tries = (source: ManaSource, color: ManaColor | 'generic', ask: boolean): (ManaTap & { wasted: number }) | null => {
-    // generic mana: colorless when the source makes it (a painland's free ability)
-    const made = color !== 'generic' ? color : source.colors!.includes('C') ? 'C' : source.colors![0];
-    const after = afterPaying(cost, made, amountOf(source));
-    if (!after || !canPay(after.cost, usable.filter((other) => other !== source))) return null;
-    return { id: source.id, color: made, ask, wasted: after.wasted };
-  };
-  // a tap that would leave mana floating (Sol Ring for the last {1}) only when nothing pays without waste (#235)
-  const first = (candidates: ManaSource[], color: (source: ManaSource) => ManaColor | 'generic', ask = false): ManaTap | null => {
-    let fallback: ManaTap | null = null;
-    for (const source of candidates) {
-      const tap = tries(source, color(source), ask);
-      if (tap && tap.wasted === 0) return { id: tap.id, color: tap.color, ask: tap.ask };
-      if (tap && !fallback) fallback = { id: tap.id, color: tap.color, ask: tap.ask };
-    }
-    return fallback;
-  };
-  const owedColors = COLORS.filter((color) => (cost.colored[color] ?? 0) > 0);
-  for (const color of owedColors) {
-    const tap = first(single.filter((source) => source.colors![0] === color).sort(landsFirst), () => color);
-    if (tap) return tap;
-  }
-  for (const color of owedColors) {
-    const tap = first(multi.filter((source) => serverPick(source, cost) === color).sort(landsFirst), () => color);
-    if (tap) return tap;
-  }
-  if (cost.generic > 0) {
-    const spare = single.filter((source) => !owedColors.includes(source.colors![0]));
-    // a source that adds several (Sol Ring) pays that much of the generic in one tap, before lands that add one (#235)
-    const pays = (source: ManaSource) => Math.min(amountOf(source), cost.generic);
-    const tap =
-      first(spare.sort((a, b) => pays(b) - pays(a) || landsFirst(a, b) || rank(b) - rank(a) || left(b.colors![0]) - left(a.colors![0])), () => 'generic') ??
-      first(multi.filter((source) => serverPick(source, cost) === 'generic').sort(landsFirst), () => 'generic');
-    if (tap) return tap;
-  }
-  for (const source of multi.filter((candidate) => serverPick(candidate, cost) === 'ask').sort(landsFirst)) {
-    for (const color of source.colors!.filter((candidate) => owedColors.includes(candidate))) {
-      const tap = tries(source, color, true);
-      if (tap) return tap;
-    }
-  }
-  return null;
-}
 
 /**
  * The ability to answer the server's "which mana ability" question with, when it names exactly one that adds `color`,

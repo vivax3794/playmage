@@ -6,7 +6,8 @@ import type { ManaColor, ManaCostParts } from './autoPay';
  *
  * 1. the most untapped mana left: the colors the rest of the hand needs, then any unrestricted mana, then restricted
  *    mana ("Spend this mana only…"), so Eldrazi Temple's {C}{C} is spent on an Eldrazi spell and kept otherwise,
- *    then the most colors (a Forest pays {G} before a Stomping Ground);
+ *    then the most colors among them (a Forest and an Island left beat two Islands), then the most on each source
+ *    (a Forest pays {G} before a Stomping Ground);
  * 2. then the most mana left floating, unrestricted first;
  * 3. then the earliest options (ManaOption.rank: plain lands before utility lands, sacrifice last), the fewest taps.
  *
@@ -171,10 +172,12 @@ function scoreOf(cost: ManaCostParts, sources: PlanSource[], choice: number[], k
   const most = (source: PlanSource, restricted: boolean) => Math.max(0, ...source.options.filter((option) => restricted || !option.restricted).map((option) => option.units.length));
   const unrestrictedLeft = left.reduce((sum, source) => sum + most(source, false), 0);
   const allLeft = left.reduce((sum, source) => sum + most(source, true), 0);
-  const colorsLeft = left.reduce((sum, source) => sum + new Set(source.options.filter((option) => !option.restricted).flatMap((option) => option.units.flat())).size, 0);
+  const colorsOf = (source: PlanSource) => new Set(source.options.filter((option) => !option.restricted).flatMap((option) => option.units.flat()));
+  const colorsLeft = new Set(left.flatMap((source) => [...colorsOf(source)])).size;
+  const choicesLeft = left.reduce((sum, source) => sum + colorsOf(source).size, 0);
   const made = tapped.reduce((sum, option) => sum + option.units.length, 0);
   const floating = made - totalOf(cost);
   const unrestrictedMade = tapped.filter((option) => !option.restricted).reduce((sum, option) => sum + option.units.length, 0);
   const ranks = tapped.map((option) => option.rank).sort((a, b) => b - a);
-  return [kept, unrestrictedLeft, allLeft, colorsLeft, Math.min(floating, unrestrictedMade), floating, -(ranks[0] ?? 0), -tapped.length, -ranks.reduce((sum, rank) => sum + rank, 0)];
+  return [kept, unrestrictedLeft, allLeft, colorsLeft, choicesLeft, Math.min(floating, unrestrictedMade), floating, -(ranks[0] ?? 0), -tapped.length, -ranks.reduce((sum, rank) => sum + rank, 0)];
 }

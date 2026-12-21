@@ -466,6 +466,8 @@ const es: Catalog = {
   'settings.autoPayAnyColor.detail': "El pago automático gira fuentes como Command Tower al final, por el color que falta.",
   'settings.autoPayPainful': "Usar maná que duele",
   'settings.autoPayPainful.detail': "El pago automático también puede girar fuentes que cuestan vida o hacen daño, si nada más puede pagar.",
+  'settings.autoPaySacrifice': "Sacrificar por maná",
+  'settings.autoPaySacrifice.detail': "El pago automático puede sacrificar Tesoros, Engendros Eldrazi y otras fuentes que se sacrifican a sí mismas, si nada más puede pagar.",
   'settings.autoPayX': "Pagar costes de X",
   'settings.autoPayX.detail': "Cuando anuncias X, el pago automático paga el coste como cualquier otro.",
   'settings.deckAnswers': "Usar respuestas guardadas del mazo",

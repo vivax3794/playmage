@@ -85,6 +85,8 @@ export default {
   'settings.autoPayAnyColor.detail': "Auto-pay taps sources like Command Tower last, for the color still owed.",
   'settings.autoPayPainful': "Use painful mana",
   'settings.autoPayPainful.detail': "Auto-pay may also tap sources that cost life or deal damage, when nothing else can pay.",
+  'settings.autoPaySacrifice': "Sacrifice for mana",
+  'settings.autoPaySacrifice.detail': "Auto-pay may sacrifice Treasures, Eldrazi Spawn and other sources that sacrifice themselves, when nothing else can pay.",
   'settings.autoPayX': "Pay X costs",
   'settings.autoPayX.detail': "Once you announce X, auto-pay pays the cost like any other.",
   'settings.deckAnswers': "Use saved deck answers",
