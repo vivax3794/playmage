@@ -153,7 +153,6 @@ export default {
   'settings.step.main2': 'Second main',
   'settings.step.endOfTurn': 'End step',
   'settings.stops.attackers': 'Stop when attackers can be declared',
-  'settings.stops.stack': 'Stop when a spell or ability goes on the stack',
 
   'settings.motion': 'Card motion',
   'settings.cardEffects': 'Spell effects',

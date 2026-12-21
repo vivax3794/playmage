@@ -225,9 +225,6 @@ export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
           <Row label={t('settings.stops.attackers')}>
             <Switch checked={!!settings.stops.stopOnDeclareAttackers} onChange={(value) => update({ stops: { ...settings.stops, stopOnDeclareAttackers: value } })} />
           </Row>
-          <Row label={t('settings.stops.stack')}>
-            <Switch checked={!!settings.stops.stopOnStackNewObjects} onChange={(value) => update({ stops: { ...settings.stops, stopOnStackNewObjects: value } })} />
-          </Row>
         </Tabs.Content>
 
         <Tabs.Content value="answers" className={styles.panel}>

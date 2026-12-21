@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { autoAnswer, type AutoAnswer } from '../../core/game/autoPass';
 import type { Command } from '../../core/game/interaction';
 import type { GameSession, GameSessionState } from '../../core/game/gameSession';
@@ -14,7 +14,9 @@ const COMMANDS: Record<AutoAnswer, Command> = {
   // confirming the declaration with nothing chosen
   noAttacks: { type: 'boolean', value: true },
   noBlocks: { type: 'boolean', value: true },
+  resolveStack: { type: 'action', action: 'PASS_PRIORITY_UNTIL_STACK_RESOLVED' },
 };
+const CANCEL_SKIPS: Command = { type: 'action', action: 'PASS_PRIORITY_CANCEL_ALL_ACTIONS' };
 
 /**
  * Answers for the player when they have nothing to decide (see core/game/autoPass): passing priority with nothing
@@ -33,13 +35,25 @@ export function useAutoPass(session: GameSession, state: GameSessionState, enabl
     ? autoAnswer(state.view, state.prompt, { autoPass, autoSkipCombat, abilitiesOnTheirTurn, fullControl, passTurn, combatStops, beginCombatStop, resolving })
     : null;
 
+  // the server's Resolve the stack, once handed the passing, runs until something new reaches the stack; when the
+  // client stops resolving before the stack is empty (the opponent did something, or a stack the same length hid it
+  // from the server), the server's has to stop too
+  const serverResolving = useRef(false);
+  const stackEmpty = Object.keys(state.view?.stack ?? {}).length === 0;
+  useEffect(() => {
+    if (resolving || !serverResolving.current) return;
+    serverResolving.current = false;
+    if (!stackEmpty) void session.respond(CANCEL_SKIPS).catch(() => undefined);
+  }, [resolving, stackEmpty, session]);
+
   useEffect(() => {
     if (!answer) return;
     const timer = setTimeout(() => {
+      if (answer === 'resolveStack') serverResolving.current = true;
       void session.respond(COMMANDS[answer]).catch(() => undefined);
-    }, passTurn ? PASS_TURN_BEAT_MS : BEAT_MS);
+    }, passTurn || resolving ? PASS_TURN_BEAT_MS : BEAT_MS);
     return () => clearTimeout(timer);
-  }, [answer, passTurn, session, state.prompt]);
+  }, [answer, passTurn, resolving, session, state.prompt]);
 
   return answer;
 }

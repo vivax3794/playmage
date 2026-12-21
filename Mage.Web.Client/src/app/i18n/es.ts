@@ -534,7 +534,6 @@ const es: Catalog = {
   'settings.step.main2': 'Segunda fase principal',
   'settings.step.endOfTurn': 'Paso final',
   'settings.stops.attackers': 'Parar cuando se pueden declarar atacantes',
-  'settings.stops.stack': 'Parar cuando un hechizo o habilidad entra en la pila',
 
   'settings.motion': 'Movimiento de las cartas',
   'settings.paintedArt': 'Arte pintado',

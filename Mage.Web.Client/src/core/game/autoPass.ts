@@ -137,7 +137,8 @@ function underThreat(view: GameView): boolean {
     || (AFTER_ATTACKS.has(view.step ?? '') && (view.combat ?? []).some((group) => Object.keys(group.attackers ?? {}).length > 0));
 }
 
-export type AutoAnswer = 'pass' | 'noAttacks' | 'noBlocks';
+/** resolveStack: the server's Resolve the stack, which passes this priority and every one after on the server */
+export type AutoAnswer = 'pass' | 'noAttacks' | 'noBlocks' | 'resolveStack';
 
 /** What to answer for the player right now, or null when the decision is theirs. */
 export function autoAnswer(view: GameView | null | undefined, prompt: Prompt | null, settings: AutoPassSettings): AutoAnswer | null {
@@ -147,7 +148,8 @@ export function autoAnswer(view: GameView | null | undefined, prompt: Prompt | n
     if (prompt.kind === 'declareAttackers' && myAttackers(view).length === 0) return 'noAttacks';
     return null;
   }
-  if (settings.resolving && prompt.kind === 'priority') return 'pass';
+  // the server passes on its own until something new reaches the stack (see core/game/stops), then asks again
+  if (settings.resolving && prompt.kind === 'priority') return 'resolveStack';
   if (settings.fullControl) return null;
   switch (prompt.kind) {
     case 'priority':

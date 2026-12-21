@@ -90,9 +90,9 @@ describe('autoAnswer', () => {
   });
   it('passes while the stack resolves, even with instants in hand, auto-pass off or in full control', () => {
     const instant = { ...view({ roar: { basicCastAbilities: record } }), stack: { gain: {} } } as GameView;
-    expect(autoAnswer(instant, priority, { ...on, resolving: true })).toBe('pass');
-    expect(autoAnswer(instant, priority, { ...on, autoPass: false, resolving: true })).toBe('pass');
-    expect(autoAnswer(instant, priority, { ...on, resolving: true, fullControl: true })).toBe('pass');
+    expect(autoAnswer(instant, priority, { ...on, resolving: true })).toBe('resolveStack');
+    expect(autoAnswer(instant, priority, { ...on, autoPass: false, resolving: true })).toBe('resolveStack');
+    expect(autoAnswer(instant, priority, { ...on, resolving: true, fullControl: true })).toBe('resolveStack');
     expect(autoAnswer(instant, priority, on)).toBeNull();
   });
   it('never answers other decisions', () => {
@@ -142,8 +142,10 @@ describe('full control and combat stops', () => {
     const stops = serverStops(own, false);
     expect(stops.yourTurn).toEqual({ beforeCombat: true, main1: true });
     expect(stops.opponentTurn).toEqual({ beforeCombat: false });
-    const set = { ...own, yourTurn: { beforeCombat: true } };
-    expect(serverStops(set, false)).toBe(set);
+  });
+
+  it('the server\'s Resolve the stack always stops for new objects, for the client to decide', () => {
+    expect(serverStops({ stopOnStackNewObjects: false }, false).stopOnStackNewObjects).toBe(true);
   });
 });
 
