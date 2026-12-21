@@ -1,4 +1,4 @@
-import { Fragment, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { ManaChoice } from '../../core/game/manaChoices';
 import { useT } from '../i18n';
 import { Button } from '../ui/Button';
@@ -9,7 +9,7 @@ import { useStage } from './stageContext';
 import { useChoiceKeyboard } from './useChoiceKeyboard';
 import styles from './ManaPicker.module.css';
 
-export function ManaPicker({ title, choices, sourceId, subMessage, onPick, onCancel, cancelLabel, peeking, onPeekChange }: {
+export function ManaPicker({ title, choices, sourceId, subMessage, onPick, onCancel, cancelLabel, extra, peeking, onPeekChange }: {
   title: string;
   choices: ManaChoice[];
   sourceId?: string | null;
@@ -17,6 +17,8 @@ export function ManaPicker({ title, choices, sourceId, subMessage, onPick, onCan
   onPick(index: number): void;
   onCancel?: () => void;
   cancelLabel?: string;
+  /** more controls in the footer, before its buttons */
+  extra?: ReactNode;
   peeking?: boolean;
   onPeekChange?(peeking: boolean): void;
 }) {
@@ -87,6 +89,7 @@ export function ManaPicker({ title, choices, sourceId, subMessage, onPick, onCan
         </div>
         <footer className={styles.footer}>
           <span>{t('match.mana.keys')}</span>
+          {extra}
           <div className={styles.actions}>
             <Button variant="quiet" size="sm" onClick={() => setHidden(true)}>See the board</Button>
             {onCancel && <Button data-secondary data-cancel variant="quiet" onClick={onCancel}>{cancelLabel ?? t('match.ability.cancel')}</Button>}

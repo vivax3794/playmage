@@ -87,6 +87,8 @@ export default {
   'settings.autoPayPainful.detail': "Auto-pay may also tap sources that cost life or deal damage, when nothing else can pay.",
   'settings.autoPayX': "Pay X costs",
   'settings.autoPayX.detail': "Once you announce X, auto-pay pays the cost like any other.",
+  'settings.deckAnswers': "Use saved deck answers",
+  'settings.deckAnswers.detail': "Answers you saved for a deck, such as which of Eldrazi Temple's abilities pays for a spell, are given for you. See and remove them from the deck's menu.",
   'settings.xDefaultsToMax': "Start X at the most you can pay",
   'settings.xDefaultsToMax.detail': "The X chooser starts at your maximum. You still confirm it.",
   'settings.skipSingleChoice': "Skip one-option menus",

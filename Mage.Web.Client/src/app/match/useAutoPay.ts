@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { commandersByPlayer } from '../../core/game/commander';
 import { abilityFor, canAskAbilityChoice, canAskColorChoice, colorChoiceFor, handNeeds, landsPartOf, manaAmount, manaOf, manaTier, nextTap, orderReadings, parseCostOptions, type ManaCostParts, type ManaReach, type ManaSource, type ManaTap } from '../../core/game/autoPay';
+import { isRestrictedAbility, savedManaChoice, type ManaAnswer } from '../../core/game/manaAnswers';
 import { parsePayment } from '../../core/game/payment';
+import { useManaQuestion } from './manaQuestion';
 import type { GameSession, GameSessionState } from '../../core/game/gameSession';
 import type { PlayerBoard } from './boardModel';
 
@@ -18,26 +20,46 @@ export interface AutoPayOptions extends ManaReach {
   hybrid?: boolean;
   /** the cost of a spell whose X was just announced */
   afterX?: boolean;
+  /** the deck's saved answers to "which mana ability?" */
+  answers?: readonly ManaAnswer[];
 }
+
+const NO_ANSWERS: readonly ManaAnswer[] = [];
 
 export function useAutoPay(session: GameSession, state: GameSessionState, me: PlayerBoard | null, enabled: boolean, options: AutoPayOptions = {}) {
   const lastAsk = useRef<{ text: string; tries: number } | null>(null);
-  const lastTap = useRef<(ManaTap & { answered?: boolean; expectAbilityChoice: boolean; expectColorChoice: boolean }) | null>(null);
+  const lastTap = useRef<(ManaTap & { source: string; spell: string; answered?: boolean; expectAbilityChoice: boolean; expectColorChoice: boolean }) | null>(null);
   /** the player announced X for the spell being paid */
   const xAnnounced = useRef(false);
   const { interaction, awaitingServer, view } = state;
   const prompt = interaction.prompt;
-  const { hybrid = false, afterX = true, anyColor = false, painful = false } = options;
+  const { hybrid = false, afterX = true, anyColor = false, painful = false, answers = NO_ANSWERS } = options;
   const commander = useMemo(() => !!state.playerId && commandersByPlayer(view).has(state.playerId), [view, state.playerId]);
 
   useEffect(() => {
     if (prompt?.kind === 'amount' && /announce the value for/i.test(prompt.text)) xAnnounced.current = true;
     else if (interaction.mode === 'priority') xAnnounced.current = false;
-    // the server asks which mana ability of the land we just tapped: the one making the planned color
+    const asking = useManaQuestion.getState();
+    if (!awaitingServer && asking.question && prompt?.kind !== 'chooseAbility') useManaQuestion.setState({ question: null });
+    if (!awaitingServer && asking.cancelling && prompt?.kind !== 'chooseAbility') {
+      useManaQuestion.setState({ cancelling: false });
+      // the player cancelled the spell from the ability question: declining it took the server back to the payment
+      if (prompt?.kind === 'playMana') {
+        lastTap.current = null;
+        void session.respond({ type: 'boolean', value: false }).catch(() => undefined);
+        return;
+      }
+    }
+    // the server asks which mana ability of the land we just tapped: the deck's saved answer, else the one making the
+    // planned color. Restricted mana ("Spend this mana only…") is never guessed: the player says whether it pays.
     if (enabled && !awaitingServer && prompt?.kind === 'chooseAbility' && lastTap.current?.expectAbilityChoice && !lastTap.current.answered) {
-      const ability = abilityFor(prompt.choices, lastTap.current.color);
+      const { color, source, spell } = lastTap.current;
+      const saved = savedManaChoice(answers, source, spell, prompt.choices);
+      const restricted = prompt.choices.some((choice) => isRestrictedAbility(choice.text));
+      const ability = saved ?? (restricted ? null : abilityFor(prompt.choices, color));
       lastTap.current = ability ? { ...lastTap.current, answered: true } : null;
       if (ability) void session.respond({ type: 'uuid', id: ability }).catch(() => undefined);
+      else useManaQuestion.setState({ question: { source, spell } });
       return;
     }
     // ...or which color an any-color source should make (never hijack another source's color choice like Three Tree City)
@@ -101,11 +123,14 @@ export function useAutoPay(session: GameSession, state: GameSessionState, me: Pl
     const expectAbilityChoice = tappedPermanent ? canAskAbilityChoice(tappedPermanent) : false;
     const expectColorChoice = tappedPermanent ? canAskColorChoice(tappedPermanent) : false;
 
+    const source = tappedPermanent?.name ?? '';
+    const spell = stackCard?.name ?? parsePayment(prompt).sourceName;
+
     const timer = setTimeout(() => {
       lastAsk.current = { text, tries: lastAsk.current?.text === text ? lastAsk.current.tries + 1 : 1 };
-      lastTap.current = { ...tap, expectAbilityChoice, expectColorChoice };
+      lastTap.current = { ...tap, source, spell, expectAbilityChoice, expectColorChoice };
       session.click(tap.id);
     }, TAP_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [enabled, me, awaitingServer, interaction, prompt, session, view, hybrid, afterX, anyColor, painful, commander]);
+  }, [enabled, me, awaitingServer, interaction, prompt, session, view, hybrid, afterX, anyColor, painful, commander, answers]);
 }

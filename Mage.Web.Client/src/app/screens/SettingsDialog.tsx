@@ -187,6 +187,7 @@ export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
           <Row label={t('settings.autoPayAnyColor')} detail={t('settings.autoPayAnyColor.detail')}>{toggle('autoPayAnyColor')}</Row>
           <Row label={t('settings.autoPayPainful')} detail={t('settings.autoPayPainful.detail')}>{toggle('autoPayPainful')}</Row>
           <Row label={t('settings.autoPayX')} detail={t('settings.autoPayX.detail')}>{toggle('autoPayX')}</Row>
+          <Row label={t('settings.deckAnswers')} detail={t('settings.deckAnswers.detail')}>{toggle('deckAnswers')}</Row>
           <Row label={t('settings.xDefaultsToMax')} detail={t('settings.xDefaultsToMax.detail')}>{toggle('xDefaultsToMax')}</Row>
           <Row label={t('settings.skipSingleChoice')} detail={t('settings.skipSingleChoice.detail')}>{toggle('skipSingleChoice')}</Row>
           <Row label={t('settings.pickIdentical')} detail={t('settings.pickIdentical.detail')}>{toggle('pickIdentical')}</Row>

@@ -6,7 +6,8 @@ import type { Prompt } from '../../core/game/prompt';
 import { abilityChooserSource, stripMarkup } from '../../core/game/prompt';
 import { choiceAnswer } from '../../core/game/autoAnswer';
 import { withoutObjectIds } from '../../core/game/effectKey';
-import { parseManaAbility, parseManaColor } from '../../core/game/manaChoices';
+import { manaAbilityText } from '../../core/game/manaAnswers';
+import { parseManaAbility, parseManaColor, type ManaChoice } from '../../core/game/manaChoices';
 import { dungeonCardByName, isDungeonChoice, roomChoice, type Dungeon, type RoomChoice } from '../../core/game/dungeon';
 import { ManaPicker } from './ManaPicker';
 import { isStackAbility } from '../../core/game/cards';
@@ -175,8 +176,51 @@ interface PeekProps {
   onPeekChange?(peeking: boolean): void;
 }
 
+export interface PaymentQuestion {
+  /** the spell (or ability) being paid for */
+  spell: string;
+  /** saves the picked ability's text as the deck's answer for this source and spell; absent when the game has no deck */
+  onSave?(ability: string): void;
+  /** backs out of the whole cast, not only this tap */
+  onCancelSpell(): void;
+}
+
+/** Which mana ability a source tapped by auto-pay uses, with the answer saved for the deck unless the player unticks it. */
+function PaymentManaPicker({ prompt, choices, sourceId, question, onCommand, peeking, onPeekChange }: {
+  prompt: Extract<Prompt, { kind: 'chooseAbility' }>;
+  choices: ManaChoice[];
+  sourceId?: string | null;
+  question: PaymentQuestion;
+  onCommand(command: Command): void;
+} & PeekProps) {
+  const t = useT();
+  const [save, setSave] = useState(true);
+  return (
+    <ManaPicker
+      title={t('match.mana.chooseFor', { spell: question.spell })}
+      choices={choices}
+      sourceId={sourceId}
+      peeking={peeking}
+      onPeekChange={onPeekChange}
+      onPick={(index) => {
+        const choice = prompt.choices[index];
+        if (save) question.onSave?.(manaAbilityText(choice.text));
+        onCommand({ type: 'uuid', id: choice.id });
+      }}
+      onCancel={question.onCancelSpell}
+      cancelLabel={t('match.mana.cancelSpell')}
+      extra={question.onSave && (
+        <label className={styles.remember}>
+          <input type="checkbox" checked={save} onChange={(event) => setSave(event.target.checked)} />
+          {t('match.mana.saveForSpell', { spell: question.spell })}
+        </label>
+      )}
+    />
+  );
+}
+
 /** Choices that don't live on the board: modes, named choices, piles, numbers. */
-export function ChoicePanel({ prompt, onCommand, onRemember, xLimit = null, startAtLimit = false, sourceId, sourceInHand = false, stackActive = false, dungeon = null, revealedCards = null, sleeve, peeking, onPeekChange }: {
+export function ChoicePanel({ prompt, onCommand, onRemember, manaQuestion = null, xLimit = null, startAtLimit = false, sourceId, sourceInHand = false, stackActive = false, dungeon = null, revealedCards = null, sleeve, peeking, onPeekChange }: {
   prompt: Prompt;
   sourceId?: string | null;
   /** true when a single-option ability prompt comes from a card in hand (e.g. Cycling while unable to cast) */
@@ -191,6 +235,8 @@ export function ChoicePanel({ prompt, onCommand, onRemember, xLimit = null, star
   onCommand(command: Command): void;
   /** the player asked the server to remember this answer for the rest of the game */
   onRemember?(label: string): void;
+  /** auto-pay tapped a source for a spell and asks which of its mana abilities to use */
+  manaQuestion?: PaymentQuestion | null;
   /** announcing X: the most the player could pay (see xLimit), when the server sets no real limit */
   xLimit?: number | null;
   /** Start X at the most you can pay: the chooser starts at xLimit instead of the minimum */
@@ -204,6 +250,9 @@ export function ChoicePanel({ prompt, onCommand, onRemember, xLimit = null, star
   switch (prompt.kind) {
     case 'chooseAbility': {
       const mana = prompt.choices.map((choice) => parseManaAbility(choice.text));
+      if (mana.length > 1 && mana.every((choice) => choice !== null) && manaQuestion) {
+        return <PaymentManaPicker prompt={prompt} choices={mana} sourceId={sourceId} question={manaQuestion} onCommand={onCommand} {...peek} />;
+      }
       if (mana.length > 1 && mana.every((choice) => choice !== null)) {
         return <ManaPicker title={t('match.mana.choose')} choices={mana} sourceId={sourceId} {...peek}
           onPick={(index) => onCommand({ type: 'uuid', id: prompt.choices[index].id })}

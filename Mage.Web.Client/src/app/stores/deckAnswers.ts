@@ -1,0 +1,41 @@
+import { create } from 'zustand';
+import { withManaAnswer, withoutManaAnswer, type ManaAnswer } from '../../core/game/manaAnswers';
+import { readJson, writeJson } from './persist';
+
+const DECK_ANSWERS_KEY = 'playmat.deckAnswers';
+
+interface SavedAnswers {
+  /** deck id -> which mana ability each source uses for each spell */
+  mana: Record<string, ManaAnswer[]>;
+}
+
+/** Answers the player saved for a deck, given for them in every game with it (Settings → Use saved deck answers). */
+interface DeckAnswersState extends SavedAnswers {
+  saveMana(deckId: string, answer: ManaAnswer): void;
+  forgetMana(deckId: string, source: string, spell: string): void;
+}
+
+export const useDeckAnswers = create<DeckAnswersState>((set, get) => {
+  const save = (mana: SavedAnswers['mana']) => {
+    set({ mana });
+    writeJson<SavedAnswers>(DECK_ANSWERS_KEY, { mana });
+  };
+  return {
+    mana: readJson<SavedAnswers>(DECK_ANSWERS_KEY, { mana: {} }).mana ?? {},
+    saveMana: (deckId, answer) => save({ ...get().mana, [deckId]: withManaAnswer(get().mana[deckId] ?? [], answer) }),
+    forgetMana: (deckId, source, spell) => {
+      const left = withoutManaAnswer(get().mana[deckId] ?? [], source, spell);
+      const mana = { ...get().mana };
+      if (left.length > 0) mana[deckId] = left;
+      else delete mana[deckId];
+      save(mana);
+    },
+  };
+});
+
+const NONE: ManaAnswer[] = [];
+
+/** A deck's saved mana answers (a stable empty list for a deck without any). */
+export function useDeckManaAnswers(deckId: string | null | undefined): ManaAnswer[] {
+  return useDeckAnswers((state) => (deckId ? state.mana[deckId] : undefined) ?? NONE);
+}

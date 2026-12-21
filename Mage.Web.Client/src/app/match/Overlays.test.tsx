@@ -131,6 +131,28 @@ describe('ChoicePanel', () => {
     ]);
   });
 
+  test("auto-pay's mana question names the spell, saves the answer for the deck and can cancel the spell", async () => {
+    const user = userEvent.setup();
+    const { sent, onCommand } = answers();
+    const prompt = parsePrompt('GAME_CHOOSE_ABILITY', {
+      message: 'Choose ability',
+      choices: { one: '{T}: Add {C}.', two: '{T}: Add {C}{C}. Spend this mana only to cast colorless Eldrazi spells.' },
+    });
+    const onSave = vi.fn();
+    const onCancelSpell = vi.fn();
+    const { rerender } = render(<ChoicePanel prompt={prompt} onCommand={onCommand} manaQuestion={{ spell: 'Thought-Knot Seer', onSave, onCancelSpell }} />);
+    expect(dialog('Mana for Thought-Knot Seer')).toBeTruthy();
+    expect((screen.getByRole('checkbox', { name: /Always this for Thought-Knot Seer/ }) as HTMLInputElement).checked).toBe(true);
+    await user.click(button(/Add \{C\}\{C\}/));
+    expect(onSave).toHaveBeenCalledWith('{T}: Add {C}{C}. Spend this mana only to cast colorless Eldrazi spells.');
+    expect(sent).toEqual([{ type: 'uuid', id: 'two' }]);
+
+    rerender(<ChoicePanel prompt={prompt} onCommand={onCommand} manaQuestion={{ spell: 'Thought-Knot Seer', onCancelSpell }} />);
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    await user.click(button('Cancel spell'));
+    expect(onCancelSpell).toHaveBeenCalled();
+  });
+
   test('mana abilities use symbols, retain complex costs, and answer with the original id', async () => {
     const user = userEvent.setup();
     const { sent, onCommand } = answers();

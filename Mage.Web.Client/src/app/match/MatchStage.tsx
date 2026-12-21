@@ -35,6 +35,7 @@ import { engineOf } from './engine';
 import { useT } from '../i18n';
 import { useAutoAnswers } from '../stores/autoAnswers';
 import { useEvents } from '../stores/events';
+import { useDeckAnswers, useDeckManaAnswers } from '../stores/deckAnswers';
 import { useGames } from '../stores/games';
 import { usePlay } from '../stores/play';
 import { clampAiActionDelay, useAutomation, useSettings } from '../stores/settings';
@@ -94,7 +95,8 @@ import { useBlockDrag } from './useBlockDrag';
 import { useAutoOrder } from './useAutoOrder';
 import { Vfx } from './Vfx';
 import { createTablePlayback } from './beats';
-import { CardPicker, ChoicePanel, DungeonViewer, GameOverOverlay, MulliganOverlay, StartingPlayerOverlay, ZoneViewer } from './Overlays';
+import { CardPicker, ChoicePanel, DungeonViewer, GameOverOverlay, MulliganOverlay, StartingPlayerOverlay, ZoneViewer, type PaymentQuestion } from './Overlays';
+import { useManaQuestion } from './manaQuestion';
 import { PermanentStack } from './PermanentStack';
 import { clothOf, clothStyle } from './playmats';
 import { arrowTints, landStyleKey, lookCloth, pairsOf, sparkColorOf, stampOf, theirClothBox } from './touches';
@@ -460,12 +462,26 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
     [commanders, nextCmdrMemory],
   );
   useWarmImages(view);
+  const gameDeckId = useGames((games) => games.deckIds[state.gameId]);
+  const savedMana = useDeckManaAnswers(automation.deckAnswers ? gameDeckId : null);
   useAutoPay(session, state, actingBoard, autoPay && !fullControl && mode === 'play', {
     hybrid: automation.autoPayHybrid,
     anyColor: automation.autoPayAnyColor,
     painful: automation.autoPayPainful,
     afterX: automation.autoPayX,
+    answers: savedMana,
   });
+  const manaAsked = useManaQuestion((asking) => asking.question);
+  const manaQuestion = useMemo<PaymentQuestion | null>(() => manaAsked && ({
+    spell: manaAsked.spell,
+    onSave: gameDeckId
+      ? (ability) => useDeckAnswers.getState().saveMana(gameDeckId, { source: manaAsked.source, spell: manaAsked.spell, ability })
+      : undefined,
+    onCancelSpell: () => {
+      useManaQuestion.setState({ cancelling: true });
+      void session.respond({ type: 'uuid', id: null }).catch(() => undefined);
+    },
+  }), [manaAsked, gameDeckId, session]);
   useAutoCrew(session, state, actingBoard, automation.autoCrew && mode === 'play');
   useSkipSingleChoice(session, state, automation.skipSingleChoice && mode === 'play');
   useAutoDamage(session, state, mode === 'play' ? damageSplit : null, { plain: automation.autoAssignDamage, trample: automation.autoAssignTrample });
@@ -1042,6 +1058,7 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
                 onPeekChange={setPeeking}
                 onCommand={onCommand}
                 onRemember={(label) => useAutoAnswers.getState().remember({ gameId: state.gameId, kind: 'replacement', label, choice: 'remember' })}
+                manaQuestion={manaQuestion}
                 xLimit={announceLimit}
                 startAtLimit={automation.xDefaultsToMax}
               />

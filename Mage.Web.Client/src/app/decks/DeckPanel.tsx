@@ -1,7 +1,7 @@
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import {
   ArrowLeftRight, BarChart3, Check, ChevronDown, ChevronLeft, Coins, Columns2, Crown, Image as ImageIcon, LayoutGrid,
-  Layers, List, ListPlus, Minus, Mountain, MoreHorizontal, PanelLeftClose, Plus, Redo2, Replace, RotateCcw, Search, TriangleAlert, Undo2,
+  Layers, List, ListChecks, ListPlus, Minus, Mountain, MoreHorizontal, PanelLeftClose, Plus, Redo2, Replace, RotateCcw, Search, TriangleAlert, Undo2,
 } from 'lucide-react';
 import { useId, useMemo, useState, type DragEvent, type ReactNode } from 'react';
 import type { CardView } from '../../protocol/generated/views';
@@ -30,6 +30,7 @@ import { DeckView } from './DeckView';
 import { ExportMenu } from './ExportMenu';
 import { ManaCurve } from './ManaCurve';
 import { PrintingPicker } from './PrintingPicker';
+import { SavedAnswersDialog } from './SavedAnswersDialog';
 import { SideboardPlansDialog } from './SideboardPlansDialog';
 import { SourceLine } from './import/SourceLine';
 import { TokenArtDialog } from './TokenArtDialog';
@@ -116,6 +117,7 @@ export function DeckPanel(props: DeckPanelProps) {
   const [categoryTask, setCategoryTask] = useState<CategoryTask | null>(null);
   const [insightsOpen, setInsightsOpen] = useState(false);
   const [plansOpen, setPlansOpen] = useState(false);
+  const [answersOpen, setAnswersOpen] = useState(false);
   const [tokensOpen, setTokensOpen] = useState(false);
   const [coverOpen, setCoverOpen] = useState(false);
 
@@ -405,6 +407,9 @@ export function DeckPanel(props: DeckPanelProps) {
               <DropdownMenu.Item className={styles.menuItem} disabled={mainCount === 0} onSelect={() => setPlansOpen(true)}>
                 <ArrowLeftRight size={16} aria-hidden="true" /> Sideboard plans
               </DropdownMenu.Item>
+              <DropdownMenu.Item className={styles.menuItem} disabled={!deck.id} onSelect={() => setAnswersOpen(true)}>
+                <ListChecks size={16} aria-hidden="true" /> Saved answers
+              </DropdownMenu.Item>
               <DropdownMenu.Item className={styles.menuItem} onSelect={() => setTokensOpen(true)}>
                 <Coins size={16} aria-hidden="true" /> Token art
               </DropdownMenu.Item>
@@ -436,6 +441,7 @@ export function DeckPanel(props: DeckPanelProps) {
       />
       <DeckInsights open={insightsOpen} onOpenChange={setInsightsOpen} deck={deck} info={info} />
       <SideboardPlansDialog open={plansOpen} onOpenChange={setPlansOpen} deck={deck} onChange={onChange} />
+      <SavedAnswersDialog open={answersOpen} onOpenChange={setAnswersOpen} deckId={deck.id} />
       <TokenArtDialog open={tokensOpen} onOpenChange={setTokensOpen} deck={deck} onChange={onChange} />
       <CoverDialog
         open={coverOpen}

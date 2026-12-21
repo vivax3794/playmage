@@ -3,7 +3,9 @@ import { cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { GameSession, GameSessionState } from '../../core/game/gameSession';
 import type { PermanentView } from '../../protocol/generated/views';
+import { manaAbilityText } from '../../core/game/manaAnswers';
 import type { PlayerBoard } from './boardModel';
+import { useManaQuestion } from './manaQuestion';
 import { useAutoPay } from './useAutoPay';
 
 const plains = {
@@ -184,5 +186,68 @@ describe('useAutoPay (#477)', () => {
 
     rerender({ state: askAbility });
     expect(respond).toHaveBeenCalledWith({ type: 'uuid', id: 'c' });
+  });
+});
+
+describe('useAutoPay with Eldrazi Temple', () => {
+  const temple = {
+    id: 'temple-1',
+    name: 'Eldrazi Temple',
+    tapped: false,
+    cardTypes: ['LAND'],
+    subTypes: [],
+    rules: ['{T}: Add {C}.', '{T}: Add {C}{C}. Spend this mana only to cast colorless Eldrazi spells or activate abilities of colorless Eldrazi.'],
+  } as unknown as PermanentView;
+  const templeBoard = {
+    isMe: true,
+    player: { playerId: 'me', graveyard: {} },
+    front: [],
+    back: [{ key: 'temple', lead: temple, members: [temple] }],
+  } as unknown as PlayerBoard;
+  const choices = [
+    { id: 'one', text: '1. {T}: Add {C}.' },
+    { id: 'two', text: '2. {T}: Add {C}{C}. Spend this mana only to cast colorless Eldrazi spells or activate abilities of colorless Eldrazi.' },
+  ];
+  const paying: GameSessionState = {
+    playerId: 'me',
+    awaitingServer: false,
+    view: { myHand: {}, stack: { seer: { id: 'seer', name: 'Thought-Knot Seer', rules: [] } } },
+    interaction: {
+      mode: 'payMana',
+      clickable: new Map([['temple-1', { type: 'uuid', id: 'temple-1' }]]),
+      prompt: { kind: 'playMana', text: 'Pay {1}', message: "Pay {1}<div><font object_id='seer'>Thought-Knot Seer</font></div>", isX: false },
+    },
+  } as unknown as GameSessionState;
+  const asking = {
+    ...paying,
+    interaction: { mode: 'panel', clickable: new Map(), prompt: { kind: 'chooseAbility', text: 'Choose mana ability', choices } },
+  } as unknown as GameSessionState;
+
+  afterEach(() => useManaQuestion.setState({ question: null, cancelling: false }));
+
+  test('answers with the ability saved for the spell', () => {
+    const respond = vi.fn().mockResolvedValue(undefined);
+    const session = { click: vi.fn(), respond } as unknown as GameSession;
+    const answers = [{ source: 'Eldrazi Temple', spell: 'Thought-Knot Seer', ability: manaAbilityText(choices[1].text) }];
+    const { rerender } = renderHook(({ state }) => useAutoPay(session, state, templeBoard, true, { answers }), { initialProps: { state: paying } });
+    vi.advanceTimersByTime(500);
+    rerender({ state: asking });
+    expect(respond).toHaveBeenCalledWith({ type: 'uuid', id: 'two' });
+    expect(useManaQuestion.getState().question).toBeNull();
+  });
+
+  test('leaves restricted mana to the player when nothing is saved, and finishes cancelling the spell', () => {
+    const respond = vi.fn().mockResolvedValue(undefined);
+    const session = { click: vi.fn(), respond } as unknown as GameSession;
+    const { rerender } = renderHook(({ state }) => useAutoPay(session, state, templeBoard, true), { initialProps: { state: paying } });
+    vi.advanceTimersByTime(500);
+    rerender({ state: asking });
+    expect(respond).not.toHaveBeenCalled();
+    expect(useManaQuestion.getState().question).toEqual({ source: 'Eldrazi Temple', spell: 'Thought-Knot Seer' });
+
+    useManaQuestion.setState({ cancelling: true });
+    rerender({ state: { ...paying } });
+    expect(respond).toHaveBeenCalledWith({ type: 'boolean', value: false });
+    expect(useManaQuestion.getState()).toMatchObject({ question: null, cancelling: false });
   });
 });
