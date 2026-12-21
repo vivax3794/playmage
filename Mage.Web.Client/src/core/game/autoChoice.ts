@@ -1,4 +1,5 @@
 import type { CardView, GameView, PermanentView } from '../../protocol/generated/views';
+import { effectText, isAbilityView } from './effectKey';
 import type { Command } from './interaction';
 import { abilityChooserSource, stripMarkup, type Prompt } from './prompt';
 import { promptSourceId } from './promptSource';
@@ -67,8 +68,9 @@ export function permanentKind(permanent: PermanentView, controllerId: string | u
   ]);
 }
 
-/** Cards off the battlefield are told apart by name and printing. */
+/** Cards off the battlefield are told apart by name and printing, abilities by what they do. */
 export function cardKind(card: CardView): string {
+  if (isAbilityView(card)) return JSON.stringify(['ability', effectText(card)]);
   return JSON.stringify(['card', card.name, card.expansionSetCode ?? null]);
 }
 

@@ -87,6 +87,32 @@ describe('identicalPick', () => {
     expect(identicalPick(search, null)).toBe('a');
     expect(identicalPick(target(['a', 'b'], { cards: { a: forest('M21'), b: forest('DOM') } }), null)).toBeNull();
   });
+
+  describe('trigger order', () => {
+    // the Java server's AbilityView: every ability is named "Ability", its source travels in sourceName
+    const javaTrigger = (sourceName: string, rule: string) => ({ name: 'Ability', sourceName, rules: [rule] });
+    // the Rust host's: named after its source, {this} already resolved
+    const rustTrigger = (name: string, rule: string) => ({ name, sourceName: name, rules: [rule], expansionSetCode: '' });
+    const pick = (cards: Record<string, object>) =>
+      target(Object.keys(cards), { text: 'Pick triggered ability (goes to the stack first)', cards: cards as never, options: { queryType: 'PICK_ABILITY' } });
+    const spawn = 'Whenever you cast a colorless spell, create a 0/1 colorless Eldrazi Spawn creature token.';
+    const echoes = 'Whenever you cast a colorless spell, copy it.';
+
+    it('leaves triggers from different cards to the player', () => {
+      expect(identicalPick(pick({ a: javaTrigger('Glaring Fleshraker', spawn), b: javaTrigger('Echoes of Eternity', echoes) }), null)).toBeNull();
+      expect(identicalPick(pick({ a: rustTrigger('Glaring Fleshraker', spawn), b: rustTrigger('Echoes of Eternity', echoes) }), null)).toBeNull();
+    });
+    it('leaves different triggers from one source to the player', () => {
+      const first = javaTrigger('Twin Source', 'When {this} enters, draw a card.');
+      const second = javaTrigger('Twin Source', 'When {this} enters, you gain 2 life.');
+      expect(identicalPick(pick({ a: first, b: second }), null)).toBeNull();
+    });
+    it('picks among copies of one trigger, including the same trigger on another copy of the card', () => {
+      expect(identicalPick(pick({ a: javaTrigger('Glaring Fleshraker', spawn), b: javaTrigger('Glaring Fleshraker', spawn) }), null)).toBe('a');
+      const withIds = (id: string) => javaTrigger('Glaring Fleshraker', `Whenever you cast a colorless spell, {this} [${id}] gets a token.`);
+      expect(identicalPick(pick({ a: withIds('1a2'), b: withIds('9fe') }), null)).toBe('a');
+    });
+  });
 });
 
 describe('proliferatePicks', () => {

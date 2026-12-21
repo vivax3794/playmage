@@ -1,4 +1,5 @@
-import type { CardView, StackAbilityView } from '../../protocol/generated/views';
+import type { CardView } from '../../protocol/generated/views';
+import { effectText } from './effectKey';
 import type { Command } from './interaction';
 import { stripMarkup, type Prompt } from './prompt';
 
@@ -94,11 +95,7 @@ export function removeRule(rules: readonly AutoRule[], gameId: string, kind: Aut
 
 /** "Soul Warden: Whenever another creature enters, you gain 1 life." */
 export function triggerLabel(card: CardView): string {
-  // the server's AbilityView also carries the source's name, outside the generated types
-  const ability = card as StackAbilityView & { sourceName?: string };
-  const source = ability.sourceName ?? ability.sourceCard?.name ?? (card.name !== 'Ability' ? card.name : undefined);
-  const rule = stripMarkup((card.rules ?? []).join(' ')).replace(/\{this\}/gi, source ?? 'this');
-  return source ? `${source}: ${rule}` : rule;
+  return effectText(card);
 }
 
 /** The question as people read it: markup gone, "{this}" back to "this". */
