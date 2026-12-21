@@ -329,5 +329,6 @@ export default {
   'ui.colors': 'Colors {colors}',
   'ui.ability': 'Ability',
   'ui.ability.triggered': 'Triggered ability',
+  'ui.chosenModes': 'Chosen modes',
   'ui.ability.activated': 'Activated ability',
 } as const;

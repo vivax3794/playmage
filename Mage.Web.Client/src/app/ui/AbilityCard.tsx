@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, type CSSProperties } from 'react';
 import { stripMarkup } from '../../core/game/prompt';
 import { splitRules } from '../../core/game/glossary';
+import { chosenModes } from '../../core/game/stackTargets';
 import type { CardView, StackAbilityView } from '../../protocol/generated/views';
 import { useT, type MessageKey } from '../i18n';
 import { CardFace } from './CardFace';
@@ -34,18 +35,26 @@ export function AbilityCard({ ability, sleeve, style, className }: {
   style?: CSSProperties;
   className?: string;
 }) {
+  const t = useT();
   const source = (ability as StackAbilityView).sourceCard;
   if (source?.expansionSetCode) {
-    return <CardFace card={source} printed sleeve={sleeve} style={style} className={className} overlay={<AbilityText ability={ability} />} />;
+    const modes = chosenModes(ability);
+    const text = <CardTextOverlay heading={t(kindOf(ability))} lines={modes.length > 0 ? modes : abilityLines(ability)} />;
+    return <CardFace card={source} printed sleeve={sleeve} style={style} className={className} overlay={text} />;
   }
   return <PrintedAbility ability={ability} sleeve={sleeve} style={style} className={className} />;
 }
 
-/** The ability's kind and text over the source's text box, made smaller until it fits. */
-function AbilityText({ ability }: { ability: CardView }) {
+/** A modal spell's chosen modes, to draw over its text box in place of every mode (CardFace's overlay); null for other spells. */
+export function ChosenModesText({ spell }: { spell: CardView }) {
   const t = useT();
+  const modes = chosenModes(spell);
+  return modes.length > 0 ? <CardTextOverlay heading={t('ui.chosenModes')} lines={modes} /> : null;
+}
+
+/** Text over a printed card's text box, made smaller until it fits. */
+function CardTextOverlay({ heading, lines }: { heading: string; lines: string[] }) {
   const box = useRef<HTMLDivElement>(null);
-  const lines = abilityLines(ability);
   const text = lines.join('\n');
   useLayoutEffect(() => {
     const element = box.current;
@@ -59,7 +68,7 @@ function AbilityText({ ability }: { ability: CardView }) {
   }, [text]);
   return (
     <div ref={box} className={styles.textBox}>
-      <div className={styles.textKind}>{t(kindOf(ability))}</div>
+      <div className={styles.textKind}>{heading}</div>
       {lines.map((line, index) => <p key={index}><PromptText text={line} /></p>)}
     </div>
   );

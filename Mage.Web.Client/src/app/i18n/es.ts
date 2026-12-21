@@ -396,6 +396,7 @@ const es: Catalog = {
   'ui.colors': 'Colores {colors}',
   'ui.ability': 'Habilidad',
   'ui.ability.triggered': 'Habilidad disparada',
+  'ui.chosenModes': 'Modos elegidos',
   'ui.ability.activated': 'Habilidad activada',
 
   // settings

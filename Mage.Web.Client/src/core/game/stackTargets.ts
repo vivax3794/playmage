@@ -90,6 +90,14 @@ function splitCoordinatedTargets(sentence: string): string[] {
   return current;
 }
 
+/** The modes chosen for a modal spell or ability on the stack, as the server lists them in its rules ("Chosen mode: …"). */
+export function chosenModes(item: CardView): string[] {
+  return splitRules(item).rules.map(stripMarkup).map((line) => line.trim())
+    .filter((line) => CHOSEN_MODE.test(line))
+    .map((line) => line.replace(CHOSEN_MODE, '').trim())
+    .filter(Boolean);
+}
+
 /**
  * Pair a stack spell or ability's chosen modes and/or targeting clauses with its ordered target UUIDs so players can
  * tell which effect targets which player or permanent in multiplayer and against AI opponents.
@@ -99,7 +107,7 @@ export function describeStackTargets(item: CardView | null | undefined, view: Ga
   const targetIds = (item.targets ?? []).filter(Boolean) as string[];
   const { rules } = splitRules(item);
   const plain = rules.map(stripMarkup).map((line) => line.trim()).filter(Boolean);
-  const modes = plain.filter((line) => CHOSEN_MODE.test(line)).map((line) => line.replace(CHOSEN_MODE, '').trim()).filter(Boolean);
+  const modes = chosenModes(item);
 
   if (modes.length > 0) {
     const lines: StackTargetLine[] = [];

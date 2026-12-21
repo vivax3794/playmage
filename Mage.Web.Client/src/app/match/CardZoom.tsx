@@ -4,7 +4,7 @@ import { isStackAbility } from '../../core/game/cards';
 import { explainCard } from '../../core/game/glossary';
 import { stripMarkup } from '../../core/game/prompt';
 import { describeStackTargets } from '../../core/game/stackTargets';
-import { AbilityCard } from '../ui/AbilityCard';
+import { AbilityCard, ChosenModesText } from '../ui/AbilityCard';
 import { showsBackFace } from '../../core/images/imageLinks';
 import { CardFace } from '../ui/CardFace';
 import { warmCards } from '../ui/imageCache';
@@ -113,7 +113,7 @@ export function CardZoom({ large = false, big = false, view, attackTargets }: {
           ? <AbilityCard ability={card} sleeve={shown.sleeve} style={{ width }} />
           : useHeroShader && resolvedStyle
             ? <InteractiveCardStage cardStyle={resolvedStyle} name={shown.card.displayName ?? shown.card.name ?? ''} mode="auto" style={{ width }} />
-            : <CardFace card={card} size="large" priority="high" sleeve={shown.sleeve} style={{ width }} />}
+            : <CardFace card={card} size="large" priority="high" sleeve={shown.sleeve} style={{ width }} overlay={<ChosenModesText spell={card} />} />}
         {back && card.transformable && (
           <CardFace card={back} face={showsBackFace(card) ? 'front' : 'back'} size="normal" priority="high" sleeve={shown.sleeve} style={{ width: width * 0.62 }} />
         )}

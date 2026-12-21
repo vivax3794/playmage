@@ -3,7 +3,7 @@ import type { CardView, GameView } from '../../protocol/generated/views';
 import { isStackAbility } from '../../core/game/cards';
 import { stackSourceId } from '../../core/game/promptSource';
 import { describeStackTargets } from '../../core/game/stackTargets';
-import { AbilityCard } from '../ui/AbilityCard';
+import { AbilityCard, ChosenModesText } from '../ui/AbilityCard';
 import { CardFace } from '../ui/CardFace';
 import { useCardStyleFxMode } from '../ui/cardTreatments/TableLightContext';
 import { zoneKeys } from './boardModel';
@@ -127,7 +127,9 @@ function StackItem({ item, index, total, clickable, selected, sleeve, onClick, o
       data-covered={index > 0 || undefined}
       aria-label={`${ability ? 'Ability of ' : ''}${face.name}${index === 0 ? ', resolves next' : ''}`}
     >
-      {ability ? <AbilityCard ability={item} sleeve={sleeve} /> : <CardFace card={face} sleeve={sleeve} size="normal" entering={fxMode !== 'still'} />}
+      {ability
+        ? <AbilityCard ability={item} sleeve={sleeve} />
+        : <CardFace card={face} sleeve={sleeve} size="normal" entering={fxMode !== 'still'} overlay={<ChosenModesText spell={item} />} />}
       {index === 0 && <span className={styles.next}>Resolving next</span>}
     </li>
   );
