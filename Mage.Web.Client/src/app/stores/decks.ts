@@ -107,6 +107,8 @@ export interface DeckLibraryState {
   sleeves: Record<string, string>;
   /** what the deck shelf shows: one tag, and whether drafts are left out (#200) */
   shelfFilter: ShelfFilter;
+  /** the deck last loaded for play: the one the next game the server opens is played with */
+  playing: string | null;
   loaded: boolean;
   refresh(): Promise<void>;
   select(id: string): void;
@@ -185,6 +187,56 @@ function starterCopyId(file: string): string {
 /** In-flight starter materializations so concurrent clicks or React StrictMode effects never save twice (#518). */
 const savingStarters = new Map<string, Promise<{ deck: DeckCardLists; id: string }>>();
 
+async function loadForPlayFrom(get: () => DeckLibraryState, id: string): Promise<{ deck: DeckCardLists; id: string; meta?: MetaDeck }> {
+  // a format deck plays as it is, without a copy in the player's library
+  if (id.startsWith(META_PREFIX) || id.startsWith(RANDOM_META_PREFIX)) {
+    const { metaDecks } = get().metaDecks.length ? get() : (await get().refresh(), get());
+    const meta = id.startsWith(META_PREFIX)
+      ? metaDecks.find((deck) => META_PREFIX + deck.file === id)
+      : pickMetaDeck(metaDecks, id.slice(RANDOM_META_PREFIX.length));
+    if (!meta) throw new Error('No format deck is available for that format.');
+    return { deck: await shippedDeck('meta-decks', meta), id, meta };
+  }
+  if (id.startsWith(STARTER_PREFIX)) {
+    const inflight = savingStarters.get(id);
+    if (inflight) return inflight;
+    const work = (async () => {
+      const file = id.slice(STARTER_PREFIX.length);
+      const copyId = starterCopyId(file);
+      const starter = get().starters.find((candidate) => STARTER_PREFIX + candidate.file === id);
+      const existing = (await deckStorage.listDecks()).find(
+        (candidate) => candidate.id === copyId || (starter && candidate.name === starter.name),
+      );
+      if (existing) {
+        const saved = await deckStorage.loadDeck(existing.id);
+        if (saved) {
+          await get().refresh();
+          get().select(existing.id);
+          return { deck: saved, id: existing.id };
+        }
+      }
+      const deck = await get().loadList(id);
+      deck.format = starterFormat(get().starters, id);
+      deck.id = copyId;
+      const savedId = await deckStorage.saveDeck(deck);
+      const sleeve = get().sleeves[id];
+      await get().refresh();
+      if (sleeve) get().setSleeve(savedId, sleeve);
+      get().select(savedId);
+      return { deck, id: savedId };
+    })();
+    savingStarters.set(id, work);
+    try {
+      return await work;
+    } finally {
+      savingStarters.delete(id);
+    }
+  }
+  const deck = await deckStorage.loadDeck(id);
+  if (!deck) throw new Error('That deck is no longer saved.');
+  return { deck, id };
+}
+
 export const useDecks = create<DeckLibraryState>((set, get) => ({
   saved: [],
   starters: [],
@@ -192,6 +244,7 @@ export const useDecks = create<DeckLibraryState>((set, get) => ({
   selectedId: readJson<string | null>(SELECTED_KEY, null),
   sleeves: readJson<Record<string, string>>(SLEEVES_KEY, {}),
   shelfFilter: { ...NO_SHELF_FILTER, ...readJson<Partial<ShelfFilter>>(SHELF_FILTER_KEY, {}) },
+  playing: null,
   loaded: false,
 
   async refresh() {
@@ -227,53 +280,9 @@ export const useDecks = create<DeckLibraryState>((set, get) => ({
   },
 
   async loadForPlay(id) {
-    // a format deck plays as it is, without a copy in the player's library
-    if (id.startsWith(META_PREFIX) || id.startsWith(RANDOM_META_PREFIX)) {
-      const { metaDecks } = get().metaDecks.length ? get() : (await get().refresh(), get());
-      const meta = id.startsWith(META_PREFIX)
-        ? metaDecks.find((deck) => META_PREFIX + deck.file === id)
-        : pickMetaDeck(metaDecks, id.slice(RANDOM_META_PREFIX.length));
-      if (!meta) throw new Error('No format deck is available for that format.');
-      return { deck: await shippedDeck('meta-decks', meta), id, meta };
-    }
-    if (id.startsWith(STARTER_PREFIX)) {
-      const inflight = savingStarters.get(id);
-      if (inflight) return inflight;
-      const work = (async () => {
-        const file = id.slice(STARTER_PREFIX.length);
-        const copyId = starterCopyId(file);
-        const starter = get().starters.find((candidate) => STARTER_PREFIX + candidate.file === id);
-        const existing = (await deckStorage.listDecks()).find(
-          (candidate) => candidate.id === copyId || (starter && candidate.name === starter.name),
-        );
-        if (existing) {
-          const saved = await deckStorage.loadDeck(existing.id);
-          if (saved) {
-            await get().refresh();
-            get().select(existing.id);
-            return { deck: saved, id: existing.id };
-          }
-        }
-        const deck = await get().loadList(id);
-        deck.format = starterFormat(get().starters, id);
-        deck.id = copyId;
-        const savedId = await deckStorage.saveDeck(deck);
-        const sleeve = get().sleeves[id];
-        await get().refresh();
-        if (sleeve) get().setSleeve(savedId, sleeve);
-        get().select(savedId);
-        return { deck, id: savedId };
-      })();
-      savingStarters.set(id, work);
-      try {
-        return await work;
-      } finally {
-        savingStarters.delete(id);
-      }
-    }
-    const deck = await deckStorage.loadDeck(id);
-    if (!deck) throw new Error('That deck is no longer saved.');
-    return { deck, id };
+    const loaded = await loadForPlayFrom(get, id);
+    set({ playing: loaded.id });
+    return loaded;
   },
 
   async saveImported(deck) {

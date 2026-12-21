@@ -95,6 +95,24 @@ describe('games store', () => {
     expect(useGames.getState().sessions.g1).toBeDefined();
   });
 
+  test('a game is played with the deck last loaded for play, and keeps it through a reload', async () => {
+    const { useGames, useSession } = await load();
+    const { useDecks } = await import('./decks');
+    useSession.setState({ serverUrl: 'ws://server', userName: 'ana' });
+    useDecks.setState({ playing: 'echoes' });
+    useGames.getState().open('g1', 'p1', 'play');
+    useGames.getState().open('w1', null, 'watch');
+    expect(useGames.getState().deckIds).toEqual({ g1: 'echoes' });
+
+    useGames.getState().forget('g1');
+    expect(useGames.getState().deckIds).toEqual({});
+    useGames.getState().open('g2', 'p1', 'play');
+    useDecks.setState({ playing: 'burn' });
+    useGames.setState({ sessions: {}, deckIds: {} });
+    useGames.getState().open('g2', 'p1', 'play');
+    expect(useGames.getState().deckIds).toEqual({ g2: 'echoes' });
+  });
+
   test('closing a game in progress quits the match and drops the session', async () => {
     const { useGames, fake } = await load();
     useGames.getState().open('g1', 'p1', 'play', { tableId: 't1', parentTableId: null });

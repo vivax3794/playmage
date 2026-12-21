@@ -5,6 +5,7 @@ import type { OfflineSoloHandle } from '../../core/ai/offlineSoloTransport';
 import { leaveRequest, type LeaveRequest } from '../../core/game/leave';
 import { stripMarkup } from '../../core/game/prompt';
 import { attention } from './attention';
+import { useDecks } from './decks';
 import { useCoach } from './coach';
 import { forgetOpenGame, openGameRecord, openGamesToRestore, rememberOpenGame } from './openGames';
 import { usePlay } from './play';
@@ -35,6 +36,8 @@ interface GamesState {
   /** the game the server most recently opened for us */
   latestGameId: string | null;
   tables: Record<string, GameTable>;
+  /** the deck each game is played with, when known */
+  deckIds: Record<string, string>;
   open(gameId: string, playerId: string | null, mode: GameSessionMode, table?: GameTable): GameSession;
   /** Opens a 100% pure-local offline solo game backed by the in-browser WASM host. */
   openOffline(handle: OfflineSoloHandle): GameSession;
@@ -94,6 +97,7 @@ export const useGames = create<GamesState>((set, get) => ({
   sessions: {},
   latestGameId: null,
   tables: {},
+  deckIds: {},
 
   open(gameId, playerId, mode, table) {
     const existing = get().sessions[gameId];
@@ -104,6 +108,7 @@ export const useGames = create<GamesState>((set, get) => ({
     // remembered so a reload can rejoin it (replays are not worth it), until it ends: a reload then has nothing to rejoin
     const { serverUrl, userName } = useSession.getState();
     let leadsBack: string | null | undefined;
+    let deckId: string | null = null;
     if (mode !== 'replay') {
       // where leaving it goes (a Career match leads back to Career) only lives in memory: it's kept with the record, and
       // a game rejoined after a reload takes it back up, rather than leading home
@@ -111,8 +116,10 @@ export const useGames = create<GamesState>((set, get) => ({
       const current = returnPathFor(table ?? null, get().tables);
       const returnPath = mode === 'play' ? current ?? remembered?.returnPath ?? null : null;
       if (mode === 'play') leadsBack = returnPath;
+      // a game rejoined after a reload keeps its deck; the next game of a match is played with the same one
+      if (mode === 'play') deckId = remembered?.deckId ?? useDecks.getState().playing;
       rememberOpenGame(serverUrl, userName, {
-        gameId, playerId, mode, tableId: table?.tableId ?? null, parentTableId: table?.parentTableId ?? null, openedAt: Date.now(), returnPath,
+        gameId, playerId, mode, tableId: table?.tableId ?? null, parentTableId: table?.parentTableId ?? null, openedAt: Date.now(), returnPath, deckId,
       });
       const unsubscribe = session.store.subscribe((state) => {
         if (!state.gameOver) return;
@@ -125,6 +132,7 @@ export const useGames = create<GamesState>((set, get) => ({
     set((state) => ({
       sessions: { ...state.sessions, [gameId]: session },
       tables: table ? { ...state.tables, [gameId]: table } : state.tables,
+      deckIds: deckId ? { ...state.deckIds, [gameId]: deckId } : state.deckIds,
       latestGameId: gameId,
     }));
     // a way back left over from an earlier match (a Gauntlet game, then a game against a friend) doesn't lead this one
@@ -141,8 +149,10 @@ export const useGames = create<GamesState>((set, get) => ({
       mode: 'play',
     });
     offlineHandles.set(handle.gameId, handle);
+    const deckId = useDecks.getState().playing;
     set((state) => ({
       sessions: { ...state.sessions, [handle.gameId]: session },
+      deckIds: deckId ? { ...state.deckIds, [handle.gameId]: deckId } : state.deckIds,
       latestGameId: handle.gameId,
     }));
     void handle.api.gameJoin(handle.gameId).catch((error) => {
@@ -190,7 +200,9 @@ export const useGames = create<GamesState>((set, get) => ({
       delete sessions[gameId];
       const tables = { ...state.tables };
       delete tables[gameId];
-      return { sessions, tables, latestGameId: state.latestGameId === gameId ? null : state.latestGameId };
+      const deckIds = { ...state.deckIds };
+      delete deckIds[gameId];
+      return { sessions, tables, deckIds, latestGameId: state.latestGameId === gameId ? null : state.latestGameId };
     });
   },
 }));
