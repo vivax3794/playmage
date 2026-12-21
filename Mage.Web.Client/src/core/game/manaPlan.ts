@@ -4,6 +4,7 @@ import type { ManaColor, ManaCostParts } from './autoPay';
  * Auto-pay's plan for a whole mana payment. Each source is tapped for at most one of its mana abilities (an option),
  * and of the payments that pay, the best is the one that leaves the player best off:
  *
+ * 0. the fewest sources sacrificed (Treasure, Eldrazi Spawn): their mana is gone for good;
  * 1. the most untapped mana left: the colors the rest of the hand needs, then any unrestricted mana, then restricted
  *    mana ("Spend this mana only…"), so Eldrazi Temple's {C}{C} is spent on an Eldrazi spell and kept otherwise,
  *    then the most colors among them (a Forest and an Island left beat two Islands), then the most on each source
@@ -25,10 +26,12 @@ export interface ManaOption {
   restricted: boolean;
   /** restricted mana nobody knows pays for this payment, planned as if it does */
   trial: boolean;
-  /** restricted mana known not to pay for this payment: never tapped for it, still worth keeping untapped */
+  /** never tapped for this payment (auto-pay can't activate it, or it's restricted mana that doesn't pay), still worth keeping untapped */
   blocked?: boolean;
   /** how late to use it among options that leave the same mana: 0 plain, then any color, life or damage, sacrifice */
   rank: number;
+  /** the source is sacrificed: its mana is gone for good, not only until it untaps */
+  sacrifices?: boolean;
 }
 
 export interface PlanSource {
@@ -179,5 +182,6 @@ function scoreOf(cost: ManaCostParts, sources: PlanSource[], choice: number[], k
   const floating = made - totalOf(cost);
   const unrestrictedMade = tapped.filter((option) => !option.restricted).reduce((sum, option) => sum + option.units.length, 0);
   const ranks = tapped.map((option) => option.rank).sort((a, b) => b - a);
-  return [kept, unrestrictedLeft, allLeft, colorsLeft, choicesLeft, Math.min(floating, unrestrictedMade), floating, -(ranks[0] ?? 0), -tapped.length, -ranks.reduce((sum, rank) => sum + rank, 0)];
+  const sacrificed = tapped.filter((option) => option.sacrifices).length;
+  return [-sacrificed, kept, unrestrictedLeft, allLeft, colorsLeft, choicesLeft, Math.min(floating, unrestrictedMade), floating, -(ranks[0] ?? 0), -tapped.length, -ranks.reduce((sum, rank) => sum + rank, 0)];
 }

@@ -13,17 +13,19 @@ const PAINFUL = /damage to you|you lose \d+ life/i;
 export const RANK = { plain: 0, utility: 0.5, anyColor: 1, painful: 2, sacrifice: 3 } as const;
 
 /**
- * The ways auto-pay may tap a permanent for mana, one per mana ability it can read: "{T}: Add …" and "Sacrifice
- * <this>: Add …", with a rider only for restricted mana or for life or damage, which `reach` must allow, as it must
- * any-color mana. Abilities with other costs ({1}, discarding, counters) or other riders are left to the player.
+ * A permanent's mana abilities, one option each, as far as they can be read: auto-pay taps for "{T}: Add …" and
+ * "Sacrifice <this>: Add …", with a rider only for restricted mana or for life or damage, which `reach` must allow,
+ * as it must any-color mana. The other abilities (a cost of {1}, Crystal Grotto's filter; what `reach` leaves out;
+ * restricted mana that doesn't pay) are blocked: never tapped, but still mana the permanent keeps untapped.
  * `pays` says whether restricted mana pays for this payment (null: unknown, and then it is a trial).
  */
 export function manaOptions(permanent: ManaPermanent, reach: ManaReach, pays: (ability: string) => boolean | null): ManaOption[] {
   const rules = (permanent.rules ?? []).map((rule) => stripMarkup(rule).trim().replace(/^\((.*)\)$/, '$1'));
   // City of Brass: "Whenever City of Brass becomes tapped, it deals 1 damage to you."
   const hurtsWhenTapped = rules.some((rule) => /becomes tapped/i.test(rule) && PAINFUL.test(rule));
-  // a utility land, or a creature (it can attack and block): worth keeping untapped over a plain land
-  const utility = rules.some((rule) => /^[^:(]*\{[^}]+\}[^:(]*:(?!\s*Add\b)/i.test(rule))
+  // worth keeping untapped over a plain land: an ability that costs more than tapping (Tomb of the Spirit Dragon's
+  // life, Crystal Grotto's filtered mana), or a creature (it can attack and block)
+  const utility = rules.some((rule) => /^[^:(]*\{(?!T\})[^}]+\}[^:(]*:/i.test(rule))
     || ((permanent.cardTypes ?? []).includes('CREATURE') && !(permanent.cardTypes ?? []).includes('LAND'));
   const options: ManaOption[] = [];
   for (const rule of rules) {
@@ -31,17 +33,17 @@ export function manaOptions(permanent: ManaPermanent, reach: ManaReach, pays: (a
     if (!found) continue;
     const [, price, clause, rider] = found;
     const sacrifice = sacrificesItself(price, permanent.name);
-    if (sacrifice ? !reach.sacrifice : !/^\{T\}(,\s*pay \d+ life)?$/i.test(price)) continue;
     const restricted = /spend this mana only/i.test(rider);
     const painful = hurtsWhenTapped || /pay \d+ life/i.test(price) || PAINFUL.test(rider);
     if (rider && !restricted && !PAINFUL.test(rider)) continue;
-    if (painful && !reach.painful) continue;
-    const units = unitsOf(clause, reach);
+    const units = unitsOf(clause, !!reach.commander);
     if (!units) continue;
     const anyColor = units.some((unit) => unit.length === 5);
+    const allowed = (sacrifice ? !!reach.sacrifice : /^\{T\}(,\s*pay \d+ life)?$/i.test(price))
+      && (!painful || !!reach.painful) && (!anyColor || !!reach.anyColor);
     const known = restricted ? pays(rule) : true;
     const rank = sacrifice ? RANK.sacrifice : painful ? RANK.painful : anyColor ? RANK.anyColor : utility ? RANK.utility : RANK.plain;
-    options.push({ ability: rule, units, restricted, trial: known === null, blocked: known === false, rank });
+    options.push({ ability: rule, units, restricted, trial: allowed && known === null, blocked: !allowed || known === false, rank, sacrifices: sacrifice });
   }
   // basic land types make mana without rules text to read ("Forest Island")
   const basic = (permanent.subTypes ?? []).map((type) => BASIC_TYPES[type]).filter(Boolean);
@@ -58,11 +60,10 @@ function sacrificesItself(price: string, name: string | undefined): boolean {
 }
 
 /** The units an "Add …" clause makes: "{C}{C}" two of {C}, "{W} or {U}" (or "{G}, {U}, or {R}") one of them; null when unreadable. */
-function unitsOf(clause: string, reach: ManaReach): ManaColor[][] | null {
+function unitsOf(clause: string, commander: boolean): ManaColor[][] | null {
   if (/one mana of any color/i.test(clause)) {
-    if (!reach.anyColor) return null;
     // "…in your commander's color identity" makes nothing without a commander
-    if (/color identity/i.test(clause) && !reach.commander) return null;
+    if (/color identity/i.test(clause) && !commander) return null;
     return [COLORS];
   }
   const alternatives = clause.split(/,\s*or\s+|\s+or\s+|,\s*/).map((part) => part.trim()).filter(Boolean);

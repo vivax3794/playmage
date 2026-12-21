@@ -134,7 +134,7 @@ describe('planPayment on random boards', () => {
     trial: fc.constant(false),
     blocked: fc.boolean(),
     rank: fc.constantFrom(0, 0.5, 1, 3),
-  }).map((each): ManaOption => ({ ...each, blocked: each.restricted && each.blocked }));
+  }).map((each): ManaOption => ({ ...each, sacrifices: each.rank === 3 }));
   const sources = fc.array(fc.array(option, { minLength: 1, maxLength: 2 }), { maxLength: 6 })
     .map((options) => options.map((each, index) => ({ id: `s${index}`, options: each })));
   const cost = fc.record({

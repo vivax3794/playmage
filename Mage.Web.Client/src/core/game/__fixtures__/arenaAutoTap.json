@@ -1,0 +1,283 @@
+{
+ "cards": {
+  "Adventurer's Inn": {
+   "rules": [
+    "When Adventurer's Inn enters, you gain 2 life.",
+    "{T}: Add {C}."
+   ],
+   "cardTypes": [
+    "LAND"
+   ],
+   "subTypes": [
+    "TOWN"
+   ]
+  },
+  "Crystal Grotto": {
+   "rules": [
+    "When Crystal Grotto enters, scry 1.",
+    "{T}: Add {C}.",
+    "{1}, {T}: Add one mana of any color."
+   ],
+   "cardTypes": [
+    "LAND"
+   ],
+   "subTypes": []
+  },
+  "Eldrazi Spawn": {
+   "rules": [
+    "Sacrifice Eldrazi Spawn: Add {C}."
+   ],
+   "cardTypes": [
+    "CREATURE"
+   ],
+   "subTypes": [
+    "ELDRAZI",
+    "SPAWN"
+   ]
+  },
+  "Radiant Fountain": {
+   "rules": [
+    "When Radiant Fountain enters, you gain 2 life.",
+    "{T}: Add {C}."
+   ],
+   "cardTypes": [
+    "LAND"
+   ],
+   "subTypes": []
+  },
+  "Roadside Reliquary": {
+   "rules": [
+    "{T}: Add {C}.",
+    "{2}, {T}, Sacrifice Roadside Reliquary: Draw a card if you control an artifact. Draw a card if you control an enchantment."
+   ],
+   "cardTypes": [
+    "LAND"
+   ],
+   "subTypes": []
+  },
+  "Spawning Bed": {
+   "rules": [
+    "{T}: Add {C}.",
+    "{6}, {T}, Sacrifice Spawning Bed: Create three 1/1 colorless Eldrazi Scion creature tokens. They have \"Sacrifice this token: Add {C}.\""
+   ],
+   "cardTypes": [
+    "LAND"
+   ],
+   "subTypes": []
+  },
+  "Tomb of the Spirit Dragon": {
+   "rules": [
+    "{T}: Add {C}.",
+    "{2}, {T}: You gain 1 life for each colorless creature you control."
+   ],
+   "cardTypes": [
+    "LAND"
+   ],
+   "subTypes": []
+  },
+  "Wastes": {
+   "rules": [
+    "{T}: Add {C}."
+   ],
+   "cardTypes": [
+    "LAND"
+   ],
+   "subTypes": []
+  },
+  "Worn Powerstone": {
+   "rules": [
+    "Worn Powerstone enters tapped.",
+    "{T}: Add {C}{C}."
+   ],
+   "cardTypes": [
+    "ARTIFACT"
+   ],
+   "subTypes": []
+  }
+ },
+ "payments": [
+  {"action":"Cast Idol of False Gods","cost":"{2}","board":["Adventurer's Inn","Wastes"],"arena":["Adventurer's Inn","Wastes"]},
+  {"action":"Cast Warping Wail","cost":"{1}{C}","board":["Adventurer's Inn","Wastes"],"arena":["Adventurer's Inn","Wastes"]},
+  {"action":"Cast Worn Powerstone","cost":"{3}","board":["Adventurer's Inn","Crystal Grotto","Wastes"],"arena":["Adventurer's Inn","Crystal Grotto","Wastes"]},
+  {"action":"Cast Warping Wail","cost":"{1}{C}","board":["Adventurer's Inn","Crystal Grotto","Wastes"],"arena":["Adventurer's Inn","Wastes"]},
+  {"action":"Activate Mana Crystal Grotto","cost":"{1}","board":["Adventurer's Inn","Wastes"],"arena":["Adventurer's Inn"]},
+  {"action":"Cast Zuko's Exile","cost":"{5}","board":["Adventurer's Inn","Crystal Grotto","Wastes","Worn Powerstone"],"arena":["Adventurer's Inn","Crystal Grotto","Wastes","Worn Powerstone"]},
+  {"action":"Cast Warping Wail","cost":"{1}{C}","board":["Adventurer's Inn","Crystal Grotto","Wastes","Worn Powerstone"],"arena":["Worn Powerstone"]},
+  {"action":"Activate Mana Crystal Grotto","cost":"{1}","board":["Adventurer's Inn","Wastes","Worn Powerstone"],"arena":["Adventurer's Inn"]},
+  {"action":"Cast Zuko's Exile","cost":"{5}","board":["Adventurer's Inn","Crystal Grotto","Tomb of the Spirit Dragon","Wastes","Worn Powerstone"],"arena":["Adventurer's Inn","Tomb of the Spirit Dragon","Wastes","Worn Powerstone"]},
+  {"action":"Cast Echoes of Eternity","cost":"{3}{C}{C}{C}","board":["Adventurer's Inn","Crystal Grotto","Tomb of the Spirit Dragon","Wastes","Worn Powerstone"],"arena":["Adventurer's Inn","Crystal Grotto","Tomb of the Spirit Dragon","Wastes","Worn Powerstone"]},
+  {"action":"Cast Warping Wail","cost":"{1}{C}","board":["Adventurer's Inn","Crystal Grotto","Tomb of the Spirit Dragon","Wastes","Worn Powerstone"],"arena":["Worn Powerstone"]},
+  {"action":"Activate Tomb of the Spirit Dragon","cost":"{2}","board":["Adventurer's Inn","Crystal Grotto","Wastes","Worn Powerstone"],"arena":["Worn Powerstone"]},
+  {"action":"Activate Mana Crystal Grotto","cost":"{1}","board":["Adventurer's Inn","Tomb of the Spirit Dragon","Wastes","Worn Powerstone"],"arena":["Adventurer's Inn"]},
+  {"action":"Cast Zuko's Exile","cost":"{5}","board":["Adventurer's Inn","Crystal Grotto","Tomb of the Spirit Dragon","Wastes","Wastes","Worn Powerstone"],"arena":["Adventurer's Inn","Wastes","Wastes","Worn Powerstone"]},
+  {"action":"Cast Echoes of Eternity","cost":"{3}{C}{C}{C}","board":["Adventurer's Inn","Crystal Grotto","Tomb of the Spirit Dragon","Wastes","Wastes","Worn Powerstone"],"arena":["Adventurer's Inn","Tomb of the Spirit Dragon","Wastes","Wastes","Worn Powerstone"]},
+  {"action":"Cast Warping Wail","cost":"{1}{C}","board":["Adventurer's Inn","Crystal Grotto","Tomb of the Spirit Dragon","Wastes","Wastes","Worn Powerstone"],"arena":["Worn Powerstone"]},
+  {"action":"Activate Tomb of the Spirit Dragon","cost":"{2}","board":["Adventurer's Inn","Crystal Grotto","Wastes","Wastes","Worn Powerstone"],"arena":["Worn Powerstone"]},
+  {"action":"Activate Mana Crystal Grotto","cost":"{1}","board":["Adventurer's Inn","Tomb of the Spirit Dragon","Wastes","Wastes","Worn Powerstone"],"arena":["Adventurer's Inn"]},
+  {"action":"Cast Zuko's Exile","cost":"{5}","board":["Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn"],"arena":["Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn"]},
+  {"action":"Cast Echoes of Eternity","cost":"{3}{C}{C}{C}","board":["Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn"],"arena":["Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn"]},
+  {"action":"Cast Warping Wail","cost":"{1}{C}","board":["Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn"],"arena":["Eldrazi Spawn","Eldrazi Spawn"]},
+  {"action":"Cast Thought-Knot Seer","cost":"{3}{C}","board":["Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn"],"arena":["Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn"]},
+  {"action":"Cast Warping Wail","cost":"{1}{C}","board":["Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn"],"arena":["Eldrazi Spawn","Eldrazi Spawn"]},
+  {"action":"Cast Thought-Knot Seer","cost":"{3}{C}","board":["Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn"],"arena":["Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn"]},
+  {"action":"Cast Zuko's Exile","cost":"{5}","board":["Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn"],"arena":["Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn"]},
+  {"action":"Cast Warping Wail","cost":"{1}{C}","board":["Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn"],"arena":["Eldrazi Spawn","Eldrazi Spawn"]},
+  {"action":"Cast Thought-Knot Seer","cost":"{3}{C}","board":["Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn"],"arena":["Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn"]},
+  {"action":"Cast Glaring Fleshraker","cost":"{2}{C}","board":["Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn"],"arena":["Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn"]},
+  {"action":"Cast Idol of False Gods","cost":"{2}","board":["Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn"],"arena":["Eldrazi Spawn","Eldrazi Spawn"]},
+  {"action":"Cast Echoes of Eternity","cost":"{3}{C}{C}{C}","board":["Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn"],"arena":["Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn"]},
+  {"action":"Activate Mana Crystal Grotto","cost":"{1}","board":["Adventurer's Inn"],"arena":["Adventurer's Inn"]},
+  {"action":"Cast Idol of False Gods","cost":"{2}","board":["Adventurer's Inn","Crystal Grotto"],"arena":["Adventurer's Inn","Crystal Grotto"]},
+  {"action":"Cast Glaring Fleshraker","cost":"{2}{C}","board":["Adventurer's Inn","Adventurer's Inn","Crystal Grotto"],"arena":["Adventurer's Inn","Adventurer's Inn","Crystal Grotto"]},
+  {"action":"Cast Idol of False Gods","cost":"{2}","board":["Adventurer's Inn","Adventurer's Inn","Crystal Grotto"],"arena":["Adventurer's Inn","Adventurer's Inn"]},
+  {"action":"Activate Mana Crystal Grotto","cost":"{1}","board":["Adventurer's Inn","Adventurer's Inn"],"arena":["Adventurer's Inn"]},
+  {"action":"Cast Worn Powerstone","cost":"{3}","board":["Adventurer's Inn","Adventurer's Inn","Crystal Grotto"],"arena":["Adventurer's Inn","Adventurer's Inn","Crystal Grotto"]},
+  {"action":"Activate Idol of False Gods","cost":"{1}{C}","board":["Adventurer's Inn","Adventurer's Inn","Crystal Grotto"],"arena":["Adventurer's Inn","Adventurer's Inn"]},
+  {"action":"Cast Glaring Fleshraker","cost":"{2}{C}","board":["Adventurer's Inn","Adventurer's Inn","Crystal Grotto","Roadside Reliquary"],"arena":["Adventurer's Inn","Adventurer's Inn","Roadside Reliquary"]},
+  {"action":"Cast Worn Powerstone","cost":"{3}","board":["Adventurer's Inn","Adventurer's Inn","Crystal Grotto","Roadside Reliquary"],"arena":["Adventurer's Inn","Adventurer's Inn","Roadside Reliquary"]},
+  {"action":"Activate Idol of False Gods","cost":"{1}{C}","board":["Adventurer's Inn","Adventurer's Inn","Crystal Grotto","Roadside Reliquary"],"arena":["Adventurer's Inn","Adventurer's Inn"]},
+  {"action":"Activate Mana Crystal Grotto","cost":"{1}","board":["Adventurer's Inn","Adventurer's Inn","Roadside Reliquary"],"arena":["Adventurer's Inn"]},
+  {"action":"Cast Glaring Fleshraker","cost":"{2}{C}","board":["Adventurer's Inn","Adventurer's Inn","Crystal Grotto","Roadside Reliquary","Worn Powerstone"],"arena":["Adventurer's Inn","Worn Powerstone"]},
+  {"action":"Cast Echoes of Eternity","cost":"{3}{C}{C}{C}","board":["Adventurer's Inn","Adventurer's Inn","Crystal Grotto","Roadside Reliquary","Worn Powerstone"],"arena":["Adventurer's Inn","Adventurer's Inn","Crystal Grotto","Roadside Reliquary","Worn Powerstone"]},
+  {"action":"Cast Idol of False Gods","cost":"{2}","board":["Adventurer's Inn","Adventurer's Inn","Crystal Grotto","Roadside Reliquary","Worn Powerstone"],"arena":["Worn Powerstone"]},
+  {"action":"Activate Idol of False Gods","cost":"{1}{C}","board":["Adventurer's Inn","Adventurer's Inn","Crystal Grotto","Roadside Reliquary","Worn Powerstone"],"arena":["Worn Powerstone"]},
+  {"action":"Activate Roadside Reliquary","cost":"{2}","board":["Adventurer's Inn","Adventurer's Inn","Crystal Grotto","Worn Powerstone"],"arena":["Worn Powerstone"]},
+  {"action":"Activate Mana Crystal Grotto","cost":"{1}","board":["Adventurer's Inn","Adventurer's Inn","Roadside Reliquary","Worn Powerstone"],"arena":["Adventurer's Inn"]},
+  {"action":"Cast Warping Wail","cost":"{1}{C}","board":["Tomb of the Spirit Dragon","Tomb of the Spirit Dragon"],"arena":["Tomb of the Spirit Dragon","Tomb of the Spirit Dragon"]},
+  {"action":"Activate Tomb of the Spirit Dragon","cost":"{2}","board":["Radiant Fountain","Tomb of the Spirit Dragon"],"arena":["Radiant Fountain","Tomb of the Spirit Dragon"]},
+  {"action":"Cast Null Elemental Blast","cost":"{C}","board":["Radiant Fountain","Tomb of the Spirit Dragon","Tomb of the Spirit Dragon"],"arena":["Radiant Fountain"]},
+  {"action":"Cast Glaring Fleshraker","cost":"{2}{C}","board":["Radiant Fountain","Tomb of the Spirit Dragon","Tomb of the Spirit Dragon"],"arena":["Radiant Fountain","Tomb of the Spirit Dragon","Tomb of the Spirit Dragon"]},
+  {"action":"Cast Glaring Fleshraker","cost":"{2}{C}","board":["Radiant Fountain","Tomb of the Spirit Dragon","Tomb of the Spirit Dragon","Wastes"],"arena":["Radiant Fountain","Tomb of the Spirit Dragon","Wastes"]},
+  {"action":"Activate Tomb of the Spirit Dragon","cost":"{2}","board":["Radiant Fountain","Tomb of the Spirit Dragon","Wastes"],"arena":["Radiant Fountain","Wastes"]},
+  {"action":"Cast Echoes of Eternity","cost":"{3}{C}{C}{C}","board":["Eldrazi Spawn","Eldrazi Spawn","Radiant Fountain","Tomb of the Spirit Dragon","Tomb of the Spirit Dragon","Wastes"],"arena":["Eldrazi Spawn","Eldrazi Spawn","Radiant Fountain","Tomb of the Spirit Dragon","Tomb of the Spirit Dragon","Wastes"]},
+  {"action":"Cast Glaring Fleshraker","cost":"{2}{C}","board":["Eldrazi Spawn","Eldrazi Spawn","Radiant Fountain","Tomb of the Spirit Dragon","Tomb of the Spirit Dragon","Wastes"],"arena":["Radiant Fountain","Tomb of the Spirit Dragon","Wastes"]},
+  {"action":"Cast Worn Powerstone","cost":"{3}","board":["Eldrazi Spawn","Eldrazi Spawn","Radiant Fountain","Tomb of the Spirit Dragon","Tomb of the Spirit Dragon","Wastes"],"arena":["Radiant Fountain","Tomb of the Spirit Dragon","Wastes"]},
+  {"action":"Activate Tomb of the Spirit Dragon","cost":"{2}","board":["Eldrazi Spawn","Eldrazi Spawn","Radiant Fountain","Tomb of the Spirit Dragon","Wastes"],"arena":["Radiant Fountain","Wastes"]},
+  {"action":"Cast Echoes of Eternity","cost":"{3}{C}{C}{C}","board":["Eldrazi Spawn","Eldrazi Spawn","Radiant Fountain","Tomb of the Spirit Dragon","Tomb of the Spirit Dragon","Wastes","Wastes"],"arena":["Eldrazi Spawn","Radiant Fountain","Tomb of the Spirit Dragon","Tomb of the Spirit Dragon","Wastes","Wastes"]},
+  {"action":"Cast Glaring Fleshraker","cost":"{2}{C}","board":["Eldrazi Spawn","Eldrazi Spawn","Radiant Fountain","Tomb of the Spirit Dragon","Tomb of the Spirit Dragon","Wastes","Wastes"],"arena":["Radiant Fountain","Wastes","Wastes"]},
+  {"action":"Cast Worn Powerstone","cost":"{3}","board":["Eldrazi Spawn","Eldrazi Spawn","Radiant Fountain","Tomb of the Spirit Dragon","Tomb of the Spirit Dragon","Wastes","Wastes"],"arena":["Radiant Fountain","Wastes","Wastes"]},
+  {"action":"Activate Tomb of the Spirit Dragon","cost":"{2}","board":["Eldrazi Spawn","Eldrazi Spawn","Radiant Fountain","Tomb of the Spirit Dragon","Wastes","Wastes"],"arena":["Radiant Fountain","Wastes"]},
+  {"action":"Cast Glaring Fleshraker","cost":"{2}{C}","board":["Eldrazi Spawn","Radiant Fountain","Tomb of the Spirit Dragon","Tomb of the Spirit Dragon","Wastes","Wastes"],"arena":["Radiant Fountain","Wastes","Wastes"]},
+  {"action":"Cast Worn Powerstone","cost":"{3}","board":["Eldrazi Spawn","Radiant Fountain","Tomb of the Spirit Dragon","Tomb of the Spirit Dragon","Wastes","Wastes"],"arena":["Radiant Fountain","Wastes","Wastes"]},
+  {"action":"Cast Thought-Knot Seer","cost":"{3}{C}","board":["Eldrazi Spawn","Radiant Fountain","Tomb of the Spirit Dragon","Tomb of the Spirit Dragon","Wastes","Wastes"],"arena":["Radiant Fountain","Tomb of the Spirit Dragon","Wastes","Wastes"]},
+  {"action":"Activate Tomb of the Spirit Dragon","cost":"{2}","board":["Eldrazi Spawn","Radiant Fountain","Tomb of the Spirit Dragon","Wastes","Wastes"],"arena":["Radiant Fountain","Wastes"]},
+  {"action":"Cast Worn Powerstone","cost":"{3}","board":["Eldrazi Spawn","Tomb of the Spirit Dragon","Tomb of the Spirit Dragon"],"arena":["Eldrazi Spawn","Tomb of the Spirit Dragon","Tomb of the Spirit Dragon"]},
+  {"action":"Activate Tomb of the Spirit Dragon","cost":"{2}","board":["Eldrazi Spawn","Tomb of the Spirit Dragon"],"arena":["Eldrazi Spawn","Tomb of the Spirit Dragon"]},
+  {"action":"Cast Glaring Fleshraker","cost":"{2}{C}","board":["Adventurer's Inn","Crystal Grotto","Wastes"],"arena":["Adventurer's Inn","Crystal Grotto","Wastes"]},
+  {"action":"Cast Glaring Fleshraker","cost":"{2}{C}","board":["Adventurer's Inn","Crystal Grotto","Wastes","Worn Powerstone"],"arena":["Adventurer's Inn","Worn Powerstone"]},
+  {"action":"Cast Worn Powerstone","cost":"{3}","board":["Adventurer's Inn","Crystal Grotto","Wastes","Worn Powerstone"],"arena":["Adventurer's Inn","Worn Powerstone"]},
+  {"action":"Cast Glaring Fleshraker","cost":"{2}{C}","board":["Adventurer's Inn","Crystal Grotto","Radiant Fountain","Wastes","Worn Powerstone"],"arena":["Adventurer's Inn","Worn Powerstone"]},
+  {"action":"Cast Warping Wail","cost":"{1}{C}","board":["Adventurer's Inn","Crystal Grotto","Radiant Fountain","Wastes","Worn Powerstone"],"arena":["Worn Powerstone"]},
+  {"action":"Cast Worn Powerstone","cost":"{3}","board":["Adventurer's Inn","Crystal Grotto","Radiant Fountain","Wastes","Worn Powerstone"],"arena":["Adventurer's Inn","Worn Powerstone"]},
+  {"action":"Activate Mana Crystal Grotto","cost":"{1}","board":["Adventurer's Inn","Radiant Fountain","Wastes","Worn Powerstone"],"arena":["Adventurer's Inn"]},
+  {"action":"Cast Glaring Fleshraker","cost":"{2}{C}","board":["Crystal Grotto","Radiant Fountain","Wastes"],"arena":["Crystal Grotto","Radiant Fountain","Wastes"]},
+  {"action":"Cast Warping Wail","cost":"{1}{C}","board":["Crystal Grotto","Radiant Fountain","Wastes"],"arena":["Radiant Fountain","Wastes"]},
+  {"action":"Activate Mana Crystal Grotto","cost":"{1}","board":["Radiant Fountain","Wastes"],"arena":["Wastes"]},
+  {"action":"Cast Glaring Fleshraker","cost":"{2}{C}","board":["Adventurer's Inn","Crystal Grotto","Radiant Fountain","Wastes","Worn Powerstone","Worn Powerstone"],"arena":["Adventurer's Inn","Worn Powerstone"]},
+  {"action":"Cast Thought-Knot Seer","cost":"{3}{C}","board":["Adventurer's Inn","Crystal Grotto","Radiant Fountain","Wastes","Worn Powerstone","Worn Powerstone"],"arena":["Worn Powerstone","Worn Powerstone"]},
+  {"action":"Activate Mana Crystal Grotto","cost":"{1}","board":["Adventurer's Inn","Radiant Fountain","Wastes","Worn Powerstone","Worn Powerstone"],"arena":["Adventurer's Inn"]},
+  {"action":"Cast Glaring Fleshraker","cost":"{2}{C}","board":["Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn"],"arena":["Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn"]},
+  {"action":"Cast Thought-Knot Seer","cost":"{3}{C}","board":["Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn"],"arena":["Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn"]},
+  {"action":"Cast Idol of False Gods","cost":"{2}","board":["Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn"],"arena":["Eldrazi Spawn","Eldrazi Spawn"]},
+  {"action":"Cast Glaring Fleshraker","cost":"{2}{C}","board":["Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn"],"arena":["Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn"]},
+  {"action":"Activate Idol of False Gods","cost":"{1}{C}","board":["Adventurer's Inn","Crystal Grotto","Radiant Fountain","Wastes","Worn Powerstone","Worn Powerstone"],"arena":["Worn Powerstone"]},
+  {"action":"Cast Glaring Fleshraker","cost":"{2}{C}","board":["Adventurer's Inn","Crystal Grotto","Radiant Fountain","Wastes","Wastes","Worn Powerstone","Worn Powerstone"],"arena":["Adventurer's Inn","Worn Powerstone"]},
+  {"action":"Activate Idol of False Gods","cost":"{1}{C}","board":["Adventurer's Inn","Crystal Grotto","Radiant Fountain","Wastes","Wastes","Worn Powerstone","Worn Powerstone"],"arena":["Worn Powerstone"]},
+  {"action":"Activate Mana Crystal Grotto","cost":"{1}","board":["Adventurer's Inn","Radiant Fountain","Wastes","Wastes","Worn Powerstone","Worn Powerstone"],"arena":["Adventurer's Inn"]},
+  {"action":"Cast Glaring Fleshraker","cost":"{2}{C}","board":["Adventurer's Inn","Crystal Grotto","Eldrazi Spawn","Radiant Fountain","Wastes","Wastes","Worn Powerstone"],"arena":["Adventurer's Inn","Worn Powerstone"]},
+  {"action":"Activate Mana Crystal Grotto","cost":"{1}","board":["Adventurer's Inn","Eldrazi Spawn","Radiant Fountain","Wastes","Wastes","Worn Powerstone"],"arena":["Adventurer's Inn"]},
+  {"action":"Cast Glaring Fleshraker","cost":"{2}{C}","board":["Adventurer's Inn","Crystal Grotto","Eldrazi Spawn","Radiant Fountain","Wastes","Wastes","Worn Powerstone","Worn Powerstone"],"arena":["Adventurer's Inn","Worn Powerstone"]},
+  {"action":"Activate Idol of False Gods","cost":"{1}{C}","board":["Adventurer's Inn","Crystal Grotto","Eldrazi Spawn","Radiant Fountain","Wastes","Wastes","Worn Powerstone","Worn Powerstone"],"arena":["Worn Powerstone"]},
+  {"action":"Activate Mana Crystal Grotto","cost":"{1}","board":["Adventurer's Inn","Eldrazi Spawn","Radiant Fountain","Wastes","Wastes","Worn Powerstone","Worn Powerstone"],"arena":["Adventurer's Inn"]},
+  {"action":"Cast Glaring Fleshraker","cost":"{2}{C}","board":["Adventurer's Inn","Crystal Grotto","Eldrazi Spawn","Eldrazi Spawn","Radiant Fountain","Wastes","Wastes","Worn Powerstone"],"arena":["Adventurer's Inn","Worn Powerstone"]},
+  {"action":"Activate Mana Crystal Grotto","cost":"{1}","board":["Adventurer's Inn","Eldrazi Spawn","Eldrazi Spawn","Radiant Fountain","Wastes","Wastes","Worn Powerstone"],"arena":["Adventurer's Inn"]},
+  {"action":"Cast Glaring Fleshraker","cost":"{2}{C}","board":["Adventurer's Inn","Crystal Grotto","Eldrazi Spawn","Eldrazi Spawn","Radiant Fountain","Wastes","Wastes","Worn Powerstone","Worn Powerstone"],"arena":["Adventurer's Inn","Worn Powerstone"]},
+  {"action":"Cast Forsaken Monument","cost":"{5}","board":["Adventurer's Inn","Crystal Grotto","Eldrazi Spawn","Eldrazi Spawn","Radiant Fountain","Wastes","Wastes","Worn Powerstone","Worn Powerstone"],"arena":["Adventurer's Inn","Worn Powerstone","Worn Powerstone"]},
+  {"action":"Activate Idol of False Gods","cost":"{1}{C}","board":["Adventurer's Inn","Crystal Grotto","Eldrazi Spawn","Eldrazi Spawn","Radiant Fountain","Wastes","Wastes","Worn Powerstone","Worn Powerstone"],"arena":["Worn Powerstone"]},
+  {"action":"Activate Mana Crystal Grotto","cost":"{1}","board":["Adventurer's Inn","Eldrazi Spawn","Eldrazi Spawn","Radiant Fountain","Wastes","Wastes","Worn Powerstone","Worn Powerstone"],"arena":["Adventurer's Inn"]},
+  {"action":"Cast Forsaken Monument","cost":"{5}","board":["Crystal Grotto","Eldrazi Spawn","Eldrazi Spawn","Radiant Fountain","Wastes","Wastes","Worn Powerstone"],"arena":["Radiant Fountain","Wastes","Wastes","Worn Powerstone"]},
+  {"action":"Activate Idol of False Gods","cost":"{1}{C}","board":["Crystal Grotto","Eldrazi Spawn","Eldrazi Spawn","Radiant Fountain","Wastes","Wastes","Worn Powerstone"],"arena":["Worn Powerstone"]},
+  {"action":"Activate Mana Crystal Grotto","cost":"{1}","board":["Eldrazi Spawn","Eldrazi Spawn","Radiant Fountain","Wastes","Wastes","Worn Powerstone"],"arena":["Wastes"]},
+  {"action":"Activate Idol of False Gods","cost":"{1}{C}","board":["Crystal Grotto","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn"],"arena":["Crystal Grotto"]},
+  {"action":"Activate Mana Crystal Grotto","cost":"{1}","board":["Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn"],"arena":["Eldrazi Spawn"]},
+  {"action":"Cast Idol of False Gods","cost":"{2}","board":["Radiant Fountain","Spawning Bed"],"arena":["Radiant Fountain","Spawning Bed"]},
+  {"action":"Cast Null Elemental Blast","cost":"{C}","board":["Radiant Fountain","Spawning Bed"],"arena":["Radiant Fountain"]},
+  {"action":"Activate Idol of False Gods","cost":"{1}{C}","board":["Radiant Fountain","Spawning Bed"],"arena":["Radiant Fountain","Spawning Bed"]},
+  {"action":"Cast Glaring Fleshraker","cost":"{2}{C}","board":["Crystal Grotto","Radiant Fountain","Spawning Bed"],"arena":["Crystal Grotto","Radiant Fountain","Spawning Bed"]},
+  {"action":"Activate Idol of False Gods","cost":"{1}{C}","board":["Crystal Grotto","Radiant Fountain","Spawning Bed"],"arena":["Radiant Fountain","Spawning Bed"]},
+  {"action":"Activate Mana Crystal Grotto","cost":"{1}","board":["Radiant Fountain","Spawning Bed"],"arena":["Radiant Fountain"]},
+  {"action":"Activate Mana Crystal Grotto","cost":"{1}","board":["Eldrazi Spawn"],"arena":["Eldrazi Spawn"]},
+  {"action":"Cast Thought-Knot Seer","cost":"{3}{C}","board":["Crystal Grotto","Eldrazi Spawn","Radiant Fountain","Spawning Bed"],"arena":["Crystal Grotto","Eldrazi Spawn","Radiant Fountain","Spawning Bed"]},
+  {"action":"Cast Glaring Fleshraker","cost":"{2}{C}","board":["Crystal Grotto","Eldrazi Spawn","Radiant Fountain","Spawning Bed"],"arena":["Crystal Grotto","Radiant Fountain","Spawning Bed"]},
+  {"action":"Activate Idol of False Gods","cost":"{1}{C}","board":["Crystal Grotto","Eldrazi Spawn","Radiant Fountain","Spawning Bed"],"arena":["Radiant Fountain","Spawning Bed"]},
+  {"action":"Activate Mana Crystal Grotto","cost":"{1}","board":["Eldrazi Spawn","Radiant Fountain","Spawning Bed"],"arena":["Radiant Fountain"]},
+  {"action":"Cast Glaring Fleshraker","cost":"{2}{C}","board":["Crystal Grotto","Radiant Fountain","Spawning Bed","Wastes"],"arena":["Radiant Fountain","Spawning Bed","Wastes"]},
+  {"action":"Activate Idol of False Gods","cost":"{1}{C}","board":["Crystal Grotto","Radiant Fountain","Spawning Bed","Wastes"],"arena":["Radiant Fountain","Wastes"]},
+  {"action":"Activate Mana Crystal Grotto","cost":"{1}","board":["Radiant Fountain","Spawning Bed","Wastes"],"arena":["Radiant Fountain"]},
+  {"action":"Cast Glaring Fleshraker","cost":"{2}{C}","board":["Crystal Grotto","Eldrazi Spawn","Spawning Bed"],"arena":["Crystal Grotto","Eldrazi Spawn","Spawning Bed"]},
+  {"action":"Activate Mana Crystal Grotto","cost":"{1}","board":["Eldrazi Spawn","Spawning Bed"],"arena":["Spawning Bed"]},
+  {"action":"Cast Glaring Fleshraker","cost":"{2}{C}","board":["Crystal Grotto","Radiant Fountain","Spawning Bed","Tomb of the Spirit Dragon","Wastes"],"arena":["Radiant Fountain","Spawning Bed","Wastes"]},
+  {"action":"Activate Idol of False Gods","cost":"{1}{C}","board":["Crystal Grotto","Radiant Fountain","Spawning Bed","Tomb of the Spirit Dragon","Wastes"],"arena":["Radiant Fountain","Wastes"]},
+  {"action":"Activate Tomb of the Spirit Dragon","cost":"{2}","board":["Crystal Grotto","Radiant Fountain","Spawning Bed","Wastes"],"arena":["Radiant Fountain","Wastes"]},
+  {"action":"Activate Mana Crystal Grotto","cost":"{1}","board":["Radiant Fountain","Spawning Bed","Tomb of the Spirit Dragon","Wastes"],"arena":["Radiant Fountain"]},
+  {"action":"Activate Idol of False Gods","cost":"{1}{C}","board":["Crystal Grotto","Eldrazi Spawn","Tomb of the Spirit Dragon"],"arena":["Crystal Grotto","Tomb of the Spirit Dragon"]},
+  {"action":"Activate Tomb of the Spirit Dragon","cost":"{2}","board":["Crystal Grotto","Eldrazi Spawn"],"arena":["Crystal Grotto","Eldrazi Spawn"]},
+  {"action":"Activate Mana Crystal Grotto","cost":"{1}","board":["Eldrazi Spawn","Tomb of the Spirit Dragon"],"arena":["Tomb of the Spirit Dragon"]},
+  {"action":"Activate Tomb of the Spirit Dragon","cost":"{2}","board":["Crystal Grotto","Radiant Fountain","Spawning Bed","Tomb of the Spirit Dragon","Wastes"],"arena":["Radiant Fountain","Wastes"]},
+  {"action":"Activate Mana Crystal Grotto","cost":"{1}","board":["Radiant Fountain","Spawning Bed","Tomb of the Spirit Dragon","Tomb of the Spirit Dragon","Wastes"],"arena":["Radiant Fountain"]},
+  {"action":"Activate Spawning Bed","cost":"{6}","board":["Crystal Grotto","Radiant Fountain","Roadside Reliquary","Tomb of the Spirit Dragon","Tomb of the Spirit Dragon","Wastes"],"arena":["Crystal Grotto","Radiant Fountain","Roadside Reliquary","Tomb of the Spirit Dragon","Tomb of the Spirit Dragon","Wastes"]},
+  {"action":"Activate Tomb of the Spirit Dragon","cost":"{2}","board":["Crystal Grotto","Radiant Fountain","Roadside Reliquary","Spawning Bed","Tomb of the Spirit Dragon","Wastes"],"arena":["Radiant Fountain","Wastes"]},
+  {"action":"Activate Roadside Reliquary","cost":"{2}","board":["Crystal Grotto","Radiant Fountain","Spawning Bed","Tomb of the Spirit Dragon","Tomb of the Spirit Dragon","Wastes"],"arena":["Radiant Fountain","Wastes"]},
+  {"action":"Activate Mana Crystal Grotto","cost":"{1}","board":["Radiant Fountain","Roadside Reliquary","Spawning Bed","Tomb of the Spirit Dragon","Tomb of the Spirit Dragon","Wastes"],"arena":["Radiant Fountain"]},
+  {"action":"Activate Tomb of the Spirit Dragon","cost":"{2}","board":["Crystal Grotto","Radiant Fountain","Roadside Reliquary","Tomb of the Spirit Dragon","Wastes"],"arena":["Radiant Fountain","Wastes"]},
+  {"action":"Activate Roadside Reliquary","cost":"{2}","board":["Crystal Grotto","Radiant Fountain","Tomb of the Spirit Dragon","Tomb of the Spirit Dragon","Wastes"],"arena":["Radiant Fountain","Wastes"]},
+  {"action":"Activate Mana Crystal Grotto","cost":"{1}","board":["Radiant Fountain","Roadside Reliquary","Tomb of the Spirit Dragon","Tomb of the Spirit Dragon","Wastes"],"arena":["Radiant Fountain"]},
+  {"action":"Activate Mana Crystal Grotto","cost":"{1}","board":["Wastes"],"arena":["Wastes"]},
+  {"action":"Cast Glaring Fleshraker","cost":"{2}{C}","board":["Crystal Grotto","Tomb of the Spirit Dragon","Wastes"],"arena":["Crystal Grotto","Tomb of the Spirit Dragon","Wastes"]},
+  {"action":"Cast Worn Powerstone","cost":"{3}","board":["Crystal Grotto","Tomb of the Spirit Dragon","Wastes"],"arena":["Crystal Grotto","Tomb of the Spirit Dragon","Wastes"]},
+  {"action":"Activate Tomb of the Spirit Dragon","cost":"{2}","board":["Crystal Grotto","Wastes"],"arena":["Crystal Grotto","Wastes"]},
+  {"action":"Activate Mana Crystal Grotto","cost":"{1}","board":["Tomb of the Spirit Dragon","Wastes"],"arena":["Wastes"]},
+  {"action":"Cast Zuko's Exile","cost":"{5}","board":["Crystal Grotto","Tomb of the Spirit Dragon","Wastes","Worn Powerstone"],"arena":["Crystal Grotto","Tomb of the Spirit Dragon","Wastes","Worn Powerstone"]},
+  {"action":"Cast Glaring Fleshraker","cost":"{2}{C}","board":["Crystal Grotto","Tomb of the Spirit Dragon","Wastes","Worn Powerstone"],"arena":["Wastes","Worn Powerstone"]},
+  {"action":"Cast Thought-Knot Seer","cost":"{3}{C}","board":["Crystal Grotto","Tomb of the Spirit Dragon","Wastes","Worn Powerstone"],"arena":["Tomb of the Spirit Dragon","Wastes","Worn Powerstone"]},
+  {"action":"Activate Tomb of the Spirit Dragon","cost":"{2}","board":["Crystal Grotto","Wastes","Worn Powerstone"],"arena":["Worn Powerstone"]},
+  {"action":"Activate Mana Crystal Grotto","cost":"{1}","board":["Tomb of the Spirit Dragon","Wastes","Worn Powerstone"],"arena":["Wastes"]},
+  {"action":"Cast Zuko's Exile","cost":"{5}","board":["Crystal Grotto","Spawning Bed","Tomb of the Spirit Dragon","Wastes","Worn Powerstone"],"arena":["Spawning Bed","Tomb of the Spirit Dragon","Wastes","Worn Powerstone"]},
+  {"action":"Cast Glaring Fleshraker","cost":"{2}{C}","board":["Crystal Grotto","Spawning Bed","Tomb of the Spirit Dragon","Wastes","Worn Powerstone"],"arena":["Wastes","Worn Powerstone"]},
+  {"action":"Cast Echoes of Eternity","cost":"{3}{C}{C}{C}","board":["Crystal Grotto","Spawning Bed","Tomb of the Spirit Dragon","Wastes","Worn Powerstone"],"arena":["Crystal Grotto","Spawning Bed","Tomb of the Spirit Dragon","Wastes","Worn Powerstone"]},
+  {"action":"Cast Thought-Knot Seer","cost":"{3}{C}","board":["Crystal Grotto","Spawning Bed","Tomb of the Spirit Dragon","Wastes","Worn Powerstone"],"arena":["Tomb of the Spirit Dragon","Wastes","Worn Powerstone"]},
+  {"action":"Activate Tomb of the Spirit Dragon","cost":"{2}","board":["Crystal Grotto","Spawning Bed","Wastes","Worn Powerstone"],"arena":["Worn Powerstone"]},
+  {"action":"Activate Mana Crystal Grotto","cost":"{1}","board":["Spawning Bed","Tomb of the Spirit Dragon","Wastes","Worn Powerstone"],"arena":["Wastes"]},
+  {"action":"Cast Warping Wail","cost":"{1}{C}","board":["Crystal Grotto","Spawning Bed","Tomb of the Spirit Dragon","Wastes","Worn Powerstone"],"arena":["Worn Powerstone"]},
+  {"action":"Cast Warping Wail","cost":"{1}{C}","board":["Roadside Reliquary","Tomb of the Spirit Dragon"],"arena":["Roadside Reliquary","Tomb of the Spirit Dragon"]},
+  {"action":"Cast Worn Powerstone","cost":"{3}","board":["Roadside Reliquary","Tomb of the Spirit Dragon","Tomb of the Spirit Dragon"],"arena":["Roadside Reliquary","Tomb of the Spirit Dragon","Tomb of the Spirit Dragon"]},
+  {"action":"Cast Warping Wail","cost":"{1}{C}","board":["Roadside Reliquary","Tomb of the Spirit Dragon","Tomb of the Spirit Dragon"],"arena":["Roadside Reliquary","Tomb of the Spirit Dragon"]},
+  {"action":"Activate Roadside Reliquary","cost":"{2}","board":["Tomb of the Spirit Dragon","Tomb of the Spirit Dragon"],"arena":["Tomb of the Spirit Dragon","Tomb of the Spirit Dragon"]},
+  {"action":"Activate Tomb of the Spirit Dragon","cost":"{2}","board":["Roadside Reliquary","Tomb of the Spirit Dragon"],"arena":["Roadside Reliquary","Tomb of the Spirit Dragon"]},
+  {"action":"Cast Warping Wail","cost":"{1}{C}","board":["Roadside Reliquary","Tomb of the Spirit Dragon","Tomb of the Spirit Dragon","Worn Powerstone"],"arena":["Worn Powerstone"]},
+  {"action":"Cast Glaring Fleshraker","cost":"{2}{C}","board":["Roadside Reliquary","Tomb of the Spirit Dragon","Tomb of the Spirit Dragon","Worn Powerstone"],"arena":["Roadside Reliquary","Worn Powerstone"]},
+  {"action":"Activate Roadside Reliquary","cost":"{2}","board":["Tomb of the Spirit Dragon","Tomb of the Spirit Dragon","Worn Powerstone"],"arena":["Worn Powerstone"]},
+  {"action":"Activate Tomb of the Spirit Dragon","cost":"{2}","board":["Roadside Reliquary","Tomb of the Spirit Dragon","Worn Powerstone"],"arena":["Worn Powerstone"]},
+  {"action":"Cast Warping Wail","cost":"{1}{C}","board":["Crystal Grotto","Roadside Reliquary","Tomb of the Spirit Dragon","Tomb of the Spirit Dragon","Worn Powerstone"],"arena":["Worn Powerstone"]},
+  {"action":"Cast Glaring Fleshraker","cost":"{2}{C}","board":["Crystal Grotto","Roadside Reliquary","Tomb of the Spirit Dragon","Tomb of the Spirit Dragon","Worn Powerstone"],"arena":["Roadside Reliquary","Worn Powerstone"]},
+  {"action":"Activate Roadside Reliquary","cost":"{2}","board":["Crystal Grotto","Tomb of the Spirit Dragon","Tomb of the Spirit Dragon","Worn Powerstone"],"arena":["Worn Powerstone"]},
+  {"action":"Activate Tomb of the Spirit Dragon","cost":"{2}","board":["Crystal Grotto","Roadside Reliquary","Tomb of the Spirit Dragon","Worn Powerstone"],"arena":["Worn Powerstone"]},
+  {"action":"Activate Mana Crystal Grotto","cost":"{1}","board":["Roadside Reliquary","Tomb of the Spirit Dragon","Tomb of the Spirit Dragon","Worn Powerstone"],"arena":["Roadside Reliquary"]},
+  {"action":"Cast Warping Wail","cost":"{1}{C}","board":["Crystal Grotto","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Roadside Reliquary","Tomb of the Spirit Dragon","Tomb of the Spirit Dragon","Worn Powerstone"],"arena":["Worn Powerstone"]},
+  {"action":"Cast Glaring Fleshraker","cost":"{2}{C}","board":["Crystal Grotto","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Roadside Reliquary","Tomb of the Spirit Dragon","Tomb of the Spirit Dragon","Worn Powerstone"],"arena":["Roadside Reliquary","Worn Powerstone"]},
+  {"action":"Activate Roadside Reliquary","cost":"{2}","board":["Crystal Grotto","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Tomb of the Spirit Dragon","Tomb of the Spirit Dragon","Worn Powerstone"],"arena":["Worn Powerstone"]},
+  {"action":"Activate Tomb of the Spirit Dragon","cost":"{2}","board":["Crystal Grotto","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Roadside Reliquary","Tomb of the Spirit Dragon","Worn Powerstone"],"arena":["Worn Powerstone"]},
+  {"action":"Activate Mana Crystal Grotto","cost":"{1}","board":["Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Roadside Reliquary","Tomb of the Spirit Dragon","Tomb of the Spirit Dragon","Worn Powerstone"],"arena":["Roadside Reliquary"]},
+  {"action":"Cast Warping Wail","cost":"{1}{C}","board":["Crystal Grotto","Crystal Grotto","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Roadside Reliquary","Tomb of the Spirit Dragon","Tomb of the Spirit Dragon","Worn Powerstone"],"arena":["Worn Powerstone"]},
+  {"action":"Cast Glaring Fleshraker","cost":"{2}{C}","board":["Crystal Grotto","Crystal Grotto","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Roadside Reliquary","Tomb of the Spirit Dragon","Tomb of the Spirit Dragon","Worn Powerstone"],"arena":["Roadside Reliquary","Worn Powerstone"]},
+  {"action":"Activate Roadside Reliquary","cost":"{2}","board":["Crystal Grotto","Crystal Grotto","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Tomb of the Spirit Dragon","Tomb of the Spirit Dragon","Worn Powerstone"],"arena":["Worn Powerstone"]},
+  {"action":"Activate Tomb of the Spirit Dragon","cost":"{2}","board":["Crystal Grotto","Crystal Grotto","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Roadside Reliquary","Tomb of the Spirit Dragon","Worn Powerstone"],"arena":["Worn Powerstone"]},
+  {"action":"Activate Mana Crystal Grotto","cost":"{1}","board":["Crystal Grotto","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Roadside Reliquary","Tomb of the Spirit Dragon","Tomb of the Spirit Dragon","Worn Powerstone"],"arena":["Roadside Reliquary"]},
+  {"action":"Cast Warping Wail","cost":"{1}{C}","board":["Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn"],"arena":["Eldrazi Spawn","Eldrazi Spawn"]},
+  {"action":"Cast Glaring Fleshraker","cost":"{2}{C}","board":["Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn"],"arena":["Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn"]},
+  {"action":"Cast Echoes of Eternity","cost":"{3}{C}{C}{C}","board":["Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn"],"arena":["Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn"]},
+  {"action":"Cast Warping Wail","cost":"{1}{C}","board":["Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn"],"arena":["Eldrazi Spawn","Eldrazi Spawn"]},
+  {"action":"Cast Glaring Fleshraker","cost":"{2}{C}","board":["Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn"],"arena":["Eldrazi Spawn","Eldrazi Spawn","Eldrazi Spawn"]},
+  {"action":"Cast Warping Wail","cost":"{1}{C}","board":["Eldrazi Spawn","Eldrazi Spawn"],"arena":["Eldrazi Spawn","Eldrazi Spawn"]}
+ ]
+}
