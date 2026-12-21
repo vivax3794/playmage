@@ -19,7 +19,7 @@ function interaction(partial: Partial<Interaction>): Interaction {
 
 const CANCEL = { label: 'Cancel', command: { type: 'boolean', value: false } as Command, tone: 'danger' as const };
 
-function cluster(props: { interaction: Interaction; undoable?: boolean }) {
+function cluster(props: { interaction: Interaction; undoable?: boolean; stackSize?: number; activeSkip?: 'PASS_PRIORITY_UNTIL_STACK_RESOLVED' }) {
   const sent: Command[] = [];
   render(
     <ActionCluster
@@ -34,6 +34,21 @@ function cluster(props: { interaction: Interaction; undoable?: boolean }) {
   );
   return sent;
 }
+
+describe('ActionCluster resolve stack', () => {
+  test('offers Resolve stack beside the main button while there is a stack', () => {
+    const sent = cluster({ interaction: interaction({ mode: 'priority' }), stackSize: 2 });
+    fireEvent.click(screen.getByRole('button', { name: /Resolve stack/ }));
+    expect(sent).toEqual([{ type: 'action', action: 'PASS_PRIORITY_UNTIL_STACK_RESOLVED' }]);
+  });
+
+  test('not with an empty stack, or while the stack is already resolving', () => {
+    cluster({ interaction: interaction({ mode: 'priority' }), stackSize: 0 });
+    expect(screen.queryByRole('button', { name: /Resolve stack/ })).toBeNull();
+    cluster({ interaction: interaction({ mode: 'priority' }), stackSize: 1, activeSkip: 'PASS_PRIORITY_UNTIL_STACK_RESOLVED' });
+    expect(screen.queryByRole('button', { name: /^Resolve stack/ })).toBeNull();
+  });
+});
 
 describe('ActionCluster undo', () => {
   test('offers no undo while paying: Cancel rolls the whole spell back (#55)', () => {

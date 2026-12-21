@@ -49,6 +49,8 @@ export interface ActionClusterProps {
   /** active server-side skip action (e.g. F9 Pass to my next turn), shown as a cancelable pill */
   activeSkip?: PlayerAction | null;
   onCancelSkip?(): void;
+  /** how many objects are on the stack: with any, priority offers Resolve the stack beside the main button */
+  stackSize?: number;
   /** standing "Always yes/no/first/last" indicator pill for this game */
   autoAnswers?: ReactNode;
   /** the last answer got no reaction from the server in time */
@@ -70,6 +72,8 @@ const PASS_AHEAD: { id: BindActionId; label: string; activeLabel: string; action
   { id: 'passMyTurn', label: 'Pass to my next turn', activeLabel: 'Skipping to your turn', action: 'PASS_PRIORITY_UNTIL_MY_NEXT_TURN' },
   { id: 'resolveStack', label: 'Resolve the stack', activeLabel: 'Resolving stack', action: 'PASS_PRIORITY_UNTIL_STACK_RESOLVED' },
 ];
+/** offered as its own button while there's a stack, not in the pass-ahead menu */
+const RESOLVE_STACK = PASS_AHEAD[PASS_AHEAD.length - 1];
 
 const MATCH_ACTIONS: readonly BindActionId[] = [
   'primary',
@@ -105,7 +109,7 @@ const HOLD_PASS_BEAT_MS = 120;
 /** The decision corner: what the game is asking, and the one big button that answers it. */
 export function ActionCluster({
   interaction, awaiting, status, canAct, special, holdingPriority, undoable = false, autoPassing = false, fullControl = false, onFullControl,
-  passTurn = false, onPassTurn, activeSkip = null, onCancelSkip, autoAnswers, extra,
+  passTurn = false, onPassTurn, activeSkip = null, onCancelSkip, stackSize = 0, autoAnswers, extra,
   stalled = false, onResend, onResync, conceding = null, warning = null, cards = null, onCommand,
 }: ActionClusterProps) {
   const t = useT();
@@ -381,6 +385,9 @@ export function ActionCluster({
   const passAhead = canAct && (interaction.mode === 'priority' || interaction.mode === 'waiting');
 
   const activeSkipEntry = activeSkip ? PASS_AHEAD.find((item) => item.action === activeSkip) ?? null : null;
+  const resolveStack = interaction.mode === 'priority' && canAct && !autoPassing && stackSize > 0 && activeSkip !== RESOLVE_STACK.action;
+  const resolveKey = formatActionKeyboard(binds.resolveStack);
+  const menuItems = PASS_AHEAD.filter((item) => item !== RESOLVE_STACK);
   const cancelSkip = () => {
     if (onCancelSkip) onCancelSkip();
     else onCommand({ type: 'action', action: 'PASS_PRIORITY_CANCEL_ALL_ACTIONS' });
@@ -460,7 +467,7 @@ export function ActionCluster({
           </div>
         </div>
       )}
-      {(secondary.length > 0 || extra) && deciding && (
+      {(secondary.length > 0 || extra || resolveStack) && deciding && (
         <div className={styles.secondary}>
           {extra}
           {secondary.map((button, index) => (
@@ -486,19 +493,32 @@ export function ActionCluster({
               </Button>
             </KeyTip>
           ))}
+          {resolveStack && (
+            <KeyTip keys={resolveKey || null} label="Pass until the stack is empty or the opponent adds to it">
+              <Button
+                variant="print"
+                size="md"
+                aria-keyshortcuts={ariaKeyShortcuts(binds.resolveStack)}
+                onClick={() => onCommand({ type: 'action', action: RESOLVE_STACK.action })}
+              >
+                Resolve stack
+                {hints && resolveKey && <kbd aria-hidden="true">{resolveKey}</kbd>}
+              </Button>
+            </KeyTip>
+          )}
         </div>
       )}
       <div className={styles.mainRow}>
         {passAhead && (
           <DropdownMenu.Root>
-            <KeyTip keys={PASS_AHEAD.map((item) => formatActionKeyboard(binds[item.id])).filter(Boolean).join(' / ') || null} label="Pass ahead">
+            <KeyTip keys={menuItems.map((item) => formatActionKeyboard(binds[item.id])).filter(Boolean).join(' / ') || null} label="Pass ahead">
               <DropdownMenu.Trigger className={styles.ahead} aria-label="Pass ahead">
                 <ChevronUp size={20} />
               </DropdownMenu.Trigger>
             </KeyTip>
             <DropdownMenu.Portal>
               <DropdownMenu.Content className={styles.menu} side="top" align="end" sideOffset={8}>
-                {PASS_AHEAD.map((item) => {
+                {menuItems.map((item) => {
                   const keyLabel = formatActionKeyboard(binds[item.id]);
                   const isActive = activeSkip === item.action;
                   return (

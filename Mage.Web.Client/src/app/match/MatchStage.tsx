@@ -994,6 +994,7 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
                 passTurn={passTurn}
                 onPassTurn={onPassTurn}
                 activeSkip={shownSkip}
+                stackSize={stack.length}
                 onCancelSkip={onCancelSkip}
                 autoAnswers={canAct ? <ActiveAutoAnswers gameId={state.gameId} onCommand={onCommand} /> : undefined}
                 stalled={state.stalled}
