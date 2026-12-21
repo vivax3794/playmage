@@ -1,8 +1,14 @@
 .zone {
+  --stack-card: 190px;
+  /* how much of each older object shows above the next: its name bar */
+  --stack-peek: 34px;
   position: absolute;
   right: 236px;
-  top: calc(var(--seam, 540px) - 240px);
+  top: calc(var(--seam, 540px) - 420px);
+  display: flex;
+  flex-direction: column;
   width: 210px;
+  max-height: 700px;
   z-index: var(--z-rail);
 }
 
@@ -16,9 +22,9 @@
 
 /* chosen modes and numbered per-effect targets for multi-effect / modal stack objects */
 .targetCard {
-  position: absolute;
-  right: 0;
-  bottom: calc(100% + 10px);
+  flex: none;
+  align-self: flex-end;
+  margin-top: 10px;
   width: 280px;
   padding: 8px 10px;
   border-radius: 10px;
@@ -77,20 +83,29 @@
 }
 
 .list {
-  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
   margin: 0;
-  padding: 0;
+  /* room for the clickable and selected rings, which reach 4px outside a card */
+  padding: 6px;
   list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ink-faint) transparent;
 }
 
-/* older objects peek out below the top one */
+/* each object covers the one before it down to that one's name bar */
 .item {
-  position: absolute;
-  top: calc(var(--i) * 46px);
-  left: calc(var(--i) * 6px);
-  width: 190px;
+  position: relative;
+  flex: none;
+  width: var(--stack-card);
   filter: drop-shadow(0 10px 14px rgb(var(--shade-rgb) / 0.45));
-  transition: top var(--dur-place) var(--ease-place);
+}
+
+.item + .item {
+  margin-top: calc(var(--stack-peek) - var(--stack-card) * 88 / 63);
 }
 
 .top {
@@ -146,8 +161,5 @@
   right: auto;
   top: calc(var(--seam) - 340px);
   width: 190px;
-}
-
-:global([data-layout='tall']) .item {
-  width: 170px;
+  --stack-card: 170px;
 }

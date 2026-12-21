@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react';
+import { useLayoutEffect, useMemo, useRef } from 'react';
 import type { CardView, GameView } from '../../protocol/generated/views';
 import { isStackAbility } from '../../core/game/cards';
 import { stackSourceId } from '../../core/game/promptSource';
@@ -24,17 +24,41 @@ export interface StackZoneProps {
   originOf(card: CardView): string | undefined;
 }
 
-/** Spells and abilities waiting to resolve, stacked at the right of the table; the top one resolves first. */
+/**
+ * Spells and abilities waiting to resolve, in a column at the right of the table: the oldest at the top, each showing
+ * its name bar, down to the one that resolves next, shown whole. A tall stack scrolls.
+ */
 export function StackZone({ items, view, clickable, selected, sleeveOf, onClick, originOf }: StackZoneProps) {
   // a spell keeps its card's identity (abilities have no card of their own): it is the card that left the hand
   const keys = useMemo(() => zoneKeys(items.map((item) => (isStackAbility(item) ? { id: item.id } : item))), [items]);
   const hoveredStackId = useMatchUi((state) => state.hoveredStackId);
   const focused = (hoveredStackId ? items.find((item) => item.id === hoveredStackId) : null) ?? items[0] ?? null;
   const summary = useMemo(() => describeStackTargets(focused, view), [focused, view]);
+  const list = useRef<HTMLOListElement>(null);
+  // the object that resolves next sits at the bottom of the column: keep it in view as the stack grows
+  useLayoutEffect(() => {
+    if (list.current) list.current.scrollTop = list.current.scrollHeight;
+  }, [items.length]);
   if (items.length === 0) return null;
   const showTargets = summary.hasModes || summary.targetCount >= 2;
   return (
     <section className={styles.zone} aria-label={`Stack, ${items.length} ${items.length === 1 ? 'object' : 'objects'}`}>
+      <h2 className={styles.label}>Stack</h2>
+      <ol ref={list} className={styles.list}>
+        {items.map((item, index) => ({ item, index })).reverse().map(({ item, index }) => (
+          <StackItem
+            key={keys[index]}
+            item={item}
+            index={index}
+            total={items.length}
+            clickable={clickable.has(item.id!)}
+            selected={selected.has(item.id!)}
+            sleeve={sleeveOf(item)}
+            onClick={onClick}
+            origin={originOf(item)}
+          />
+        ))}
+      </ol>
       {showTargets && summary.lines.length > 0 && (
         <div className={styles.targetCard} aria-label="Chosen modes and targets">
           <ul className={styles.targetList}>
@@ -50,22 +74,6 @@ export function StackZone({ items, view, clickable, selected, sleeveOf, onClick,
           </ul>
         </div>
       )}
-      <h2 className={styles.label}>Stack</h2>
-      <ol className={styles.list}>
-        {items.map((item, index) => (
-          <StackItem
-            key={keys[index]}
-            item={item}
-            index={index}
-            total={items.length}
-            clickable={clickable.has(item.id!)}
-            selected={selected.has(item.id!)}
-            sleeve={sleeveOf(item)}
-            onClick={onClick}
-            origin={originOf(item)}
-          />
-        ))}
-      </ol>
     </section>
   );
 }
