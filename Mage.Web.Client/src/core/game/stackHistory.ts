@@ -51,8 +51,8 @@ export interface StackRequests {
 
 /**
  * Arena's Resolve all, decided on the client: while it's on, priority is passed until the stack is empty. It turns
- * on with Resolve the stack, or by itself when the player's action puts something on the stack (with `autoResolve`);
- * it turns off when the stack empties, on Cancel, or when the opponent puts something new on the stack: a spell, an
+ * on with Resolve the stack, or by itself (with `autoResolve`) when the player's action puts something on the stack
+ * or the player's triggers start a new one; it turns off when the stack empties, on Cancel, or when the opponent puts something new on the stack: a spell, an
  * activated ability, or a trigger they chose targets or modes for. Objects of unknown controller count as the
  * opponent's.
  */
@@ -96,6 +96,10 @@ export function followStack(
     pending = false;
     since ??= Math.min(...fresh.map((entry) => entry.at));
   }
+  // a stack started over by the player's own triggers (an upkeep trigger, an ETB of the last object to resolve): the
+  // opponent did nothing since it began
+  const newStack = fresh.length > 0 && Object.keys(view?.stack ?? {}).every((id) => !before.seen[id]);
+  if (autoResolve && newStack && fresh.some((entry) => entry.mine === true)) since ??= Math.min(...fresh.map((entry) => entry.at));
   // a mana ability, or anything else that left the stack alone: the next priority comes with nothing new of theirs
   if (pending && !acted && prompt !== prev?.prompt && prompt?.kind === 'priority') pending = false;
   if (history.next === 0) since = null;

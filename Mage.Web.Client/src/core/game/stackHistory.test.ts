@@ -75,6 +75,17 @@ describe('resolving the stack', () => {
     expect(run(['act', stack(['spell', 'me']), 'cancel', stack(['trigger', 'me'], ['spell', 'me'])])).toEqual([true, false]);
   });
 
+  it('resolves a new stack of the player\'s own triggers: an ETB of the last object to resolve, an upkeep trigger', () => {
+    expect(run([stack(['creature', 'them']), stack(), stack(trigger('etb', 'me'))])).toEqual([false, false, true]);
+    expect(run([stack(['creature', 'them']), stack(trigger('etb', 'me'))])).toEqual([false, true]);
+    expect(run([stack(trigger('upkeep', 'me'), trigger('warden', 'them'))])).toEqual([true]);
+  });
+
+  it('doesn\'t resolve a new stack with the opponent\'s doing in it, or with auto-resolve off', () => {
+    expect(run([stack(trigger('etb', 'me'), trigger('ping', 'them', { targets: ['bear'] }))])).toEqual([false]);
+    expect(run([stack(trigger('upkeep', 'me'))], false)).toEqual([false]);
+  });
+
   it('resolves past an opponent\'s trigger they chose nothing for', () => {
     expect(run(['act', stack(trigger('soul-warden', 'them'), ['bear', 'me']), stack(['bear', 'me'])])).toEqual([true, true]);
   });

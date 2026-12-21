@@ -447,7 +447,7 @@ const es: Catalog = {
   'settings.skipCombat': 'Saltar ataques y bloqueos cuando nadie puede',
   'settings.skipCombat.detail': 'Responde por ti cuando ninguna criatura puede atacar o bloquear, y deja pasar el resto del combate cuando nadie ataca.',
   'settings.passAfterCasting': 'Resolver mis hechizos de inmediato',
-  'settings.passAfterCasting.detail': 'Cuando lanzas un hechizo, activas una habilidad o juegas una tierra, la pila se resuelve como con Resolver la pila, disparos incluidos, hasta que el rival añade algo. Desactívalo para conservar la prioridad y responder a tus propios hechizos.',
+  'settings.passAfterCasting.detail': 'Cuando lanzas un hechizo, activas una habilidad o juegas una tierra, o tus disparos empiezan una pila nueva, se resuelve como con Resolver la pila, hasta que el rival añade algo. Desactívalo para conservar la prioridad y responder a tus propios hechizos.',
   'settings.autoPay': 'Pagar maná automáticamente',
   'settings.autoPay.detail': 'Gira las tierras correctas cuando el pago es claro.',
   'settings.autoPayPool': 'Usar maná flotante automáticamente',
