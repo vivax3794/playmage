@@ -54,7 +54,27 @@ export function toStagePoint(stage: StageContextValue, clientX: number, clientY:
   return { x: (clientX - rect.left) / stage.scale, y: (clientY - rect.top) / stage.scale };
 }
 
-/** Center of a board object (card, player plate, stack item) in stage coordinates. */
+interface Span {
+  top: number;
+  bottom: number;
+}
+
+/**
+ * The height to point at on an object that the next one partly covers (an older stack object under a newer one): the
+ * middle of the part that shows above `next`, within the `clip` of its scrolling list, or the list's nearest edge when
+ * it is scrolled out of sight.
+ */
+export function visibleMiddle(box: Span, next: Span | null, clip: Span | null): number {
+  const top = Math.max(box.top, clip?.top ?? -Infinity);
+  const bottom = Math.min(box.bottom, next?.top ?? Infinity, clip?.bottom ?? Infinity);
+  if (top <= bottom) return (top + bottom) / 2;
+  return clip && box.top < clip.top ? clip.top : clip?.bottom ?? box.top;
+}
+
+/**
+ * Center of a board object (card, player plate, stack item) in stage coordinates. An object marked `data-covered` is
+ * pointed at where it shows (see visibleMiddle).
+ */
 export function useObjectCenter() {
   const stage = useStage();
   // stable while the stage keeps its size, so effects can depend on it
@@ -62,6 +82,9 @@ export function useObjectCenter() {
     const element = stage.element?.querySelector(`[data-object-id="${CSS.escape(id)}"]`);
     if (!element) return null;
     const box = element.getBoundingClientRect();
-    return toStagePoint(stage, box.left + box.width / 2, box.top + box.height / 2);
+    const y = element.hasAttribute('data-covered')
+      ? visibleMiddle(box, element.nextElementSibling?.getBoundingClientRect() ?? null, element.parentElement?.getBoundingClientRect() ?? null)
+      : box.top + box.height / 2;
+    return toStagePoint(stage, box.left + box.width / 2, y);
   }, [stage]);
 }

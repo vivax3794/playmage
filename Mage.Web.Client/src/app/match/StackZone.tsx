@@ -124,6 +124,7 @@ function StackItem({ item, index, total, clickable, selected, sleeve, onClick, o
         }
       }}
       data-object-id={item.id}
+      data-covered={index > 0 || undefined}
       aria-label={`${ability ? 'Ability of ' : ''}${face.name}${index === 0 ? ', resolves next' : ''}`}
     >
       {ability ? <AbilityCard ability={item} sleeve={sleeve} /> : <CardFace card={face} sleeve={sleeve} size="normal" entering={fxMode !== 'still'} />}
