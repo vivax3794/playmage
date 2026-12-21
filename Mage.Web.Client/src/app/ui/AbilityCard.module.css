@@ -66,3 +66,39 @@
 .text p {
   margin: 0;
 }
+
+/* over the text box of the source's printed card: about 62-92% of its height, inside the frame's side borders */
+.textBox {
+  --fit: 1;
+  position: absolute;
+  left: 7.5%;
+  right: 7.5%;
+  top: 62%;
+  bottom: 8%;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5%;
+  padding: 2.5% 3.5%;
+  overflow: hidden;
+  border-radius: 1.5%;
+  background: linear-gradient(180deg, var(--paper), var(--paper-shade));
+  box-shadow: inset 0 0 0 1px rgb(var(--shade-rgb) / 0.35);
+  color: var(--paper-ink);
+  /* the text is sized by the box it sits in, whatever size the card is drawn at */
+  container-type: size;
+  line-height: 1.2;
+}
+
+.textBox p {
+  margin: 0;
+  font-size: calc(8.5cqi * var(--fit));
+}
+
+.textKind {
+  font-family: var(--font-print);
+  font-size: calc(6.5cqi * var(--fit));
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--paper-ink-dim);
+}

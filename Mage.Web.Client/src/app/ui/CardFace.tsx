@@ -1,4 +1,4 @@
-import { useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { printsPowerToughness } from '../../core/game/cards';
 import { useCardImage } from '../../core/images/useCardImage';
 import { decodeImageNow, isDecoded, markDecoded, resolveDecodedFallback, warmStyleLayers } from './imageCache';
@@ -62,6 +62,8 @@ export interface CardFaceProps {
   tapped?: boolean;
   /** optional entrance flourish on mount (ETB / reveal) */
   entering?: boolean;
+  /** drawn over the card, inside its rounded edge (an ability's text over its source's text box) */
+  overlay?: ReactNode;
   className?: string;
   style?: CSSProperties;
 }
@@ -81,6 +83,7 @@ export function CardFace({
   treatmentOverride,
   tapped,
   entering,
+  overlay,
   className,
   style,
 }: CardFaceProps) {
@@ -302,6 +305,7 @@ export function CardFace({
                 entering={entering}
               />
             )}
+            {overlay}
           </>
         )}
       </div>
