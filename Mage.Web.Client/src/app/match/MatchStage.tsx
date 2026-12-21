@@ -95,6 +95,8 @@ import { useTapPreview } from './useTapPreview';
 import { useBatchTarget } from './useBatchTarget';
 import { useAutoPass } from './useAutoPass';
 import { useResolveStack } from './useResolveStack';
+import { useLibraryOrder } from './useLibraryOrder';
+import { LibraryOrderPanel } from './LibraryOrderPanel';
 import { useBlockDrag } from './useBlockDrag';
 import { useAutoOrder } from './useAutoOrder';
 import { Vfx } from './Vfx';
@@ -714,7 +716,8 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
   const peeking = !!prompt && peekingPrompt === prompt;
   const setPeeking = useCallback((next: boolean) => setPeekingPrompt(next ? prompt : null), [prompt]);
   // one decision, one set of controls: an overlay owns the choice while it's open
-  const pickerOpen = !!pickerCards && (!awaitingServer || pickToggled);
+  const libraryOrder = useLibraryOrder(session, state, canAct);
+  const pickerOpen = !!pickerCards && !libraryOrder.answering && (!awaitingServer || pickToggled);
   const overlayOpen = pickerOpen || ((interaction.mode === 'mulligan' || choosingStarter || interaction.mode === 'panel') && !awaitingServer);
   const handHidden = (pickerOpen && !peeking) || ((interaction.mode === 'mulligan' || choosingStarter) && !awaitingServer);
   // a choice among cards in hand (discard, reveal...): eligible cards take the decision edge
@@ -1073,7 +1076,17 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
                 onChoose={onClick}
               />
             )}
-            {pickerCards && pickerOpen && (
+            {libraryOrder.ask && prompt?.kind === 'target' && prompt.cards && (
+              <LibraryOrderPanel
+                key={libraryOrder.ask.cards.join()}
+                ask={libraryOrder.ask}
+                cards={prompt.cards}
+                sleeve={sleeves.mine}
+                peeking={peeking}
+                onPeekChange={setPeeking}
+                onConfirm={libraryOrder.confirm}              />
+            )}
+            {pickerCards && pickerOpen && !libraryOrder.ask && (
               <CardPicker
                 title={choosingFromHand ? 'Put cards on the bottom' : 'Choose cards'}
                 cards={pickerCards}
