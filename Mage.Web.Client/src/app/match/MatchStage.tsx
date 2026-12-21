@@ -33,6 +33,7 @@ import { rosterOf, sleeveFor, SLEEVE_COLORS, useDecks } from '../stores/decks';
 import { EngineBadge } from './EngineBadge';
 import { engineOf } from './engine';
 import { useT } from '../i18n';
+import { useAutoAnswers } from '../stores/autoAnswers';
 import { useEvents } from '../stores/events';
 import { useGames } from '../stores/games';
 import { usePlay } from '../stores/play';
@@ -1040,6 +1041,7 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
                 peeking={peeking}
                 onPeekChange={setPeeking}
                 onCommand={onCommand}
+                onRemember={(label) => useAutoAnswers.getState().remember({ gameId: state.gameId, kind: 'replacement', label, choice: 'remember' })}
                 xLimit={announceLimit}
                 startAtLimit={automation.xDefaultsToMax}
               />

@@ -4,6 +4,8 @@ import type { Command, Interaction } from '../../core/game/interaction';
 import { faceDownPileChoice } from '../../core/game/interaction';
 import type { Prompt } from '../../core/game/prompt';
 import { abilityChooserSource, stripMarkup } from '../../core/game/prompt';
+import { choiceAnswer } from '../../core/game/autoAnswer';
+import { withoutObjectIds } from '../../core/game/effectKey';
 import { parseManaAbility, parseManaColor } from '../../core/game/manaChoices';
 import { dungeonCardByName, isDungeonChoice, roomChoice, type Dungeon, type RoomChoice } from '../../core/game/dungeon';
 import { ManaPicker } from './ManaPicker';
@@ -174,7 +176,7 @@ interface PeekProps {
 }
 
 /** Choices that don't live on the board: modes, named choices, piles, numbers. */
-export function ChoicePanel({ prompt, onCommand, xLimit = null, startAtLimit = false, sourceId, sourceInHand = false, stackActive = false, dungeon = null, revealedCards = null, sleeve, peeking, onPeekChange }: {
+export function ChoicePanel({ prompt, onCommand, onRemember, xLimit = null, startAtLimit = false, sourceId, sourceInHand = false, stackActive = false, dungeon = null, revealedCards = null, sleeve, peeking, onPeekChange }: {
   prompt: Prompt;
   sourceId?: string | null;
   /** true when a single-option ability prompt comes from a card in hand (e.g. Cycling while unable to cast) */
@@ -187,6 +189,8 @@ export function ChoicePanel({ prompt, onCommand, xLimit = null, startAtLimit = f
   revealedCards?: CardView[] | null;
   sleeve?: string;
   onCommand(command: Command): void;
+  /** the player asked the server to remember this answer for the rest of the game */
+  onRemember?(label: string): void;
   /** announcing X: the most the player could pay (see xLimit), when the server sets no real limit */
   xLimit?: number | null;
   /** Start X at the most you can pay: the chooser starts at xLimit instead of the minimum */
@@ -232,7 +236,7 @@ export function ChoicePanel({ prompt, onCommand, xLimit = null, startAtLimit = f
       );
     }
     case 'chooseChoice':
-      return <ChoiceList prompt={prompt} onCommand={onCommand} sourceId={sourceId} {...peek} />;
+      return <ChoiceList prompt={prompt} onCommand={onCommand} onRemember={onRemember} sourceId={sourceId} {...peek} />;
     case 'choosePile':
       return (
         <PanelShell title={prompt.text || 'Choose a pile'} wide {...peek}>
@@ -398,10 +402,21 @@ function PanelShell({ title, children, wide, peeking = false, onPeekChange }: { 
   );
 }
 
-function ChoiceList({ prompt, onCommand, sourceId, peeking, onPeekChange }: { prompt: Extract<Prompt, { kind: 'chooseChoice' }>; onCommand(command: Command): void; sourceId?: string | null } & PeekProps) {
+function ChoiceList({ prompt, onCommand, onRemember, sourceId, peeking, onPeekChange }: {
+  prompt: Extract<Prompt, { kind: 'chooseChoice' }>;
+  onCommand(command: Command): void;
+  onRemember?(label: string): void;
+  sourceId?: string | null;
+} & PeekProps) {
   const t = useT();
   const hints = useKeyboardHints();
   const choice = prompt.choice;
+  const [remember, setRemember] = useState(false);
+  const pick = (entry: { value: string; label: string }) => {
+    const remembered = remember && !!choice.specialEnabled;
+    if (remembered) onRemember?.(withoutObjectIds(stripMarkup(entry.label)));
+    onCommand(choiceAnswer(entry.value, remembered));
+  };
   const keyed = Object.entries(choice.keyChoices ?? {});
   const entries = keyed.length > 0
     ? keyed.map(([key, label]) => ({ value: key, label }))
@@ -421,7 +436,7 @@ function ChoiceList({ prompt, onCommand, sourceId, peeking, onPeekChange }: { pr
   const mana = sorted.map((entry) => parseManaColor(entry.label));
   if (mana.length > 0 && mana.every((entry) => entry !== null)) {
     return <ManaPicker title={title} choices={mana} sourceId={sourceId} subMessage={choice.subMessage} peeking={peeking} onPeekChange={onPeekChange}
-      onPick={(index) => onCommand({ type: 'string', value: sorted[index].value })}
+      onPick={(index) => pick(sorted[index])}
       onCancel={choice.required ? undefined : () => onCommand({ type: 'string', value: '' })}
       cancelLabel={t('match.mana.skip')} />;
   }
@@ -433,17 +448,25 @@ function ChoiceList({ prompt, onCommand, sourceId, peeking, onPeekChange }: { pr
       )}
       <div className={[styles.options, entries.length > 8 ? styles.optionsScroll : ''].join(' ')}>
         {filtered.map((entry, index) => (
-          <button key={entry.value} data-choice type="button" className={styles.option} onClick={() => onCommand({ type: 'string', value: entry.value })}>
+          <button key={entry.value} data-choice type="button" className={styles.option} onClick={() => pick(entry)}>
             {index < 10 && <span className={styles.optionKey} aria-hidden="true">{(index + 1) % 10}</span>}
             <span><PromptText text={stripMarkup(entry.label)} /></span>
           </button>
         ))}
       </div>
-      {!choice.required && (
+      {(choice.specialEnabled || !choice.required) && (
         <footer className={styles.panelFoot}>
-          <KeyTip keys="Esc / Alt+1">
-            <Button data-secondary data-cancel variant="quiet" onClick={() => onCommand({ type: 'string', value: '' })}>Skip{hints && <kbd aria-hidden="true">Alt+1</kbd>}</Button>
-          </KeyTip>
+          {choice.specialEnabled && (
+            <label className={styles.remember} title={choice.specialHint ? stripMarkup(choice.specialHint) : undefined}>
+              <input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} />
+              {stripMarkup(choice.specialText) || t('match.choice.remember')}
+            </label>
+          )}
+          {!choice.required && (
+            <KeyTip keys="Esc / Alt+1">
+              <Button data-secondary data-cancel variant="quiet" onClick={() => onCommand({ type: 'string', value: '' })}>Skip{hints && <kbd aria-hidden="true">Alt+1</kbd>}</Button>
+            </KeyTip>
+          )}
         </footer>
       )}
     </PanelShell>

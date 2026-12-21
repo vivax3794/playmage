@@ -135,6 +135,7 @@ export default {
   'match.mana.keys': '1–9 to choose · Arrows + Enter',
   'match.mana.skip': 'Skip',
   'match.ability.cancel': 'Cancel',
+  'match.choice.remember': 'Remember answer',
   'match.amount.mana': 'You have {count} mana to pay with.',
 
   // blocks that break a requirement, said before they are sent

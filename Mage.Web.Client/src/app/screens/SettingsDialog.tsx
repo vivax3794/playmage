@@ -7,7 +7,7 @@ import { api } from '../connection';
 import { MAT_CLOTHS, clothSwatch } from '../match/playmats';
 import bookmarkletSource from '../decks/import/bookmarklet.source.js?raw';
 import type { CareerState, SkipPrioritySteps } from '../../protocol/generated/views';
-import { removeRule, removeRuleCommands, resetCommand, type AutoRule, type AutoRuleKind } from '../../core/game/autoAnswer';
+import { canRemoveOne, removeRule, removeRuleCommands, resetCommand, type AutoRule, type AutoRuleKind } from '../../core/game/autoAnswer';
 import { notificationsSupported, requestNotifications } from '../stores/attention';
 import { useAutoAnswers } from '../stores/autoAnswers';
 import { useGames } from '../stores/games';
@@ -444,7 +444,9 @@ export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
   );
 }
 
-const CHOICE_LABEL: Record<AutoRule['choice'], MessageKey> = { yes: 'settings.choice.yes', no: 'settings.choice.no', first: 'settings.choice.first', last: 'settings.choice.last' };
+const CHOICE_LABEL: Record<AutoRule['choice'], MessageKey> = {
+  yes: 'settings.choice.yes', no: 'settings.choice.no', first: 'settings.choice.first', last: 'settings.choice.last', remember: 'settings.choice.remember',
+};
 
 function languageName(code: string): string {
   return LOCALES.find((locale) => locale.code === code)?.name ?? code;
@@ -468,6 +470,10 @@ function AutoAnswers() {
   };
 
   const turnOff = (gameId: string, rule: AutoRule) => {
+    if (!canRemoveOne(rule.kind)) {
+      reset(gameId, rule.kind);
+      return;
+    }
     const session = useGames.getState().sessions[gameId];
     const remaining = removeRule(rules.filter((one) => one.gameId === gameId), gameId, rule.kind, rule.label);
     forgetOne(gameId, rule.kind, rule.label);
@@ -486,8 +492,10 @@ function AutoAnswers() {
       {games.length === 0 && <p className={styles.rowDetail}>{t('settings.answers.none')}</p>}
       {games.map((game, index) => (
         <section key={game.gameId} className={styles.answers} aria-label={games.length > 1 ? t('settings.answers.game', { number: index + 1 }) : t('settings.answers.thisGame')}>
-          {(['answer', 'trigger'] as const).map((kind) => {
+          {(['answer', 'trigger', 'replacement'] as const).map((kind) => {
             const list = game.rules.filter((rule) => rule.kind === kind);
+            // only the Java server offers to remember replacement choices: the row shows once one is
+            if (kind === 'replacement' && list.length === 0) return null;
             return (
               <div key={kind}>
                 <div className={styles.row}>
@@ -520,8 +528,14 @@ function AutoAnswers() {
 }
 
 /** "Questions", or "Questions · game 2" when several games are in progress. */
-function rowLabel(t: Translate, kind: 'answer' | 'trigger', game: number | null): string {
-  const label = t(kind === 'answer' ? 'settings.answers.questions' : 'settings.answers.triggers');
+const ROW_LABEL: Record<AutoRuleKind, MessageKey> = {
+  answer: 'settings.answers.questions',
+  trigger: 'settings.answers.triggers',
+  replacement: 'settings.answers.replacements',
+};
+
+function rowLabel(t: Translate, kind: AutoRuleKind, game: number | null): string {
+  const label = t(ROW_LABEL[kind]);
   return game === null ? label : t('settings.answers.ofGame', { label, number: game });
 }
 

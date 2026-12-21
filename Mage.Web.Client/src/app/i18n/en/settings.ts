@@ -215,6 +215,7 @@ export default {
   'settings.answers.thisGame': 'This game',
   'settings.answers.questions': 'Questions',
   'settings.answers.triggers': 'Trigger order',
+  'settings.answers.replacements': 'Replacement effects',
   'settings.answers.ofGame': '{label} · game {number}',
   'settings.answers.empty': 'None set from here. Resetting also clears any set elsewhere.',
   'settings.answers.count': '{count} set',
@@ -223,6 +224,7 @@ export default {
   'settings.choice.no': 'Always no',
   'settings.choice.first': 'Always first',
   'settings.choice.last': 'Always last',
+  'settings.choice.remember': 'Remembered',
 
   'settings.bookmarklet.intro': 'Moxfield, MTGGoldfish, AetherHub, TappedOut and Deckstats don’t let other apps read their decks. This bookmark reads the deck on the page you’re looking at, with your browser, and brings it here.',
   'settings.bookmarklet.drag': 'Drag this to your bookmarks bar',

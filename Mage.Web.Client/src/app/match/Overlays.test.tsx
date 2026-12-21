@@ -279,6 +279,45 @@ describe('ChoicePanel', () => {
     expect(sent).toEqual([{ type: 'string', value: 'G' }, { type: 'string', value: '' }]);
   });
 
+  test('chooseChoice: a remembered answer is sent with "#" and reported, from a click or a number key', async () => {
+    const user = userEvent.setup();
+    const replacement = () => parsePrompt('GAME_CHOOSE_CHOICE', {
+      message: 'Choose replacement effect to resolve first',
+      choice: {
+        message: 'Choose replacement effect to resolve first',
+        keyChoices: { e1: 'Echoes of Eternity [1a2]: copy', e2: 'Echoes of Eternity [3b4]: copy' },
+        required: true,
+        specialEnabled: true,
+        specialText: 'Remember answer',
+        specialHint: 'Choose same answer next time',
+      },
+    } as unknown as GameClientMessage);
+
+    const plain = answers();
+    const { unmount } = render(<ChoicePanel prompt={replacement()} onCommand={plain.onCommand} />);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Echoes of Eternity: copy' })[1]);
+    expect(plain.sent).toEqual([{ type: 'string', value: 'e2' }]);
+    unmount();
+
+    const { sent, onCommand } = answers();
+    const onRemember = vi.fn();
+    render(<ChoicePanel prompt={replacement()} onCommand={onCommand} onRemember={onRemember} />);
+    const box = screen.getByRole('checkbox', { name: 'Remember answer' });
+    expect(box.closest('label')?.getAttribute('title')).toBe('Choose same answer next time');
+    fireEvent.click(box);
+    await user.keyboard('1');
+    expect(sent).toEqual([{ type: 'string', value: '#e1' }]);
+    expect(onRemember).toHaveBeenCalledWith('Echoes of Eternity: copy');
+  });
+
+  test('chooseChoice: no remember box where the server offers none', () => {
+    render(<ChoicePanel prompt={parsePrompt('GAME_CHOOSE_CHOICE', {
+      message: 'Choose a creature type',
+      choice: { message: 'Choose a creature type', choices: ['Elf', 'Goblin'], required: true },
+    } as unknown as GameClientMessage)} onCommand={vi.fn()} />);
+    expect(screen.queryByRole('checkbox')).toBeNull();
+  });
+
   test('chooseChoice: long lists can be searched', () => {
     const { sent, onCommand } = answers();
     const names = ['Angel', 'Beast', 'Cat', 'Dragon', 'Elf', 'Faerie', 'Goblin', 'Human', 'Insect', 'Jackal'];

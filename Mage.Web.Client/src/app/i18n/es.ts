@@ -610,6 +610,7 @@ const es: Catalog = {
   'settings.answers.thisGame': 'Esta partida',
   'settings.answers.questions': 'Preguntas',
   'settings.answers.triggers': 'Orden de habilidades disparadas',
+  'settings.answers.replacements': 'Efectos de reemplazo',
   'settings.answers.ofGame': '{label} · partida {number}',
   'settings.answers.empty': 'Ninguna fijada desde aquí. Restablecer también borra las fijadas en otra parte.',
   'settings.answers.count': { one: '{count} fijada', other: '{count} fijadas' },
@@ -618,6 +619,7 @@ const es: Catalog = {
   'settings.choice.no': 'Siempre no',
   'settings.choice.first': 'Siempre primero',
   'settings.choice.last': 'Siempre último',
+  'settings.choice.remember': 'Recordada',
 
   'settings.bookmarklet.intro': 'Moxfield, MTGGoldfish, AetherHub, TappedOut y Deckstats no dejan que otras apps lean sus mazos. Este marcador lee el mazo de la página que estás viendo, con tu navegador, y lo trae aquí.',
   'settings.bookmarklet.drag': 'Arrastra esto a tu barra de marcadores',
@@ -2025,6 +2027,7 @@ const es: Catalog = {
   'match.mana.keys': '1–9 para elegir · Flechas + Intro',
   'match.mana.skip': 'Omitir',
   'match.ability.cancel': 'Cancelar',
+  'match.choice.remember': 'Recordar respuesta',
   'match.amount.mana': 'Tienes {count} de maná para pagar.',
   'match.block.mustBeBlocked': 'Hay que bloquear a {name} si se puede. Bloquéala o vuelve a pulsar para enviar estos bloqueos igualmente.',
   'match.block.anAttacker': 'Un atacante',

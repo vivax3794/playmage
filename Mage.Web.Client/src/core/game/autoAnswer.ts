@@ -4,18 +4,22 @@ import type { Command } from './interaction';
 import { stripMarkup, type Prompt } from './prompt';
 
 /**
- * Standing answers the server keeps for one game: "always yes/no" to a recurring question, and "always put this
- * trigger first/last". The server applies them (HumanPlayer); the client only sends the player's choice and
- * remembers it to list it in Settings, since the server has no way to read them back.
+ * Standing answers the server keeps for one game: "always yes/no" to a recurring question, "always put this trigger
+ * first/last", and a remembered choice of which replacement effect applies first. The server applies them
+ * (HumanPlayer); the client only sends the player's choice and remembers it to list it in Settings, since the server
+ * has no way to read them back.
  */
 
-export type AutoRuleKind = 'answer' | 'trigger';
-export type AutoChoice = 'yes' | 'no' | 'first' | 'last';
+export type AutoRuleKind = 'answer' | 'trigger' | 'replacement';
+export type AutoChoice = 'yes' | 'no' | 'first' | 'last' | 'remember';
 
 export interface AutoRule {
   gameId: string;
   kind: AutoRuleKind;
-  /** server-side rule key (autoAnswerMessage for 'answer', abilityId for 'trigger'), used to reapply remaining rules */
+  /**
+   * server-side rule key (autoAnswerMessage for 'answer', abilityId for 'trigger'), used to reapply remaining rules;
+   * replacement choices have none, since the server only learns them as the answer to its question
+   */
   key?: string;
   /** what the rule is about, for people: the question or the trigger's text */
   label: string;
@@ -59,8 +63,30 @@ export function triggerOrderCommands(abilityId: string, where: 'first' | 'last')
     : [{ type: 'action', action: 'TRIGGER_AUTO_ORDER_ABILITY_LAST', data: abilityId }, { type: 'uuid', id: null }];
 }
 
+const RESET_ACTION = {
+  answer: 'REQUEST_AUTO_ANSWER_RESET_ALL',
+  trigger: 'TRIGGER_AUTO_ORDER_RESET_ALL',
+  replacement: 'RESET_AUTO_SELECT_REPLACEMENT_EFFECTS',
+} as const satisfies Record<AutoRuleKind, string>;
+
 export function resetCommand(kind: AutoRuleKind): Command {
-  return { type: 'action', action: kind === 'answer' ? 'REQUEST_AUTO_ANSWER_RESET_ALL' : 'TRIGGER_AUTO_ORDER_RESET_ALL' };
+  return { type: 'action', action: RESET_ACTION[kind] };
+}
+
+/**
+ * Whether one rule of this kind can be turned off alone. Remembered replacement choices can't be sent again outside
+ * their question, so turning one off forgets them all.
+ */
+export function canRemoveOne(kind: AutoRuleKind): boolean {
+  return kind !== 'replacement';
+}
+
+/**
+ * The answer to a choice the server lets the player remember (`ChoiceImpl.specialEnabled`, used by the replacement
+ * effect order): a leading "#" asks it to choose the same way next time.
+ */
+export function choiceAnswer(key: string, remember: boolean): Command {
+  return { type: 'string', value: remember ? `#${key}` : key };
 }
 
 /**

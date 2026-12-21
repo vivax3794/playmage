@@ -12,6 +12,10 @@ type AbilityLike = StackAbilityView & { sourceName?: string };
 /** XMage writes objects in text as "Name [1a2]"; the bracketed id differs between copies. */
 const OBJECT_ID_TOKEN = /\s*\[[0-9a-f]{3,}\]/gi;
 
+export function withoutObjectIds(text: string): string {
+  return text.replace(OBJECT_ID_TOKEN, '');
+}
+
 export function isAbilityView(card: CardView): boolean {
   const ability = card as AbilityLike;
   return ability.sourceName !== undefined || ability.sourceCard !== undefined || card.name === 'Ability';
@@ -30,9 +34,7 @@ export function abilitySourceName(card: CardView): string | null {
  */
 export function effectText(card: CardView): string {
   const source = abilitySourceName(card);
-  const rules = stripMarkup((card.rules ?? []).join(' '))
-    .replace(/\{this\}/gi, source ?? 'this')
-    .replace(OBJECT_ID_TOKEN, '')
+  const rules = withoutObjectIds(stripMarkup((card.rules ?? []).join(' ')).replace(/\{this\}/gi, source ?? 'this'))
     .replace(/\s+/g, ' ')
     .trim();
   return source ? `${source}: ${rules}` : rules;

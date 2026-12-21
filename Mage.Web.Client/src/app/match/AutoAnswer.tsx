@@ -1,7 +1,7 @@
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { ChevronDown, X } from 'lucide-react';
 import {
-  alwaysAnswerCommands, answerLabel, autoAnswerKey, isTriggerOrderPrompt, removeRule, removeRuleCommands,
+  alwaysAnswerCommands, answerLabel, autoAnswerKey, canRemoveOne, isTriggerOrderPrompt, removeRule, removeRuleCommands,
   resetCommand, triggerLabel, triggerOrderCommands, type AutoChoice, type AutoRule, type AutoRuleKind,
 } from '../../core/game/autoAnswer';
 import type { Command } from '../../core/game/interaction';
@@ -15,6 +15,7 @@ const CHOICE_TEXT: Record<AutoChoice, string> = {
   no: 'Always no',
   first: 'Always first',
   last: 'Always last',
+  remember: 'Remembered',
 };
 
 function send(onCommand: (command: Command) => void, commands: Command[]) {
@@ -104,6 +105,11 @@ export function ActiveAutoAnswers({ gameId, onCommand }: { gameId: string; onCom
   if (rules.length === 0) return null;
 
   const turnOff = (rule: AutoRule) => {
+    if (!canRemoveOne(rule.kind)) {
+      forget(gameId, rule.kind);
+      onCommand(resetCommand(rule.kind));
+      return;
+    }
     const remaining = removeRule(rules, gameId, rule.kind, rule.label);
     forgetOne(gameId, rule.kind, rule.label);
     send(onCommand, removeRuleCommands(remaining, rule.kind));

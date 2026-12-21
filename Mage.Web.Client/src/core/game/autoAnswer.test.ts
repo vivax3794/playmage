@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  addRule, alwaysAnswerCommands, answerLabel, autoAnswerKey, autoOrderPick, clearRules, isTriggerOrderPrompt,
+  addRule, alwaysAnswerCommands, answerLabel, autoAnswerKey, autoOrderPick, canRemoveOne, choiceAnswer, clearRules, isTriggerOrderPrompt,
   removeRule, removeRuleCommands, resetCommand, triggerLabel, triggerOrderCommands, type AutoRule,
 } from './autoAnswer';
 import { parsePrompt } from './prompt';
@@ -64,6 +64,14 @@ describe('answers', () => {
     expect(alwaysAnswerCommands('k', false)[0]).toMatchObject({ action: 'REQUEST_AUTO_ANSWER_TEXT_NO' });
     expect(resetCommand('answer')).toEqual({ type: 'action', action: 'REQUEST_AUTO_ANSWER_RESET_ALL' });
     expect(resetCommand('trigger')).toEqual({ type: 'action', action: 'TRIGGER_AUTO_ORDER_RESET_ALL' });
+    expect(resetCommand('replacement')).toEqual({ type: 'action', action: 'RESET_AUTO_SELECT_REPLACEMENT_EFFECTS' });
+  });
+
+  it('marks a remembered choice with "#", and remembered replacement choices go all at once', () => {
+    expect(choiceAnswer('e1', true)).toEqual({ type: 'string', value: '#e1' });
+    expect(choiceAnswer('e1', false)).toEqual({ type: 'string', value: 'e1' });
+    expect(canRemoveOne('replacement')).toBe(false);
+    expect(canRemoveOne('trigger')).toBe(true);
   });
 
   it('labels questions for people', () => {

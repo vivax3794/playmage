@@ -596,3 +596,13 @@
   text-transform: uppercase;
   white-space: nowrap;
 }
+
+.remember {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-end: auto;
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
