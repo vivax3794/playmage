@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  addRule, alwaysAnswerCommands, answerLabel, autoAnswerKey, autoOrderPick, canRemoveOne, choiceAnswer, clearRules, isTriggerOrderPrompt,
+  addRule, alwaysAnswerCommands, answerLabel, autoAnswerKey, canRemoveOne, choiceAnswer, clearRules, isTriggerOrderPrompt,
   removeRule, removeRuleCommands, resetCommand, triggerLabel, triggerOrderCommands, type AutoRule,
 } from './autoAnswer';
 import { parsePrompt } from './prompt';
@@ -41,11 +41,6 @@ describe('trigger order', () => {
       { type: 'action', action: 'TRIGGER_AUTO_ORDER_ABILITY_LAST', data: 'a1' },
       { type: 'uuid', id: null },
     ]);
-  });
-
-  it('orders automatically by taking the first trigger listed', () => {
-    expect(autoOrderPick(triggers)).toBe('a1');
-    expect(autoOrderPick(ask({}))).toBeNull();
   });
 
   it('labels triggers with their source', () => {

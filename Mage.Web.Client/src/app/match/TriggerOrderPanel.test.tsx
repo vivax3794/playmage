@@ -11,9 +11,9 @@ const cards = {
   c: ability('c', 'Glaring Fleshraker', SPAWN),
 };
 
-function panel() {
+function panel(canRemember = false) {
   const onConfirm = vi.fn();
-  render(<TriggerOrderPanel ids={['a', 'b', 'c']} cards={cards} sleeve="" peeking={false} onPeekChange={() => undefined} onConfirm={onConfirm} />);
+  render(<TriggerOrderPanel ids={['a', 'b', 'c']} cards={cards} sleeve="" peeking={false} onPeekChange={() => undefined} onConfirm={onConfirm} canRemember={canRemember} />);
   return onConfirm;
 }
 
@@ -23,7 +23,7 @@ describe('TriggerOrderPanel', () => {
     expect(screen.getAllByRole('listitem')).toHaveLength(2);
     fireEvent.click(screen.getByRole('button', { name: `Move Glaring Fleshraker: ${SPAWN} (2 copies) right` }));
     fireEvent.click(screen.getByRole('button', { name: 'Done' }));
-    expect(onConfirm).toHaveBeenCalledWith(['b', 'a', 'c']);
+    expect(onConfirm).toHaveBeenCalledWith(['b', 'a', 'c'], false);
   });
 
   it('splits the copies to order them one by one', () => {
@@ -32,6 +32,15 @@ describe('TriggerOrderPanel', () => {
     expect(screen.getAllByRole('listitem')).toHaveLength(3);
     fireEvent.click(screen.getAllByRole('button', { name: /^Move Glaring Fleshraker.* left$/ })[1]);
     fireEvent.click(screen.getByRole('button', { name: 'Done' }));
-    expect(onConfirm).toHaveBeenCalledWith(['a', 'c', 'b']);
+    expect(onConfirm).toHaveBeenCalledWith(['a', 'c', 'b'], false);
+  });
+
+  it('saves the order for the deck unless the player unticks it', () => {
+    const onConfirm = panel(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(onConfirm).toHaveBeenLastCalledWith(['a', 'c', 'b'], true);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Remember this order for the deck' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(onConfirm).toHaveBeenLastCalledWith(['a', 'c', 'b'], false);
   });
 });

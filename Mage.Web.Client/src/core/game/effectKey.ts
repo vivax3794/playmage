@@ -34,8 +34,20 @@ export function abilitySourceName(card: CardView): string | null {
  */
 export function effectText(card: CardView): string {
   const source = abilitySourceName(card);
-  const rules = withoutObjectIds(stripMarkup((card.rules ?? []).join(' ')).replace(/\{this\}/gi, source ?? 'this'))
+  const lines = (card.rules ?? []).map(stripMarkup).filter((line) => !SITUATION_LINE.test(line.trim()));
+  const rules = withoutObjectIds(lines.join(' ').replace(/\{this\}/gi, source ?? 'this'))
     .replace(/\s+/g, ' ')
     .trim();
   return source ? `${source}: ${rules}` : rules;
+}
+
+/**
+ * Lines both servers add to an ability on the stack about this one time it triggered ("Related objects: [Ornithopter]",
+ * the spell that triggered it): not part of what the ability does.
+ */
+const SITUATION_LINE = /^(?:Related objects|Target on stack):/i;
+
+/** A saved effect text from before situation lines were left out, with them cut off. */
+export function withoutSituation(effect: string): string {
+  return effect.replace(/\s*\b(?:Related objects|Target on stack):.*$/i, '').trim();
 }

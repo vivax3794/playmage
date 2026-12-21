@@ -6,6 +6,11 @@
   letter-spacing: 0.04em;
 }
 
+.list + .heading,
+.empty + .heading {
+  margin-top: 20px;
+}
+
 .empty {
   margin: 0;
   color: var(--ink-soft);

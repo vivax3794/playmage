@@ -48,10 +48,9 @@ export function AlwaysAnswerMenu({ gameId, prompt, onCommand }: { gameId: string
   );
 }
 
-/** Trigger order shortcuts under the trigger picker: let the game order them, or fix a trigger's place for good. */
+/** Trigger order shortcuts under the trigger order: fix a trigger's place for the rest of the game. */
 export function TriggerOrderOptions({ gameId, prompt, onCommand }: { gameId: string; prompt: Prompt; onCommand(command: Command): void }) {
   const remember = useAutoAnswers((state) => state.remember);
-  const setAutoOrdering = useAutoAnswers((state) => state.setAutoOrdering);
   if (!isTriggerOrderPrompt(prompt)) return null;
   const triggers = Object.values(prompt.cards ?? {}).filter((card) => card.id && prompt.targets.includes(card.id));
   const place = (id: string, label: string, where: 'first' | 'last') => {
@@ -81,14 +80,6 @@ export function TriggerOrderOptions({ gameId, prompt, onCommand }: { gameId: str
           </DropdownMenu.Content>
         </DropdownMenu.Portal>
       </DropdownMenu.Root>
-      <Button
-        variant="print"
-        size="md"
-        // useAutoOrder answers this question and the rest of the batch
-        onClick={() => setAutoOrdering(gameId, true)}
-      >
-        Order automatically
-      </Button>
     </div>
   );
 }

@@ -100,7 +100,6 @@ import { LibraryOrderPanel } from './LibraryOrderPanel';
 import { useTriggerOrder } from './useTriggerOrder';
 import { TriggerOrderPanel } from './TriggerOrderPanel';
 import { useBlockDrag } from './useBlockDrag';
-import { useAutoOrder } from './useAutoOrder';
 import { Vfx } from './Vfx';
 import { createTablePlayback } from './beats';
 import { CardPicker, ChoicePanel, DungeonViewer, GameOverOverlay, MulliganOverlay, StartingPlayerOverlay, ZoneViewer, type PaymentQuestion } from './Overlays';
@@ -496,6 +495,7 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
   );
   useWarmImages(view);
   const gameDeckId = useGames((games) => games.deckIds[state.gameId]);
+  // the deck whose saved answers this game gives and adds to
   const learnsMana = automation.deckAnswers && gameDeckId ? gameDeckId : null;
   const savedMana = useDeckManaAnswers(learnsMana);
   const poolRestricted = useSettings((current) => current.settings.autoPayRestricted);
@@ -539,7 +539,8 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
   const shownSkip = activeSkip ?? (resolving ? 'PASS_PRIORITY_UNTIL_STACK_RESOLVED' : null);
   const autoPassing = useAutoPass(session, state, !holding, passTurn && mode === 'play', resolving && mode === 'play');
   useGameCues(state, myId, !!autoPassing);
-  useAutoOrder(session, state);
+  // the server forgets standing answers with the game
+  useEffect(() => () => useAutoAnswers.getState().forgetGame(state.gameId), [state.gameId]);
   // the players' own looks (servers with accounts), refreshed during the match so late uploads reach every seat
   const playerNames = (view?.players ?? []).map((player) => player.name).join('\n');
   const looks = usePlayerLooks(playerNames.split('\n'), true);
@@ -726,7 +727,7 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
   const setPeeking = useCallback((next: boolean) => setPeekingPrompt(next ? prompt : null), [prompt]);
   // one decision, one set of controls: an overlay owns the choice while it's open
   const libraryOrder = useLibraryOrder(session, state, canAct);
-  const triggerOrder = useTriggerOrder(session, state, canAct);
+  const triggerOrder = useTriggerOrder(session, state, canAct, learnsMana, automation.knownTriggerOrder);
   const arranging = !!libraryOrder.ask || !!triggerOrder.ask;
   const pickerOpen = !!pickerCards && !libraryOrder.answering && !triggerOrder.answering && (!awaitingServer || pickToggled);
   const overlayOpen = pickerOpen || ((interaction.mode === 'mulligan' || choosingStarter || interaction.mode === 'panel') && !awaitingServer);
@@ -1107,6 +1108,7 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
                 peeking={peeking}
                 onPeekChange={setPeeking}
                 onConfirm={triggerOrder.confirm}
+                canRemember={triggerOrder.canRemember}
                 footer={<TriggerOrderOptions gameId={state.gameId} prompt={prompt} onCommand={onCommand} />}
               />
             )}

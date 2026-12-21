@@ -138,12 +138,3 @@ export function addRule(rules: readonly AutoRule[], rule: AutoRule): AutoRule[] 
 export function clearRules(rules: readonly AutoRule[], gameId: string, kind: AutoRuleKind): AutoRule[] {
   return rules.filter((rule) => !(rule.gameId === gameId && rule.kind === kind));
 }
-
-/**
- * "Order automatically": while on, trigger-order questions are answered with the first trigger listed (the order
- * the server found them in). Returns the id to answer with, or null when the prompt is something else.
- */
-export function autoOrderPick(prompt: Prompt | null | undefined): string | null {
-  if (!isTriggerOrderPrompt(prompt)) return null;
-  return prompt.targets[0] ?? Object.keys(prompt.cards ?? {})[0] ?? null;
-}

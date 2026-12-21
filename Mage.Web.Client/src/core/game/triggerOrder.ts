@@ -44,6 +44,32 @@ export function triggerGroups(ids: readonly string[], cards: Record<string, Card
   return groups;
 }
 
+/**
+ * A deck's saved trigger order (effects, the first going on the stack first) with `batch`'s order taken in: its
+ * effects move together to where the first of them already was (or to the end), in the batch's order.
+ */
+export function withTriggerOrder(saved: readonly string[], batch: readonly string[]): string[] {
+  const effects = [...new Set(batch)];
+  const moving = new Set(effects);
+  const at = saved.findIndex((effect) => moving.has(effect));
+  const rest = saved.filter((effect) => !moving.has(effect));
+  const insert = at < 0 ? rest.length : saved.slice(0, at).filter((effect) => !moving.has(effect)).length;
+  return [...rest.slice(0, insert), ...effects, ...rest.slice(insert)];
+}
+
+/**
+ * The triggers in the deck's saved order (stable among identical ones), those it doesn't know after them in the
+ * server's order; `known` when the saved order places every one.
+ */
+export function savedTriggerOrder(ids: readonly string[], cards: Record<string, CardView>, saved: readonly string[]): { order: string[]; known: boolean } {
+  const rank = new Map(saved.map((effect, index) => [effect, index]));
+  const place = (id: string) => (cards[id] ? rank.get(effectText(cards[id])) : undefined) ?? Infinity;
+  const order = ids.map((id, index) => ({ id, index, at: place(id) }))
+    .sort((a, b) => a.at - b.at || a.index - b.index)
+    .map((each) => each.id);
+  return { order, known: ids.every((id) => place(id) !== Infinity) };
+}
+
 /** `order` puts its first trigger on the stack first, so the last one resolves first. */
 export function planTriggers(prompt: Prompt, order: readonly string[]): TriggerPlan {
   const cards = prompt.kind === 'target' ? prompt.cards ?? {} : {};

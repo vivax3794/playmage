@@ -7,24 +7,29 @@ import { useT } from '../i18n';
 import { Button } from '../ui/Button';
 import { ArrangePanel, type ArrangeItem } from './ArrangePanel';
 import './matchMessages';
+import shared from './Overlays.module.css';
 import styles from './TriggerOrderPanel.module.css';
 
 /**
  * Simultaneous triggers ordered at once, beside the stack they go onto: the leftmost goes on first, so the rightmost
  * resolves first. Identical triggers move as one card unless the player splits them.
  */
-export function TriggerOrderPanel({ ids, cards, sleeve, peeking, onPeekChange, onConfirm, footer }: {
+export function TriggerOrderPanel({ ids, cards, sleeve, peeking, onPeekChange, onConfirm, canRemember = false, footer }: {
+  /** the triggers, in the order to start from */
   ids: string[];
   cards: Record<string, CardView>;
   sleeve: string;
   peeking: boolean;
   onPeekChange(peeking: boolean): void;
-  /** the first goes on the stack first */
-  onConfirm(order: string[]): void;
+  /** the first goes on the stack first; `remember`: save the order for the deck */
+  onConfirm(order: string[], remember: boolean): void;
+  /** offer to save the order for the deck */
+  canRemember?: boolean;
   footer?: ReactNode;
 }) {
   const t = useT();
   const [grouped, setGrouped] = useState(true);
+  const [remember, setRemember] = useState(true);
   const groups = triggerGroups(ids, cards, grouped);
   const items = Object.fromEntries([...groups].filter(([id]) => cards[id]).map(([id, members]): [string, ArrangeItem] => {
     const name = triggerLabel(cards[id]);
@@ -48,11 +53,21 @@ export function TriggerOrderPanel({ ids, cards, sleeve, peeking, onPeekChange, o
       sleeve={sleeve}
       peeking={peeking}
       onPeekChange={onPeekChange}
-      onConfirm={(arranged) => onConfirm(arranged.top.flatMap((id) => groups.get(id) ?? [id]))}
+      onConfirm={(arranged) => onConfirm(arranged.top.flatMap((id) => groups.get(id) ?? [id]), canRemember && remember)}
       header={canGroup && (
         <Button variant="quiet" size="sm" aria-pressed={grouped} onClick={() => setGrouped(!grouped)}>{t('match.triggers.grouped')}</Button>
       )}
-      footer={footer}
+      footer={(
+        <>
+          {footer}
+          {canRemember && (
+            <label className={shared.remember}>
+              <input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} />
+              {t('match.triggers.remember')}
+            </label>
+          )}
+        </>
+      )}
     />
   );
 }

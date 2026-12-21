@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { CardView } from '../../protocol/generated/views';
 import { parsePrompt, type Prompt } from './prompt';
-import { nextTriggerAnswer, planTriggers, triggerAsk, type TriggerPlan } from './triggerOrder';
+import { effectText } from './effectKey';
+import { nextTriggerAnswer, planTriggers, savedTriggerOrder, triggerAsk, withTriggerOrder, type TriggerPlan } from './triggerOrder';
 
 /** A trigger as both servers show it: an ability named by its source, with its rules text. */
 interface Trigger {
@@ -69,6 +70,20 @@ describe('trigger order', () => {
     const other = { ...SPAWN, source: 'Another Source' };
     expect(nextTriggerAnswer(plan, pick([other, DRAIN, ECHOES], ['id-0', 'id-1', 'id-2']))).toBe('mismatch');
     expect(nextTriggerAnswer(plan, pick([SPAWN, DRAIN, ECHOES, ECHOES], ['id-0', 'id-1', 'id-2', 'id-3']))).toBe('mismatch');
+  });
+
+  it('takes a batch into the saved order: its effects together, where the first of them was', () => {
+    expect(withTriggerOrder([], ['b', 'a', 'b'])).toEqual(['b', 'a']);
+    expect(withTriggerOrder(['x', 'a', 'y', 'b', 'z'], ['b', 'a'])).toEqual(['x', 'b', 'a', 'y', 'z']);
+    expect(withTriggerOrder(['x', 'y'], ['c', 'x'])).toEqual(['c', 'x', 'y']);
+    expect(withTriggerOrder(['x', 'y'], ['c'])).toEqual(['x', 'y', 'c']);
+  });
+
+  it('arranges a batch by the saved order, the triggers it doesn\'t know after', () => {
+    const cards = (first as Extract<Prompt, { kind: 'target' }>).cards!;
+    const effect = (id: string) => effectText(cards[id]);
+    expect(savedTriggerOrder(['id-0', 'id-1', 'id-2'], cards, [effect('id-2'), effect('id-0'), effect('id-1')])).toEqual({ order: ['id-2', 'id-0', 'id-1'], known: true });
+    expect(savedTriggerOrder(['id-0', 'id-1', 'id-2'], cards, [effect('id-1')])).toEqual({ order: ['id-1', 'id-0', 'id-2'], known: false });
   });
 
   it('ends at priority', () => {

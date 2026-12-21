@@ -192,6 +192,7 @@ export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
           <Row label={t('settings.autoPaySacrifice')} detail={t('settings.autoPaySacrifice.detail')}>{toggle('autoPaySacrifice')}</Row>
           <Row label={t('settings.autoPayX')} detail={t('settings.autoPayX.detail')}>{toggle('autoPayX')}</Row>
           <Row label={t('settings.deckAnswers')} detail={t('settings.deckAnswers.detail')}>{toggle('deckAnswers')}</Row>
+          <Row label={t('settings.knownTriggerOrder')} detail={t('settings.knownTriggerOrder.detail')}>{toggle('knownTriggerOrder')}</Row>
           <Row label={t('settings.xDefaultsToMax')} detail={t('settings.xDefaultsToMax.detail')}>{toggle('xDefaultsToMax')}</Row>
           <Row label={t('settings.skipSingleChoice')} detail={t('settings.skipSingleChoice.detail')}>{toggle('skipSingleChoice')}</Row>
           <Row label={t('settings.pickIdentical')} detail={t('settings.pickIdentical.detail')}>{toggle('pickIdentical')}</Row>

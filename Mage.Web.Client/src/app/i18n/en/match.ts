@@ -273,6 +273,7 @@ export default {
   'match.triggers.title': 'Order your triggers',
   'match.triggers.hint': 'Drag a trigger, or use its arrows, to change the order.',
   'match.triggers.grouped': 'Group identical',
+  'match.triggers.remember': 'Remember this order for the deck',
   'match.triggers.pile': 'Onto the stack: the rightmost resolves first',
   'match.triggers.stack': 'The stack',
   'match.triggers.group': '{name} ({count} copies)',
