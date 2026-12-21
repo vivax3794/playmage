@@ -32,7 +32,7 @@ import type { CardView, ChatMessage, GameView, PlayerAction, PlayerLook, PlayerV
 import { rosterOf, sleeveFor, SLEEVE_COLORS, useDecks } from '../stores/decks';
 import { EngineBadge } from './EngineBadge';
 import { engineOf } from './engine';
-import { useT } from '../i18n';
+import { useT, type Translate } from '../i18n';
 import { useAutoAnswers } from '../stores/autoAnswers';
 import { useEvents } from '../stores/events';
 import { useDeckAnswers, useDeckManaAnswers } from '../stores/deckAnswers';
@@ -146,6 +146,11 @@ const EMOTE_BUTTON_ROOM = 58;
  * The view's combat groups, with attackers still aimed at the planeswalker or battle they attacked once it has left
  * the battlefield (the Rust host names its player then; see keepDefenders).
  */
+/** "casting Thought-Knot Seer" or "activating Idol of False Gods": what a source's restricted mana was for. */
+function manaUse(t: Translate, use: Pick<ManaAnswer, 'spell' | 'activating'>): string {
+  return t(use.activating ? 'match.mana.activating' : 'match.mana.casting', { spell: use.spell });
+}
+
 function useKeptDefenders(view: GameView | null | undefined): GameView['combat'] {
   const [kept, setKept] = useState<{ view: GameView | null | undefined; combat: GameView['combat'] }>({ view, combat: view?.combat });
   if (kept.view !== view) {
@@ -470,7 +475,7 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
   const learnedMana = useCallback((answer: ManaAnswer) => {
     if (!learnsMana) return;
     useDeckAnswers.getState().saveMana(learnsMana, answer);
-    if (!answer.pays) notify(t('match.mana.triedTitle', { source: answer.source, spell: answer.spell }), t('match.mana.triedDetail'));
+    if (!answer.pays) notify(t('match.mana.triedTitle', { source: answer.source, use: manaUse(t, answer) }), t('match.mana.triedDetail'));
   }, [learnsMana, t]);
   useAutoPay(session, state, actingBoard, autoPay && !fullControl && mode === 'play', {
     hybrid: automation.autoPayHybrid,
@@ -483,15 +488,13 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
   });
   const manaAsked = useManaQuestion((asking) => asking.question);
   const manaQuestion = useMemo<PaymentQuestion | null>(() => manaAsked && ({
-    spell: manaAsked.spell,
-    onSave: learnsMana
-      ? (pays) => useDeckAnswers.getState().saveMana(learnsMana, { source: manaAsked.source, spell: manaAsked.spell, pays })
-      : undefined,
+    use: manaUse(t, manaAsked),
+    onSave: learnsMana ? (pays) => useDeckAnswers.getState().saveMana(learnsMana, { ...manaAsked, pays }) : undefined,
     onCancelSpell: () => {
       useManaQuestion.setState({ cancelling: true });
       void session.respond({ type: 'uuid', id: null }).catch(() => undefined);
     },
-  }), [manaAsked, learnsMana, session]);
+  }), [manaAsked, learnsMana, session, t]);
   useAutoCrew(session, state, actingBoard, automation.autoCrew && mode === 'play');
   useSkipSingleChoice(session, state, automation.skipSingleChoice && mode === 'play');
   useAutoDamage(session, state, mode === 'play' ? damageSplit : null, { plain: automation.autoAssignDamage, trample: automation.autoAssignTrample });

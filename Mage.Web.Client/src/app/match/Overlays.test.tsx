@@ -140,14 +140,14 @@ describe('ChoicePanel', () => {
     });
     const onSave = vi.fn();
     const onCancelSpell = vi.fn();
-    const { rerender } = render(<ChoicePanel prompt={prompt} onCommand={onCommand} manaQuestion={{ spell: 'Thought-Knot Seer', onSave, onCancelSpell }} />);
-    expect(dialog('Mana for Thought-Knot Seer')).toBeTruthy();
-    expect((screen.getByRole('checkbox', { name: /Always this for Thought-Knot Seer/ }) as HTMLInputElement).checked).toBe(true);
+    const { rerender } = render(<ChoicePanel prompt={prompt} onCommand={onCommand} manaQuestion={{ use: 'casting Thought-Knot Seer', onSave, onCancelSpell }} />);
+    expect(dialog('Mana for casting Thought-Knot Seer')).toBeTruthy();
+    expect((screen.getByRole('checkbox', { name: /Always this for casting Thought-Knot Seer/ }) as HTMLInputElement).checked).toBe(true);
     await user.click(button(/Add \{C\}\{C\}/));
     expect(onSave).toHaveBeenCalledWith(true);
     expect(sent).toEqual([{ type: 'uuid', id: 'two' }]);
 
-    rerender(<ChoicePanel prompt={prompt} onCommand={onCommand} manaQuestion={{ spell: 'Thought-Knot Seer', onCancelSpell }} />);
+    rerender(<ChoicePanel prompt={prompt} onCommand={onCommand} manaQuestion={{ use: 'casting Thought-Knot Seer', onCancelSpell }} />);
     expect(screen.queryByRole('checkbox')).toBeNull();
     await user.click(button('Cancel spell'));
     expect(onCancelSpell).toHaveBeenCalled();

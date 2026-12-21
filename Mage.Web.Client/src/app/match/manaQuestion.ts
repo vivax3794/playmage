@@ -1,10 +1,8 @@
 import { create } from 'zustand';
+import type { ManaAnswer } from '../../core/game/manaAnswers';
 
-/** Auto-pay tapped `source` for `spell` and left the server's "which mana ability?" question to the player. */
-export interface ManaQuestion {
-  source: string;
-  spell: string;
-}
+/** Auto-pay tapped a source with restricted mana for a spell or ability and left "which mana ability?" to the player. */
+export type ManaQuestion = Omit<ManaAnswer, 'pays'>;
 
 interface ManaQuestionState {
   question: ManaQuestion | null;

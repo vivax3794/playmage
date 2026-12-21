@@ -208,6 +208,13 @@ describe('useAutoPay with Eldrazi Temple', () => {
     { id: 'one', text: '1. {T}: Add {C}.' },
     { id: 'two', text: '2. {T}: Add {C}{C}. Spend this mana only to cast colorless Eldrazi spells or activate abilities of colorless Eldrazi.' },
   ];
+  /** the Temple, paying for casting Thought-Knot Seer */
+  const seer = {
+    source: 'Eldrazi Temple',
+    ability: '{T}: Add {C}{C}. Spend this mana only to cast colorless Eldrazi spells or activate abilities of colorless Eldrazi.',
+    spell: 'Thought-Knot Seer',
+    activating: false,
+  };
   const paying: GameSessionState = {
     playerId: 'me',
     awaitingServer: false,
@@ -245,7 +252,7 @@ describe('useAutoPay with Eldrazi Temple', () => {
       vi.advanceTimersByTime(500);
       return click.mock.calls[0]?.[0];
     };
-    const saved = (pays: boolean) => [{ source: 'Eldrazi Temple', spell: 'Idol of False Gods', pays }];
+    const saved = (pays: boolean) => [{ ...seer, spell: 'Idol of False Gods', pays }];
 
     test('taps the Temple first while unknown, so a try of its {C}{C} comes before anything else is tapped', () => {
       expect(firstTap([])).toBe('temple-1');
@@ -263,7 +270,7 @@ describe('useAutoPay with Eldrazi Temple', () => {
   test.each([[true, 'two'], [false, 'one']])('answers by what the deck learned (pays: %s)', (pays, ability) => {
     const respond = vi.fn().mockResolvedValue(undefined);
     const session = { click: vi.fn(), respond } as unknown as GameSession;
-    const answers = [{ source: 'Eldrazi Temple', spell: 'Thought-Knot Seer', pays }];
+    const answers = [{ ...seer, pays }];
     const { rerender } = renderHook(({ state }) => useAutoPay(session, state, templeBoard, true, { answers }), { initialProps: { state: paying } });
     vi.advanceTimersByTime(500);
     rerender({ state: asking });
@@ -286,13 +293,29 @@ describe('useAutoPay with Eldrazi Temple', () => {
     const { respond, onLearned, rerender } = tryTemple();
     expect(respond).toHaveBeenCalledWith({ type: 'uuid', id: 'two' });
     rerender({ state: { ...paying, interaction: { mode: 'priority', clickable: new Map(), prompt: null } } as unknown as GameSessionState });
-    expect(onLearned).toHaveBeenCalledWith({ source: 'Eldrazi Temple', spell: 'Thought-Knot Seer', pays: true });
+    expect(onLearned).toHaveBeenCalledWith({ ...seer, pays: true });
+  });
+
+  test("learns for an ability on the stack as activating its source, apart from casting it", () => {
+    const onLearned = vi.fn();
+    const session = { click: vi.fn(), respond: vi.fn().mockResolvedValue(undefined) } as unknown as GameSession;
+    const idolAbility = { id: 'idol-ability', name: 'Idol of False Gods', mageObjectType: 'ABILITY_ACTIVATED', rules: [] };
+    const payingAbility = {
+      ...paying,
+      view: { myHand: {}, stack: { 'idol-ability': idolAbility } },
+      interaction: { ...paying.interaction, prompt: { kind: 'playMana', text: 'Pay {1}', message: "Pay {1}<div><font object_id='idol-ability'>Idol of False Gods</font></div>", isX: false } },
+    } as unknown as GameSessionState;
+    const { rerender } = renderHook(({ state }) => useAutoPay(session, state, templeBoard, true, { onLearned }), { initialProps: { state: payingAbility } });
+    vi.advanceTimersByTime(500);
+    rerender({ state: { ...asking, view: payingAbility.view } as unknown as GameSessionState });
+    rerender({ state: { ...payingAbility, interaction: { mode: 'priority', clickable: new Map(), prompt: null } } as unknown as GameSessionState });
+    expect(onLearned).toHaveBeenCalledWith({ ...seer, spell: 'Idol of False Gods', activating: true, pays: true });
   });
 
   test("cancels the cast when the tried mana doesn't pay", () => {
     const { respond, onLearned, rerender } = tryTemple();
     rerender({ state: { ...paying } });
-    expect(onLearned).toHaveBeenCalledWith({ source: 'Eldrazi Temple', spell: 'Thought-Knot Seer', pays: false });
+    expect(onLearned).toHaveBeenCalledWith({ ...seer, pays: false });
     expect(respond).toHaveBeenLastCalledWith({ type: 'boolean', value: false });
   });
 
@@ -300,7 +323,7 @@ describe('useAutoPay with Eldrazi Temple', () => {
     const { respond, onLearned } = tryTemple({ poolRestricted: true, pool: { green: 1 } });
     expect(respond).not.toHaveBeenCalled();
     expect(onLearned).not.toHaveBeenCalled();
-    expect(useManaQuestion.getState().question).toEqual({ source: 'Eldrazi Temple', spell: 'Thought-Knot Seer' });
+    expect(useManaQuestion.getState().question).toEqual(seer);
   });
 
   test('leaves restricted mana to the player when it can neither answer nor try, and finishes cancelling the spell', () => {
@@ -310,7 +333,7 @@ describe('useAutoPay with Eldrazi Temple', () => {
     vi.advanceTimersByTime(500);
     rerender({ state: asking });
     expect(respond).not.toHaveBeenCalled();
-    expect(useManaQuestion.getState().question).toEqual({ source: 'Eldrazi Temple', spell: 'Thought-Knot Seer' });
+    expect(useManaQuestion.getState().question).toEqual(seer);
 
     useManaQuestion.setState({ cancelling: true });
     rerender({ state: { ...paying } });

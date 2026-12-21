@@ -177,8 +177,8 @@ interface PeekProps {
 }
 
 export interface PaymentQuestion {
-  /** the spell (or ability) being paid for */
-  spell: string;
+  /** what is being paid for: "casting Thought-Knot Seer" */
+  use: string;
   /** saves for the deck whether the source's restricted mana pays for the spell; absent when the game has no deck */
   onSave?(pays: boolean): void;
   /** backs out of the whole cast, not only this tap */
@@ -201,7 +201,7 @@ function PaymentManaPicker({ prompt, choices, sourceId, question, onCommand, pee
   const saves = question.onSave && restrictedChoice(prompt.choices) ? question.onSave : undefined;
   return (
     <ManaPicker
-      title={t('match.mana.chooseFor', { spell: question.spell })}
+      title={t('match.mana.chooseFor', { use: question.use })}
       choices={choices}
       sourceId={sourceId}
       peeking={peeking}
@@ -216,7 +216,7 @@ function PaymentManaPicker({ prompt, choices, sourceId, question, onCommand, pee
       extra={saves && (
         <label className={styles.remember}>
           <input type="checkbox" checked={save} onChange={(event) => setSave(event.target.checked)} />
-          {t('match.mana.saveForSpell', { spell: question.spell })}
+          {t('match.mana.saveForSpell', { use: question.use })}
         </label>
       )}
     />

@@ -12,7 +12,7 @@ interface SavedAnswers {
 /** Answers the player saved for a deck, given for them in every game with it (Settings → Use saved deck answers). */
 interface DeckAnswersState extends SavedAnswers {
   saveMana(deckId: string, answer: ManaAnswer): void;
-  forgetMana(deckId: string, source: string, spell: string): void;
+  forgetMana(deckId: string, answer: ManaAnswer): void;
 }
 
 export const useDeckAnswers = create<DeckAnswersState>((set, get) => {
@@ -23,8 +23,8 @@ export const useDeckAnswers = create<DeckAnswersState>((set, get) => {
   return {
     mana: readSavedMana(),
     saveMana: (deckId, answer) => save({ ...get().mana, [deckId]: withManaAnswer(get().mana[deckId] ?? [], answer) }),
-    forgetMana: (deckId, source, spell) => {
-      const left = withoutManaAnswer(get().mana[deckId] ?? [], source, spell);
+    forgetMana: (deckId, answer) => {
+      const left = withoutManaAnswer(get().mana[deckId] ?? [], answer);
       const mana = { ...get().mana };
       if (left.length > 0) mana[deckId] = left;
       else delete mana[deckId];
@@ -35,8 +35,9 @@ export const useDeckAnswers = create<DeckAnswersState>((set, get) => {
 
 function readSavedMana(): SavedAnswers['mana'] {
   const stored = readJson<Partial<SavedAnswers>>(DECK_ANSWERS_KEY, {}).mana ?? {};
+  const valid = (answer: Partial<ManaAnswer> | null) => typeof answer?.pays === 'boolean' && typeof answer.activating === 'boolean' && typeof answer.ability === 'string';
   return Object.fromEntries(Object.entries(stored)
-    .map(([deckId, answers]) => [deckId, (Array.isArray(answers) ? answers : []).filter((answer) => typeof answer?.pays === 'boolean')])
+    .map(([deckId, answers]) => [deckId, (Array.isArray(answers) ? answers : []).filter(valid)])
     .filter(([, answers]) => answers.length > 0));
 }
 
