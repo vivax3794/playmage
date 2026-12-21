@@ -383,6 +383,8 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
 
   // the declare-blockers prompt whose blocks were warned about, and why (a second press sends them anyway)
   const [blockWarned, setBlockWarned] = useState<{ prompt: unknown; text: string } | null>(null);
+  // a card toggled in the card picker: the server asks the same question again, so the picker stays open meanwhile
+  const [pickToggled, setPickToggled] = useState(false);
   const onCommand = useCallback((command: Command) => {
     // Cancel on a payment is never dropped: auto-pay keeps a tap with the server most of the time
     if (command.type === 'boolean' && !command.value && session.getState().interaction.mode === 'payMana') {
@@ -394,6 +396,7 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
     // blocks that leave a "must be blocked if able" attacker unblocked are not sent on the first press
     const current = session.getState();
     const asked = current.interaction.prompt;
+    if (command.type !== 'action') setPickToggled(current.interaction.mode === 'pickCards' && command.type === 'uuid' && command.id !== null);
     if (command.type === 'boolean' && command.value && current.interaction.mode === 'declareBlockers'
       && asked?.kind === 'declareBlockers' && blockWarned?.prompt !== asked) {
       const unblocked = blockWarning(current.view, asked);
@@ -711,8 +714,9 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
   const peeking = !!prompt && peekingPrompt === prompt;
   const setPeeking = useCallback((next: boolean) => setPeekingPrompt(next ? prompt : null), [prompt]);
   // one decision, one set of controls: an overlay owns the choice while it's open
-  const overlayOpen = (interaction.mode === 'mulligan' || choosingStarter || !!pickerCards || interaction.mode === 'panel') && !awaitingServer;
-  const handHidden = (interaction.mode === 'mulligan' || choosingStarter || (!!pickerCards && !peeking)) && !awaitingServer;
+  const pickerOpen = !!pickerCards && (!awaitingServer || pickToggled);
+  const overlayOpen = pickerOpen || ((interaction.mode === 'mulligan' || choosingStarter || interaction.mode === 'panel') && !awaitingServer);
+  const handHidden = (pickerOpen && !peeking) || ((interaction.mode === 'mulligan' || choosingStarter) && !awaitingServer);
   // a choice among cards in hand (discard, reveal...): eligible cards take the decision edge
   const choosingInHand = interaction.mode === 'target' && !pickerCards && [...clickable].some((id) => handIds.has(id));
   const opponentIds = useMemo(() => board.opponents.map((opponent) => opponent.player.playerId!), [board.opponents]);
@@ -1069,7 +1073,7 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
                 onChoose={onClick}
               />
             )}
-            {pickerCards && !awaitingServer && (
+            {pickerCards && pickerOpen && (
               <CardPicker
                 title={choosingFromHand ? 'Put cards on the bottom' : 'Choose cards'}
                 cards={pickerCards}
