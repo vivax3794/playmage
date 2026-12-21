@@ -5,13 +5,18 @@ import type { GameSession, GameSessionState } from '../../core/game/gameSession'
 
 const ANSWER_DELAY_MS = 200;
 
-/** A fingerprint of the question on screen, to answer each one once. */
-function promptKey(state: GameSessionState): string | null {
+/**
+ * A fingerprint of the question on screen, to answer each one once. Triggers that go on the stack together ask the
+ * same question one after another (each Thought-Knot Seer's "target player"); the stack grows between them, so it
+ * tells a new question from the same one asked again.
+ */
+export function promptKey(state: Pick<GameSessionState, 'interaction' | 'view'>): string | null {
   const prompt = state.interaction.prompt;
   if (!prompt) return null;
   const chosen = prompt.kind === 'target' ? prompt.chosen.join() : '';
   const options = prompt.kind === 'target' ? prompt.targets.join() : prompt.kind === 'chooseAbility' ? prompt.choices.map((choice) => choice.id).join() : '';
-  return `${prompt.kind}|${prompt.text}|${options}|${chosen}`;
+  const stack = Object.keys(state.view?.stack ?? {}).join();
+  return `${prompt.kind}|${prompt.text}|${options}|${chosen}|${stack}`;
 }
 
 /** Skip one-option menus: a menu with a single option that must be taken takes it. */
