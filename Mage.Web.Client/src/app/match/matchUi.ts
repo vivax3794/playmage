@@ -3,8 +3,13 @@ import { create } from 'zustand';
 import type { CardView } from '../../protocol/generated/views';
 import type { DieRoll } from '../../core/game/dieRoll';
 
+/** What auto-pay would tap, by permanent id: 'try' marks restricted mana it would try first. */
+export type TapPreview = Readonly<Record<string, 'tap' | 'try'>>;
+
 /** Local, per-match UI state: what is hovered, held or open. Game state lives in the GameSession. */
 interface MatchUiState {
+  /** what auto-pay would tap for the hand card hovered or dragged (see useTapPreview) */
+  tapPreview: TapPreview | null;
   /** card shown large next to the pointer */
   /** `anchor`: the hovered element, when it isn't the card's own (a card named in the game log) */
   zoom: { card: CardView; x: number; y: number; sleeve?: string; anchor?: Element } | null;
@@ -66,6 +71,7 @@ export const useMatchUi = create<MatchUiState>((set) => ({
   hoveredDefender: null,
   hoveredStackId: null,
   dieRoll: null,
+  tapPreview: null,
   setZoom: (zoom) => set({ zoom }),
   setPointer: (pointer) => set({ pointer }),
   setArrowFrom: (arrowFrom) => set({ arrowFrom }),

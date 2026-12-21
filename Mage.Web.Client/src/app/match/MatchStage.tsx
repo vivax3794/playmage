@@ -89,6 +89,7 @@ import { useAttackTarget } from './useAttackTarget';
 import { useAttackGroups } from './useAttackGroups';
 import { defaultDefender } from '../../core/game/attackTarget';
 import { useAutoPay } from './useAutoPay';
+import { useTapPreview } from './useTapPreview';
 import { useBatchTarget } from './useBatchTarget';
 import { useAutoPass } from './useAutoPass';
 import { useBlockDrag } from './useBlockDrag';
@@ -486,6 +487,13 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
     answers: savedMana,
     poolRestricted,
     onLearned: learnsMana ? learnedMana : undefined,
+  });
+  useTapPreview(state, actingBoard, autoPay && !fullControl && mode === 'play', {
+    hybrid: automation.autoPayHybrid,
+    anyColor: automation.autoPayAnyColor,
+    painful: automation.autoPayPainful,
+    sacrifice: automation.autoPaySacrifice,
+    answers: savedMana,
   });
   const manaAsked = useManaQuestion((asking) => asking.question);
   const manaQuestion = useMemo<PaymentQuestion | null>(() => manaAsked && ({

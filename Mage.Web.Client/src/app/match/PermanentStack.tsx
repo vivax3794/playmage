@@ -224,6 +224,7 @@ function PlacedCard({ permanent, width, sleeve, clickable, selected, attacking, 
   const setZoom = useMatchUi((state) => state.setZoom);
   // the source of a hovered stack ability, or of the question being asked (#227)
   const isSource = useMatchUi((state) => (state.sourceHover ?? state.promptSource) === id);
+  const willTap = useMatchUi((state) => state.tapPreview?.[id] ?? null);
   const keywords = useMemo(() => keywordMarks(permanent), [permanent]);
   const effects = useMemo(() => keywordEffects(keywords), [keywords]);
   const motion = useSettings((state) => state.settings.animations);
@@ -342,12 +343,13 @@ function PlacedCard({ permanent, width, sleeve, clickable, selected, attacking, 
         fancy && isAttacking ? styles.lifted : '',
         pending === id ? styles.pending : '',
         isSource ? styles.source : '',
+        willTap === 'tap' ? styles.willTap : willTap === 'try' ? styles.willTry : '',
       ].join(' ')}
       style={style}
       role={isClickable ? 'button' : undefined}
       tabIndex={isClickable ? 0 : -1}
       onMouseDown={preventMatchObjectMouseFocus}
-      aria-label={describe(permanent, { tapped, asleep, isAttacking, isBlocking, isSelected, keywords: keywords.map((mark) => (mark.gained ? `${mark.name.toLowerCase()} (gained)` : mark.name.toLowerCase())) }) + (isClickable && targeting && !isSelected ? ', can be targeted' : '') + (isSource ? ', source of the ability' : '')}
+      aria-label={describe(permanent, { tapped, asleep, isAttacking, isBlocking, isSelected, keywords: keywords.map((mark) => (mark.gained ? `${mark.name.toLowerCase()} (gained)` : mark.name.toLowerCase())) }) + (isClickable && targeting && !isSelected ? ', can be targeted' : '') + (isSource ? ', source of the ability' : '') + (willTap === 'tap' ? ', auto-pay taps it' : willTap === 'try' ? ', auto-pay tries its restricted mana' : '')}
       aria-pressed={isClickable ? isSelected : undefined}
       onClick={() => {
         if (suppressClick.current) {

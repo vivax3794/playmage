@@ -158,6 +158,26 @@
   box-shadow: 0 0 0 3px rgb(var(--brass-rgb) / 0.95), 0 0 24px 6px rgb(var(--brass-rgb) / 0.55);
 }
 
+/* what auto-pay would tap for the hand card being hovered: the playable blue, dashed for restricted mana it tries */
+.willTap::after,
+.willTry::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.willTap::after {
+  box-shadow: 0 0 0 3px var(--playable), 0 0 18px 3px rgb(var(--playable-rgb) / 0.5);
+}
+
+.willTry::after {
+  outline: 3px dashed var(--playable-strong);
+  outline-offset: 2px;
+  box-shadow: 0 0 18px 3px rgb(var(--playable-rgb) / 0.35);
+}
+
 .attacking .body > :last-child {
   box-shadow: 0 0 0 2px var(--oxblood), var(--shadow-lifted);
 }

@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { commandersByPlayer } from '../../core/game/commander';
-import { abilityFor, canAskAbilityChoice, canAskColorChoice, colorChoiceFor, handNeeds, landsPartOf, parseCostOptions, type ManaColor, type ManaCostParts, type ManaReach } from '../../core/game/autoPay';
+import type { GameView, PermanentView } from '../../protocol/generated/views';
+import { abilityFor, canAskAbilityChoice, canAskColorChoice, colorChoiceFor, landsPartOf, parseCostOptions, type ManaColor, type ManaCostParts, type ManaReach } from '../../core/game/autoPay';
+import { planAutoPay } from '../../core/game/autoPayPlan';
 import { isStackAbility } from '../../core/game/cards';
 import { abilityText, isRestrictedAbility, restrictedChoice, savedPays, type ManaAnswer } from '../../core/game/manaAnswers';
-import { manaOptions } from '../../core/game/manaOptions';
-import { bestPlan, type PlanSource } from '../../core/game/manaPlan';
 import { parsePayment } from '../../core/game/payment';
 import { useManaQuestion } from './manaQuestion';
 import type { GameSession, GameSessionState } from '../../core/game/gameSession';
@@ -32,6 +32,11 @@ export interface AutoPayOptions extends ManaReach {
 }
 
 const NO_ANSWERS: readonly ManaAnswer[] = [];
+
+/** The mana costs of the cards in the player's hand ("{1}{G}"). */
+export function handCostsOf(view: GameView | null | undefined): string[] {
+  return Object.values(view?.myHand ?? {}).map((card) => (card.manaCostLeftStr ?? []).join(''));
+}
 
 export function useAutoPay(session: GameSession, state: GameSessionState, me: PlayerBoard | null, enabled: boolean, options: AutoPayOptions = {}) {
   const lastAsk = useRef<{ text: string; tries: number } | null>(null);
@@ -143,24 +148,20 @@ export function useAutoPay(session: GameSession, state: GameSessionState, me: Pl
     const activating = stackCard ? isStackAbility(stackCard) : !!payingFor && permanents.has(payingFor);
     if (stackCard?.rules?.some((rule) => /\bconverge\b|colors? of mana spent|\bsunburst\b|\badamant\b/i.test(rule))) return;
     if (costs.some((cost) => !cost)) return; // lands have nothing to pay: the special payment is the player's
-    const reach = { anyColor, painful, sacrifice, commander };
-    const sources: PlanSource[] = [];
-    for (const id of interaction.clickable.keys()) {
-      const permanent = permanents.get(id);
-      if (!permanent || permanent.tapped || id === payingFor) continue;
-      const source = permanent.name ?? '';
-      const options = manaOptions(permanent, reach, () => savedPays(answers, { source, spell, activating }));
-      if (options.length > 0) sources.push({ id, options });
-    }
-    // the colors the rest of the hand still needs this turn stay untapped when they can
-    const handCosts = Object.values(view?.myHand ?? {}).map((card) => (card.manaCostLeftStr ?? []).join(''));
-    const fewest = Math.min(...(costs as ManaCostParts[]).map((cost) => cost.generic + Object.values(cost.colored).reduce((sum, value) => sum + (value ?? 0), 0)));
-    const best = bestPlan(costs as ManaCostParts[], sources, handNeeds(handCosts, sources.length - fewest));
-    if (!best || best.plan.length === 0) return;
+    const best = planAutoPay({
+      readings: costs as ManaCostParts[],
+      permanents: [...interaction.clickable.keys()].map((id) => permanents.get(id)).filter((permanent) => !!permanent && !permanent.tapped && permanent.id !== payingFor) as PermanentView[],
+      reach: { anyColor, painful, sacrifice, commander },
+      answers,
+      spell,
+      activating,
+      handCosts: handCostsOf(view),
+    });
+    if (!best) return;
     // the plan is made again after each tap, from what the server then still asks for
     const next = best.plan[0];
     const tappedPermanent = permanents.get(next.id);
-    const expectAbilityChoice = !!tappedPermanent && (canAskAbilityChoice(tappedPermanent) || (sources.find((each) => each.id === next.id)?.options.length ?? 0) > 1);
+    const expectAbilityChoice = !!tappedPermanent && (canAskAbilityChoice(tappedPermanent) || (best.sources.find((each) => each.id === next.id)?.options.length ?? 0) > 1);
     const expectColorChoice = !!tappedPermanent && canAskColorChoice(tappedPermanent);
     const tap = { id: next.id, color: next.colors[0], restricted: next.option.restricted, trial: next.option.trial };
     const source = tappedPermanent?.name ?? '';
