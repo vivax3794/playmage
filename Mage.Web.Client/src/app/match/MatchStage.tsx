@@ -79,7 +79,7 @@ import { useMatchZoomKeys } from './matchZoomKeys';
 import { Hand } from './Hand';
 import './matchMessages';
 import { useCloseZoomOnQuestion, useMatchUi } from './matchUi';
-import { promptSourceId } from '../../core/game/promptSource';
+import { promptSourceId, stackSourceId } from '../../core/game/promptSource';
 import { abilityChooserSource } from '../../core/game/prompt';
 import { useGameCues } from './useGameCues';
 import { useWarmImages } from './useWarmImages';
@@ -296,9 +296,16 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
   const mappingBlockers = interaction.mode === 'declareBlockers'
     || (interaction.mode === 'target' && /attacker to block/i.test(interaction.prompt?.text ?? ''));
   // a click's likely outcome (a land tapped for mana) shows at once; the server's next view replaces it
+  // as on Arena, the targets and source of the stack item shown (hovered, else the top one) leave their stacks, so
+  // the permanent an arrow or highlight points at can be told apart
+  const hoveredStack = useMatchUi((ui) => ui.hoveredStackId);
+  const stackItems = Object.values(view?.stack ?? {});
+  const shownItem = (hoveredStack ? stackItems.find((item) => item.id === hoveredStack) : undefined) ?? stackItems[0];
+  const apartKey = shownItem ? [...(shownItem.targets ?? []), stackSourceId(shownItem)].filter(Boolean).sort().join() : '';
+  const apart = useMemo(() => new Set(apartKey ? apartKey.split(',') : []), [apartKey]);
   const board = useMemo(
-    () => buildBoard(withPrediction(view, prediction), playerId, { unstackCombat: mappingBlockers }),
-    [view, prediction, playerId, mappingBlockers],
+    () => buildBoard(withPrediction(view, prediction), playerId, { unstackCombat: mappingBlockers, apart }),
+    [view, prediction, playerId, mappingBlockers, apart],
   );
   // the dungeons players venture into: the "which room next" panel reads mine, the dungeon pile opens anyone's
   const myDungeon = useMemo(() => playerDungeon(board.me?.player), [board.me?.player]);

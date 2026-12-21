@@ -67,13 +67,15 @@ export const MAX_UNSTACK_COMBAT = 20;
 export interface BuildBoardOptions {
   /** Lay out front-row creature tokens individually (when <= MAX_UNSTACK_COMBAT) so blockers and attackers are easy to map. */
   unstackCombat?: boolean;
+  /** Permanents laid out on their own, out of any stack: what the stack targets, the source of the item shown. */
+  apart?: ReadonlySet<string>;
 }
 
-function groupRow(permanents: PermanentView[], attachmentsByHost: Map<string, PermanentView[]>, unstack = false): PermanentGroup[] {
+function groupRow(permanents: PermanentView[], attachmentsByHost: Map<string, PermanentView[]>, unstack = false, apart?: ReadonlySet<string>): PermanentGroup[] {
   const groups: PermanentGroup[] = [];
   const bySignature = new Map<string, PermanentGroup>();
   for (const permanent of permanents) {
-    const signature = unstack ? null : stackSignature(permanent);
+    const signature = unstack || apart?.has(permanent.id!) ? null : stackSignature(permanent);
     const existing = signature ? bySignature.get(signature) : undefined;
     if (existing && existing.members.length < MAX_STACK) {
       existing.members.push(permanent);
@@ -135,8 +137,8 @@ export function buildPlayerBoard(player: PlayerView, isMe: boolean, options: Bui
   return {
     player,
     isMe,
-    front: groupRow(front, attachmentsByHost, unstackFront),
-    back: [...groupRow(lands, attachmentsByHost), ...groupRow(others, attachmentsByHost)],
+    front: groupRow(front, attachmentsByHost, unstackFront, options.apart),
+    back: [...groupRow(lands, attachmentsByHost, false, options.apart), ...groupRow(others, attachmentsByHost, false, options.apart)],
   };
 }
 

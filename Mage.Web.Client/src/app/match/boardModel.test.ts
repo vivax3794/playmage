@@ -205,6 +205,17 @@ describe('combat blocker unstacking (#599)', () => {
     expect(blocking.back).toHaveLength(1);
   });
 
+  it('lays a targeted token or land out on its own, the rest of its stack staying together', () => {
+    const scion: Partial<PermanentView> = { name: 'Eldrazi Scion', cardTypes: ['CREATURE'], isToken: true, power: '1', toughness: '1' };
+    const p = player('me', [
+      permanent('s1', scion), permanent('s2', scion), permanent('s3', scion),
+      permanent('l1', { name: 'Plains' }), permanent('l2', { name: 'Plains' }),
+    ]);
+    const targeted = buildPlayerBoard(p, true, { apart: new Set(['s2', 'l1']) });
+    expect(targeted.front.map((group) => group.members.map((member) => member.id))).toEqual([['s1', 's3'], ['s2']]);
+    expect(targeted.back.map((group) => group.members.map((member) => member.id))).toEqual([['l1'], ['l2']]);
+  });
+
   it('fans large (>20) token stacks wider while mapping blockers', () => {
     const soldier: Partial<PermanentView> = { name: 'Soldier', cardTypes: ['CREATURE'], isToken: true, power: '1', toughness: '1' };
     const many = Array.from({ length: 24 }, (_, i) => permanent(`s${i}`, soldier));
