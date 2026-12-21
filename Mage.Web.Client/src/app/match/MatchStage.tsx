@@ -97,6 +97,7 @@ import { Vfx } from './Vfx';
 import { createTablePlayback } from './beats';
 import { CardPicker, ChoicePanel, DungeonViewer, GameOverOverlay, MulliganOverlay, StartingPlayerOverlay, ZoneViewer, type PaymentQuestion } from './Overlays';
 import { useManaQuestion } from './manaQuestion';
+import type { ManaAnswer } from '../../core/game/manaAnswers';
 import { PermanentStack } from './PermanentStack';
 import { clothOf, clothStyle } from './playmats';
 import { arrowTints, landStyleKey, lookCloth, pairsOf, sparkColorOf, stampOf, theirClothBox } from './touches';
@@ -463,25 +464,34 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
   );
   useWarmImages(view);
   const gameDeckId = useGames((games) => games.deckIds[state.gameId]);
-  const savedMana = useDeckManaAnswers(automation.deckAnswers ? gameDeckId : null);
+  const learnsMana = automation.deckAnswers && gameDeckId ? gameDeckId : null;
+  const savedMana = useDeckManaAnswers(learnsMana);
+  const poolRestricted = useSettings((current) => current.settings.autoPayRestricted);
+  const learnedMana = useCallback((answer: ManaAnswer) => {
+    if (!learnsMana) return;
+    useDeckAnswers.getState().saveMana(learnsMana, answer);
+    if (!answer.pays) notify(t('match.mana.triedTitle', { source: answer.source, spell: answer.spell }), t('match.mana.triedDetail'));
+  }, [learnsMana, t]);
   useAutoPay(session, state, actingBoard, autoPay && !fullControl && mode === 'play', {
     hybrid: automation.autoPayHybrid,
     anyColor: automation.autoPayAnyColor,
     painful: automation.autoPayPainful,
     afterX: automation.autoPayX,
     answers: savedMana,
+    poolRestricted,
+    onLearned: learnsMana ? learnedMana : undefined,
   });
   const manaAsked = useManaQuestion((asking) => asking.question);
   const manaQuestion = useMemo<PaymentQuestion | null>(() => manaAsked && ({
     spell: manaAsked.spell,
-    onSave: gameDeckId
-      ? (ability) => useDeckAnswers.getState().saveMana(gameDeckId, { source: manaAsked.source, spell: manaAsked.spell, ability })
+    onSave: learnsMana
+      ? (pays) => useDeckAnswers.getState().saveMana(learnsMana, { source: manaAsked.source, spell: manaAsked.spell, pays })
       : undefined,
     onCancelSpell: () => {
       useManaQuestion.setState({ cancelling: true });
       void session.respond({ type: 'uuid', id: null }).catch(() => undefined);
     },
-  }), [manaAsked, gameDeckId, session]);
+  }), [manaAsked, learnsMana, session]);
   useAutoCrew(session, state, actingBoard, automation.autoCrew && mode === 'play');
   useSkipSingleChoice(session, state, automation.skipSingleChoice && mode === 'play');
   useAutoDamage(session, state, mode === 'play' ? damageSplit : null, { plain: automation.autoAssignDamage, trample: automation.autoAssignTrample });

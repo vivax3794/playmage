@@ -6,7 +6,7 @@ import type { Prompt } from '../../core/game/prompt';
 import { abilityChooserSource, stripMarkup } from '../../core/game/prompt';
 import { choiceAnswer } from '../../core/game/autoAnswer';
 import { withoutObjectIds } from '../../core/game/effectKey';
-import { manaAbilityText } from '../../core/game/manaAnswers';
+import { isRestrictedAbility, restrictedChoice } from '../../core/game/manaAnswers';
 import { parseManaAbility, parseManaColor, type ManaChoice } from '../../core/game/manaChoices';
 import { dungeonCardByName, isDungeonChoice, roomChoice, type Dungeon, type RoomChoice } from '../../core/game/dungeon';
 import { ManaPicker } from './ManaPicker';
@@ -179,13 +179,16 @@ interface PeekProps {
 export interface PaymentQuestion {
   /** the spell (or ability) being paid for */
   spell: string;
-  /** saves the picked ability's text as the deck's answer for this source and spell; absent when the game has no deck */
-  onSave?(ability: string): void;
+  /** saves for the deck whether the source's restricted mana pays for the spell; absent when the game has no deck */
+  onSave?(pays: boolean): void;
   /** backs out of the whole cast, not only this tap */
   onCancelSpell(): void;
 }
 
-/** Which mana ability a source tapped by auto-pay uses, with the answer saved for the deck unless the player unticks it. */
+/**
+ * Which mana ability a source tapped by auto-pay uses. With restricted mana among them, whether it pays for the spell
+ * is saved for the deck unless the player unticks it.
+ */
 function PaymentManaPicker({ prompt, choices, sourceId, question, onCommand, peeking, onPeekChange }: {
   prompt: Extract<Prompt, { kind: 'chooseAbility' }>;
   choices: ManaChoice[];
@@ -195,6 +198,7 @@ function PaymentManaPicker({ prompt, choices, sourceId, question, onCommand, pee
 } & PeekProps) {
   const t = useT();
   const [save, setSave] = useState(true);
+  const saves = question.onSave && restrictedChoice(prompt.choices) ? question.onSave : undefined;
   return (
     <ManaPicker
       title={t('match.mana.chooseFor', { spell: question.spell })}
@@ -204,12 +208,12 @@ function PaymentManaPicker({ prompt, choices, sourceId, question, onCommand, pee
       onPeekChange={onPeekChange}
       onPick={(index) => {
         const choice = prompt.choices[index];
-        if (save) question.onSave?.(manaAbilityText(choice.text));
+        if (save) saves?.(isRestrictedAbility(choice.text));
         onCommand({ type: 'uuid', id: choice.id });
       }}
       onCancel={question.onCancelSpell}
       cancelLabel={t('match.mana.cancelSpell')}
-      extra={question.onSave && (
+      extra={saves && (
         <label className={styles.remember}>
           <input type="checkbox" checked={save} onChange={(event) => setSave(event.target.checked)} />
           {t('match.mana.saveForSpell', { spell: question.spell })}

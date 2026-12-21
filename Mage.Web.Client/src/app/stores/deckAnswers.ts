@@ -5,7 +5,7 @@ import { readJson, writeJson } from './persist';
 const DECK_ANSWERS_KEY = 'playmat.deckAnswers';
 
 interface SavedAnswers {
-  /** deck id -> which mana ability each source uses for each spell */
+  /** deck id -> whether each source's restricted mana pays for each spell */
   mana: Record<string, ManaAnswer[]>;
 }
 
@@ -21,7 +21,7 @@ export const useDeckAnswers = create<DeckAnswersState>((set, get) => {
     writeJson<SavedAnswers>(DECK_ANSWERS_KEY, { mana });
   };
   return {
-    mana: readJson<SavedAnswers>(DECK_ANSWERS_KEY, { mana: {} }).mana ?? {},
+    mana: readSavedMana(),
     saveMana: (deckId, answer) => save({ ...get().mana, [deckId]: withManaAnswer(get().mana[deckId] ?? [], answer) }),
     forgetMana: (deckId, source, spell) => {
       const left = withoutManaAnswer(get().mana[deckId] ?? [], source, spell);
@@ -32,6 +32,13 @@ export const useDeckAnswers = create<DeckAnswersState>((set, get) => {
     },
   };
 });
+
+function readSavedMana(): SavedAnswers['mana'] {
+  const stored = readJson<Partial<SavedAnswers>>(DECK_ANSWERS_KEY, {}).mana ?? {};
+  return Object.fromEntries(Object.entries(stored)
+    .map(([deckId, answers]) => [deckId, (Array.isArray(answers) ? answers : []).filter((answer) => typeof answer?.pays === 'boolean')])
+    .filter(([, answers]) => answers.length > 0));
+}
 
 const NONE: ManaAnswer[] = [];
 

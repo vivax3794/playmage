@@ -144,7 +144,7 @@ describe('ChoicePanel', () => {
     expect(dialog('Mana for Thought-Knot Seer')).toBeTruthy();
     expect((screen.getByRole('checkbox', { name: /Always this for Thought-Knot Seer/ }) as HTMLInputElement).checked).toBe(true);
     await user.click(button(/Add \{C\}\{C\}/));
-    expect(onSave).toHaveBeenCalledWith('{T}: Add {C}{C}. Spend this mana only to cast colorless Eldrazi spells.');
+    expect(onSave).toHaveBeenCalledWith(true);
     expect(sent).toEqual([{ type: 'uuid', id: 'two' }]);
 
     rerender(<ChoicePanel prompt={prompt} onCommand={onCommand} manaQuestion={{ spell: 'Thought-Knot Seer', onCancelSpell }} />);

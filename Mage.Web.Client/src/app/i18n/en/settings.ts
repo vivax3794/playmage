@@ -88,7 +88,7 @@ export default {
   'settings.autoPayX': "Pay X costs",
   'settings.autoPayX.detail': "Once you announce X, auto-pay pays the cost like any other.",
   'settings.deckAnswers': "Use saved deck answers",
-  'settings.deckAnswers.detail': "Answers you saved for a deck, such as which of Eldrazi Temple's abilities pays for a spell, are given for you. See and remove them from the deck's menu.",
+  'settings.deckAnswers.detail': "Auto-pay learns per deck what restricted mana pays for, such as Eldrazi Temple's {C}{C}, by trying it once (a try that fails cancels the spell) and saves your answers. See and remove them in the deck menu under Saved answers.",
   'settings.xDefaultsToMax': "Start X at the most you can pay",
   'settings.xDefaultsToMax.detail': "The X chooser starts at your maximum. You still confirm it.",
   'settings.skipSingleChoice': "Skip one-option menus",

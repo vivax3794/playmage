@@ -2,7 +2,6 @@ import { Trash2 } from 'lucide-react';
 import { useDeckAnswers, useDeckManaAnswers } from '../stores/deckAnswers';
 import { Button } from '../ui/Button';
 import { Dialog } from '../ui/Dialog';
-import { PromptText } from '../ui/PromptText';
 import styles from './SavedAnswers.module.css';
 
 /** The answers saved for a deck in its games, given for the player while Settings → Use saved deck answers is on. */
@@ -24,16 +23,16 @@ export function SavedAnswersDialog({ open, onOpenChange, deckId }: {
       width="lg"
       footer={<Button variant="decision" onClick={() => onOpenChange(false)}>Done</Button>}
     >
-      <h3 className={styles.heading}>Mana abilities</h3>
+      <h3 className={styles.heading}>Restricted mana</h3>
       {sorted.length === 0
-        ? <p className={styles.empty}>None yet. When auto-pay asks which of a land's abilities pays for a spell, your answer is saved here.</p>
+        ? <p className={styles.empty}>None yet. When auto-pay tries mana like Eldrazi Temple's {'{C}{C}'} for a spell, what it finds is saved here.</p>
         : (
           <ul className={styles.list}>
             {sorted.map((answer) => (
               <li key={`${answer.source}\n${answer.spell}`} className={styles.row}>
                 <span className={styles.what}>
-                  <strong>{answer.source}</strong> for <strong>{answer.spell}</strong>
-                  <small><PromptText text={answer.ability} /></small>
+                  <span><strong>{answer.source}</strong> for <strong>{answer.spell}</strong></span>
+                  <small>{answer.pays ? 'Its restricted mana pays: tapped first' : "Its restricted mana can't pay: tapped last, for its other mana"}</small>
                 </span>
                 <Button
                   variant="quiet"

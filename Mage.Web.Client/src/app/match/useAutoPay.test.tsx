@@ -3,7 +3,7 @@ import { cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { GameSession, GameSessionState } from '../../core/game/gameSession';
 import type { PermanentView } from '../../protocol/generated/views';
-import { manaAbilityText } from '../../core/game/manaAnswers';
+import type { ManaAnswer } from '../../core/game/manaAnswers';
 import type { PlayerBoard } from './boardModel';
 import { useManaQuestion } from './manaQuestion';
 import { useAutoPay } from './useAutoPay';
@@ -225,18 +225,85 @@ describe('useAutoPay with Eldrazi Temple', () => {
 
   afterEach(() => useManaQuestion.setState({ question: null, cancelling: false }));
 
-  test('answers with the ability saved for the spell', () => {
+  describe('paying {2} for Idol of False Gods with Radiant Fountain, Crystal Grotto and the Temple', () => {
+    const land = (id: string, name: string, rules: string[]) => ({ id, name, tapped: false, cardTypes: ['LAND'], subTypes: [], rules } as unknown as PermanentView);
+    const fountain = land('fountain', 'Radiant Fountain', ['When Radiant Fountain enters, you gain 2 life.', '{T}: Add {C}.']);
+    const grotto = land('grotto', 'Crystal Grotto', ['When Crystal Grotto enters, scry 1.', '{T}: Add {C}.']);
+    const lands = { ...templeBoard, back: [fountain, grotto, temple].map((each) => ({ key: each.id, lead: each, members: [each] })) } as unknown as PlayerBoard;
+    const idol: GameSessionState = {
+      ...paying,
+      view: { myHand: {}, stack: { idol: { id: 'idol', name: 'Idol of False Gods', rules: [] } } },
+      interaction: {
+        mode: 'payMana',
+        clickable: new Map([fountain, grotto, temple].map((each) => [each.id!, { type: 'uuid', id: each.id }])),
+        prompt: { kind: 'playMana', text: 'Pay {2}', message: "Pay {2}<div><font object_id='idol'>Idol of False Gods</font></div>", isX: false },
+      },
+    } as unknown as GameSessionState;
+    const firstTap = (answers: ManaAnswer[]) => {
+      const click = vi.fn();
+      renderHook(() => useAutoPay({ click, respond: vi.fn() } as unknown as GameSession, idol, lands, true, { answers }));
+      vi.advanceTimersByTime(500);
+      return click.mock.calls[0]?.[0];
+    };
+    const saved = (pays: boolean) => [{ source: 'Eldrazi Temple', spell: 'Idol of False Gods', pays }];
+
+    test('taps the Temple first while unknown, so a try of its {C}{C} comes before anything else is tapped', () => {
+      expect(firstTap([])).toBe('temple-1');
+    });
+
+    test('taps the Temple first when its {C}{C} pays for the spell', () => {
+      expect(firstTap(saved(true))).toBe('temple-1');
+    });
+
+    test("leaves the Temple for last when its {C}{C} can't pay for the spell", () => {
+      expect(firstTap(saved(false))).toBe('fountain');
+    });
+  });
+
+  test.each([[true, 'two'], [false, 'one']])('answers by what the deck learned (pays: %s)', (pays, ability) => {
     const respond = vi.fn().mockResolvedValue(undefined);
     const session = { click: vi.fn(), respond } as unknown as GameSession;
-    const answers = [{ source: 'Eldrazi Temple', spell: 'Thought-Knot Seer', ability: manaAbilityText(choices[1].text) }];
+    const answers = [{ source: 'Eldrazi Temple', spell: 'Thought-Knot Seer', pays }];
     const { rerender } = renderHook(({ state }) => useAutoPay(session, state, templeBoard, true, { answers }), { initialProps: { state: paying } });
     vi.advanceTimersByTime(500);
     rerender({ state: asking });
-    expect(respond).toHaveBeenCalledWith({ type: 'uuid', id: 'two' });
+    expect(respond).toHaveBeenCalledWith({ type: 'uuid', id: ability });
     expect(useManaQuestion.getState().question).toBeNull();
   });
 
-  test('leaves restricted mana to the player when nothing is saved, and finishes cancelling the spell', () => {
+  const tryTemple = (options: { poolRestricted?: boolean; pool?: Record<string, number> } = {}) => {
+    const respond = vi.fn().mockResolvedValue(undefined);
+    const onLearned = vi.fn();
+    const session = { click: vi.fn(), respond } as unknown as GameSession;
+    const me = { ...templeBoard, player: { ...templeBoard.player, manaPool: options.pool ?? {} } } as unknown as PlayerBoard;
+    const hook = renderHook(({ state }) => useAutoPay(session, state, me, true, { onLearned, poolRestricted: options.poolRestricted }), { initialProps: { state: paying } });
+    vi.advanceTimersByTime(500);
+    hook.rerender({ state: asking });
+    return { respond, onLearned, rerender: hook.rerender };
+  };
+
+  test('tries unknown restricted mana, and learns it pays when the payment ends', () => {
+    const { respond, onLearned, rerender } = tryTemple();
+    expect(respond).toHaveBeenCalledWith({ type: 'uuid', id: 'two' });
+    rerender({ state: { ...paying, interaction: { mode: 'priority', clickable: new Map(), prompt: null } } as unknown as GameSessionState });
+    expect(onLearned).toHaveBeenCalledWith({ source: 'Eldrazi Temple', spell: 'Thought-Knot Seer', pays: true });
+  });
+
+  test("cancels the cast when the tried mana doesn't pay", () => {
+    const { respond, onLearned, rerender } = tryTemple();
+    rerender({ state: { ...paying } });
+    expect(onLearned).toHaveBeenCalledWith({ source: 'Eldrazi Temple', spell: 'Thought-Knot Seer', pays: false });
+    expect(respond).toHaveBeenLastCalledWith({ type: 'boolean', value: false });
+  });
+
+  test("asks instead of trying when the server wouldn't spend the tried mana by itself", () => {
+    const { respond, onLearned } = tryTemple({ poolRestricted: true, pool: { green: 1 } });
+    expect(respond).not.toHaveBeenCalled();
+    expect(onLearned).not.toHaveBeenCalled();
+    expect(useManaQuestion.getState().question).toEqual({ source: 'Eldrazi Temple', spell: 'Thought-Knot Seer' });
+  });
+
+  test('leaves restricted mana to the player when it can neither answer nor try, and finishes cancelling the spell', () => {
     const respond = vi.fn().mockResolvedValue(undefined);
     const session = { click: vi.fn(), respond } as unknown as GameSession;
     const { rerender } = renderHook(({ state }) => useAutoPay(session, state, templeBoard, true), { initialProps: { state: paying } });
