@@ -97,6 +97,8 @@ import { useAutoPass } from './useAutoPass';
 import { useResolveStack } from './useResolveStack';
 import { useLibraryOrder } from './useLibraryOrder';
 import { LibraryOrderPanel } from './LibraryOrderPanel';
+import { useTriggerOrder } from './useTriggerOrder';
+import { TriggerOrderPanel } from './TriggerOrderPanel';
 import { useBlockDrag } from './useBlockDrag';
 import { useAutoOrder } from './useAutoOrder';
 import { Vfx } from './Vfx';
@@ -717,7 +719,9 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
   const setPeeking = useCallback((next: boolean) => setPeekingPrompt(next ? prompt : null), [prompt]);
   // one decision, one set of controls: an overlay owns the choice while it's open
   const libraryOrder = useLibraryOrder(session, state, canAct);
-  const pickerOpen = !!pickerCards && !libraryOrder.answering && (!awaitingServer || pickToggled);
+  const triggerOrder = useTriggerOrder(session, state, canAct);
+  const arranging = !!libraryOrder.ask || !!triggerOrder.ask;
+  const pickerOpen = !!pickerCards && !libraryOrder.answering && !triggerOrder.answering && (!awaitingServer || pickToggled);
   const overlayOpen = pickerOpen || ((interaction.mode === 'mulligan' || choosingStarter || interaction.mode === 'panel') && !awaitingServer);
   const handHidden = (pickerOpen && !peeking) || ((interaction.mode === 'mulligan' || choosingStarter) && !awaitingServer);
   // a choice among cards in hand (discard, reveal...): eligible cards take the decision edge
@@ -1084,9 +1088,22 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
                 sleeve={sleeves.mine}
                 peeking={peeking}
                 onPeekChange={setPeeking}
-                onConfirm={libraryOrder.confirm}              />
+                onConfirm={libraryOrder.confirm}
+              />
             )}
-            {pickerCards && pickerOpen && !libraryOrder.ask && (
+            {triggerOrder.ask && prompt?.kind === 'target' && prompt.cards && (
+              <TriggerOrderPanel
+                key={triggerOrder.ask.join()}
+                ids={triggerOrder.ask}
+                cards={prompt.cards}
+                sleeve={sleeves.mine}
+                peeking={peeking}
+                onPeekChange={setPeeking}
+                onConfirm={triggerOrder.confirm}
+                footer={<TriggerOrderOptions gameId={state.gameId} prompt={prompt} onCommand={onCommand} />}
+              />
+            )}
+            {pickerCards && pickerOpen && !arranging && (
               <CardPicker
                 title={choosingFromHand ? 'Put cards on the bottom' : 'Choose cards'}
                 cards={pickerCards}

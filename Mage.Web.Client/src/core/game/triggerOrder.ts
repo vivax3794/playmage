@@ -1,0 +1,75 @@
+import type { CardView } from '../../protocol/generated/views';
+import { isTriggerOrderPrompt } from './autoAnswer';
+import { effectText } from './effectKey';
+import type { Command } from './interaction';
+import type { Prompt } from './prompt';
+
+/**
+ * Ordering simultaneous triggers at once. Both servers ask "Pick triggered ability (goes to the stack first)" once
+ * per trigger while two or more are left, putting each pick on the stack (and choosing its targets) before asking
+ * again. The Java server keeps each trigger's id between the questions; the Rust host numbers the triggers left
+ * afresh each time, so a trigger is also known by what it does.
+ */
+
+/** A trigger as planned: its id when planned, and what it does. */
+interface Planned {
+  id: string;
+  effect: string;
+}
+
+/** The triggers still to put on the stack, in the order they go on it. */
+export interface TriggerPlan {
+  picks: Planned[];
+}
+
+/** The triggers of a trigger-order question, or null for any other question. */
+export function triggerAsk(prompt: Prompt | null): string[] | null {
+  if (!isTriggerOrderPrompt(prompt) || prompt.targets.length < 2) return null;
+  return prompt.targets;
+}
+
+/** Identical triggers (same effect) gathered under the first of them, or each on its own when not `grouped`. */
+export function triggerGroups(ids: readonly string[], cards: Record<string, CardView>, grouped: boolean): Map<string, string[]> {
+  const groups = new Map<string, string[]>();
+  const byEffect = new Map<string, string>();
+  for (const id of ids) {
+    const effect = cards[id] ? effectText(cards[id]) : id;
+    const head = grouped ? byEffect.get(effect) : undefined;
+    if (head) groups.get(head)!.push(id);
+    else {
+      byEffect.set(effect, id);
+      groups.set(id, [id]);
+    }
+  }
+  return groups;
+}
+
+/** `order` puts its first trigger on the stack first, so the last one resolves first. */
+export function planTriggers(prompt: Prompt, order: readonly string[]): TriggerPlan {
+  const cards = prompt.kind === 'target' ? prompt.cards ?? {} : {};
+  return { picks: order.map((id) => ({ id, effect: cards[id] ? effectText(cards[id]) : id })) };
+}
+
+/**
+ * The answer to `prompt` from the plan, and the plan left after it (null once the server stops asking).
+ * Questions in between (the targets of a trigger just put on the stack) wait; a trigger-order question about other
+ * triggers than planned, or a priority prompt, ends the plan.
+ */
+export function nextTriggerAnswer(plan: TriggerPlan, prompt: Prompt | null): { command: Command; plan: TriggerPlan | null } | 'wait' | 'mismatch' {
+  if (!prompt || prompt.kind === 'priority') return 'mismatch';
+  if (!isTriggerOrderPrompt(prompt)) return 'wait';
+  const cards = prompt.cards ?? {};
+  const open = new Set(prompt.targets);
+  if (open.size !== plan.picks.length) return 'mismatch';
+  const matched: string[] = [];
+  for (const pick of plan.picks) {
+    const id = open.has(pick.id) && cards[pick.id] && effectText(cards[pick.id]) === pick.effect
+      ? pick.id
+      : [...open].find((each) => cards[each] && effectText(cards[each]) === pick.effect);
+    if (!id) return 'mismatch';
+    open.delete(id);
+    matched.push(id);
+  }
+  const rest = plan.picks.slice(1);
+  return { command: { type: 'uuid', id: matched[0] }, plan: rest.length >= 2 ? { picks: rest } : null };
+}
