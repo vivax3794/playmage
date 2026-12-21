@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { create } from 'zustand';
 import type { CardView } from '../../protocol/generated/views';
 import type { DieRoll } from '../../core/game/dieRoll';
@@ -84,3 +85,14 @@ export const useMatchUi = create<MatchUiState>((set) => ({
   setHoveredStackId: (hoveredStackId) => set({ hoveredStackId }),
   setDieRoll: (dieRoll) => set({ dieRoll }),
 }));
+
+/**
+ * Closes the card zoom when a question opens over the table (`question` is new and `open`): the zoom sits above
+ * choice panels, and a card hovered before (the modal spell just cast from hand) would cover the options until the
+ * pointer moved. Cards hovered inside the panel zoom as usual.
+ */
+export function useCloseZoomOnQuestion(question: unknown, open: boolean): void {
+  useEffect(() => {
+    if (open) useMatchUi.getState().setZoom(null);
+  }, [question, open]);
+}

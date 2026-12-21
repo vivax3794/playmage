@@ -77,7 +77,7 @@ import { GameLog } from './GameLog';
 import { useMatchZoomKeys } from './matchZoomKeys';
 import { Hand } from './Hand';
 import './matchMessages';
-import { useMatchUi } from './matchUi';
+import { useCloseZoomOnQuestion, useMatchUi } from './matchUi';
 import { promptSourceId } from '../../core/game/promptSource';
 import { abilityChooserSource } from '../../core/game/prompt';
 import { useGameCues } from './useGameCues';
@@ -613,6 +613,7 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
   // the permanent a question is asked for stays marked while it's open (#227)
   const promptSource = useMemo(() => (awaitingServer ? null : promptSourceId(prompt)), [awaitingServer, prompt]);
   useEffect(() => useMatchUi.setState({ promptSource }), [promptSource]);
+  useCloseZoomOnQuestion(prompt, !awaitingServer && (interaction.mode === 'panel' || interaction.mode === 'pickCards'));
   const targeting = interaction.mode === 'target' && !awaitingServer;
   // the decision corner names the blocker when the server asks which attacker it blocks
   // while paying: what is still owed, and for what
