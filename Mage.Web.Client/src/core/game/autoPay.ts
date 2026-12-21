@@ -15,7 +15,10 @@ export interface ManaSource {
   /** the kinds of mana one activation can add, one of them per activation; null when auto-pay can't decide for it */
   colors: ManaColor[] | null;
   isLand: boolean;
-  /** 0 plain, 1 any color, 2 costs life or deals damage: higher tiers are tapped only when lower ones can't pay */
+  /**
+   * 0 plain, 1 any color, 2 costs life or deals damage, each half a tier later for a source the server asks about or
+   * that has other uses (see manaTier): higher tiers are tapped only when lower ones can't pay
+   */
   tier?: number;
   /** how much mana one activation adds (Sol Ring: 2); 1 when left out */
   amount?: number;
@@ -97,8 +100,16 @@ function readMana(permanent: ManaPermanent): {
   painful: boolean;
   identity: boolean;
   amount: number;
+  ambiguous: boolean;
+  fussy: boolean;
 } | null | undefined {
   const rules = (permanent.rules ?? []).map((rule) => rule.replace(/<[^>]*>/g, ''));
+  const manaRules = rules.filter((rule) => /:\s*Add\b/i.test(rule));
+  // two mana abilities that make the same kind of mana: the server can't tell which one autopay meant, so it asks
+  const madeBy = manaRules.flatMap((rule) => [...new Set(kindsAdded(rule))]);
+  const ambiguous = new Set(madeBy).size < madeBy.length;
+  // an activated ability that isn't a mana ability ("{2}, {T}: You gain 1 life…"): its source may be worth keeping
+  const otherActivated = rules.some((rule) => /^[^:(]*\{[^}]+\}[^:(]*:(?!\s*Add\b)/i.test(rule));
   const painlessKinds = new Set<ManaColor>();
   const painfulKinds = new Set<ManaColor>();
   // the least any one of its abilities adds: "{T}: Add {C}{C}" is two, a choice of abilities counts its smallest
@@ -161,7 +172,16 @@ function readMana(permanent: ManaPermanent): {
     painful,
     identity,
     amount: Number.isFinite(amount) ? amount : 1,
+    ambiguous,
+    fussy: ambiguous || otherActivated,
   };
+}
+
+/** The kinds of mana one "…: Add …" ability can make. */
+function kindsAdded(rule: string): ManaColor[] {
+  const clause = rule.match(/:\s*Add ([^.]*)/i)?.[1] ?? '';
+  if (/any color|of any/i.test(clause)) return COLORS.slice(0, 5);
+  return [...clause.matchAll(/\{([WUBRGC])\}/g)].map((symbol) => symbol[1] as ManaColor);
 }
 
 /**
@@ -201,14 +221,19 @@ export function manaAmount(permanent: ManaPermanent): number {
   return readMana(permanent)?.amount ?? 1;
 }
 
-/** The ManaSource tier of a permanent (see ManaSource.tier). */
+/**
+ * The ManaSource tier of a permanent (see ManaSource.tier). A source with two mana abilities that make the same mana
+ * (the server asks which one), or with an activated ability that isn't one (worth keeping untapped), is half a tier
+ * later than the plain sources of its kind.
+ */
 export function manaTier(permanent: ManaPermanent, reach?: ManaReach): number {
   const mana = readMana(permanent);
   if (!mana) return 0;
+  const later = mana.fussy ? 0.5 : 0;
   if (reach && !reach.painful && mana.painful && mana.painlessColors.length > 0) {
-    return mana.painlessAnyColor ? 1 : 0;
+    return (mana.painlessAnyColor ? 1 : 0) + later;
   }
-  return mana.painful ? 2 : mana.anyColor ? 1 : 0;
+  return (mana.painful ? 2 : mana.anyColor ? 1 : 0) + later;
 }
 
 /** Whether tapping this permanent can prompt the server's any-color `chooseChoice` dialog. */
@@ -219,7 +244,7 @@ export function canAskColorChoice(permanent: ManaPermanent): boolean {
 /** Whether tapping this permanent can prompt the server's multi-ability `chooseAbility` dialog. */
 export function canAskAbilityChoice(permanent: ManaPermanent): boolean {
   const mana = readMana(permanent);
-  return Boolean(mana && mana.colors.length > 1);
+  return Boolean(mana && (mana.colors.length > 1 || mana.ambiguous));
 }
 
 /**

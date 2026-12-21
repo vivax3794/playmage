@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { abilityFor, canPay, colorChoiceFor, handNeeds, landsPartOf, manaAmount, manaOf, manaTier, nextTap, orderReadings, parseCost, parseCostOptions, type ManaColor, type ManaCostParts, type ManaSource } from './autoPay';
+import { abilityFor, canAskAbilityChoice, canPay, colorChoiceFor, handNeeds, landsPartOf, manaAmount, manaOf, manaTier, nextTap, orderReadings, parseCost, parseCostOptions, type ManaColor, type ManaCostParts, type ManaSource } from './autoPay';
 
 /** a source making the colors in `colors` ("G", "RW"), or one auto-pay can't decide for (null) */
 const land = (id: string, colors: string | null): ManaSource => ({ id, colors: colors === null ? null : ([...colors] as ManaColor[]), isLand: true });
@@ -226,6 +226,14 @@ describe('any-color and painful sources', () => {
     expect(manaOf(cityOfBrass, { anyColor: true })).toBeNull();
     expect(manaOf({ rules: ['{T}: Add one mana of any color. Spend this mana only to cast creature spells.'] }, { anyColor: true })).toBeNull();
     expect([manaTier({ subTypes: ['FOREST'] }), manaTier(signet), manaTier(painland), manaTier(cityOfBrass)]).toEqual([0, 1, 2, 2]);
+  });
+
+  it('taps sources the server asks about, or with other uses, after the plain ones of their kind', () => {
+    const temple = { rules: ['{T}: Add {C}.', '{T}: Add {C}{C}. Spend this mana only to cast colorless Eldrazi spells.'] };
+    const utility = { rules: ['{T}: Add {C}.', '{2}, {T}: Scry 1.'] };
+    const dual = { rules: ['{T}: Add {W}.', '{T}: Add {U}.'] };
+    expect([manaTier(temple), manaTier(utility), manaTier(dual), manaTier({ rules: ['{T}: Add {C}.'] })]).toEqual([0.5, 0.5, 0, 0]);
+    expect(canAskAbilityChoice(temple)).toBe(true);
   });
 
   it('taps them after every plainer source', () => {
