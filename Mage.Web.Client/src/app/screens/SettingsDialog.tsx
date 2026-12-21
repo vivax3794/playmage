@@ -9,7 +9,9 @@ import bookmarkletSource from '../decks/import/bookmarklet.source.js?raw';
 import type { CareerState, SkipPrioritySteps } from '../../protocol/generated/views';
 import { canRemoveOne, removeRule, removeRuleCommands, resetCommand, type AutoRule, type AutoRuleKind } from '../../core/game/autoAnswer';
 import { notificationsSupported, requestNotifications } from '../stores/attention';
+import { formatBind } from '../../core/input/keybinds';
 import { useAutoAnswers } from '../stores/autoAnswers';
+import { useKeybinds } from '../stores/keybinds';
 import { useGames } from '../stores/games';
 import { useShellUi } from '../stores/shellUi';
 import { AI_ACTION_DELAY_MAX, clampAiActionDelay, DEFAULT_NOTIFY_ON, DEFAULT_SETTINGS, FULL_CONTROL, STREAMLINED, useSettings, type NotificationKind, type PlaySettings } from '../stores/settings';
@@ -61,6 +63,7 @@ export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
     if (requestedTab) useShellUi.setState({ settingsTab: null });
   };
   const t = useT();
+  const peekKey = formatBind(useKeybinds((state) => state.binds.peekCard.primary)) || t('settings.controls.action.peekCard');
   const serverInfo = useServerInfo().data;
   // the Account tab: servers with accounts only
   const accounts = serverInfo?.accounts === true;
@@ -261,6 +264,7 @@ export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
           </Row>
           <Row label={t('settings.sortHand')} detail={t('settings.sortHand.detail')}>{toggle('sortHand')}</Row>
           <Row label={t('settings.bigZoom')} detail={t('settings.bigZoom.detail')}>{toggle('bigZoom')}</Row>
+          <Row label={t('settings.hoverZoom')} detail={t('settings.hoverZoom.detail', { key: peekKey })}>{toggle('hoverZoom')}</Row>
           <Row label={t('settings.matchSize')} detail={t('settings.matchSize.detail')}>
             <select
               className={styles.select}

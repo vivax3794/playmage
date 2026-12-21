@@ -372,7 +372,7 @@ function PlacedCard({ permanent, width, sleeve, clickable, selected, attacking, 
       }}
       onPointerEnter={(event) => {
         const ui = useMatchUi.getState();
-        if (!gesture.current?.moved && !ui.blockDrag && !ui.dragging) setZoom({ card: permanent, x: event.clientX, y: event.clientY, sleeve });
+        if (!gesture.current?.moved && !ui.blockDrag && !ui.dragging) setZoom({ card: permanent, x: event.clientX, y: event.clientY, sleeve, peek: true });
       }}
       onPointerLeave={() => {
         clearHoverTilt();

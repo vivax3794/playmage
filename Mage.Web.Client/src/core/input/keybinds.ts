@@ -13,6 +13,7 @@ export type BindActionId =
   | 'passTurn'
   | 'fullControl'
   | 'inspect'
+  | 'peekCard'
   | 'passEndTurn'
   | 'passNextTurn'
   | 'passMyTurn'
@@ -142,6 +143,14 @@ export const KEYBIND_ACTIONS: readonly BindActionMeta[] = [
       primary: { kind: 'mouse', button: 2 },
       secondary: null,
       gamepad: 7, // RT
+    },
+  },
+  {
+    id: 'peekCard',
+    category: 'match',
+    defaults: {
+      primary: { kind: 'modifiers', alt: true },
+      gamepad: null,
     },
   },
   {

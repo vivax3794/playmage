@@ -98,6 +98,11 @@
   z-index: var(--z-held) !important;
 }
 
+/* Zoom cards on hover off: the card under the mouse rises enough to name it, and the lands above stay in view */
+.lowLift .card.lifted {
+  transform: translateY(calc(-44px - var(--hand-sink, 0px))) rotate(0deg) scale(1.06);
+}
+
 .handTilt {
   position: relative;
   width: 100%;

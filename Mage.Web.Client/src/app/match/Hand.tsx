@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, Eye } from 'lucide-react';
 import type { PlayableZone } from '../../core/game/offZonePlayables';
 import type { CardView } from '../../protocol/generated/views';
 import { useT } from '../i18n';
+import { useSettings } from '../stores/settings';
 import './matchMessages';
 import { CardFace } from '../ui/CardFace';
 import { useResolvedCardStyle } from '../ui/cardStyles';
@@ -121,6 +122,7 @@ export function Hand({ cards, choosing = false, clickable, selected, pending = n
   const keys = useMemo(() => zoneKeys(cards), [cards]);
   const setZoom = useMatchUi((state) => state.setZoom);
   const dragging = useMatchUi((state) => state.dragging);
+  const hoverZoom = useSettings((state) => state.settings.hoverZoom);
   // the card a mouse rests on, by key. It's found from the pointer's x along the fan, not from what's under the
   // pointer: a lifted card is wider than the slice each card gets in a big hand, and would swallow its neighbours
   const [hovered, setHovered] = useState<string | null>(null);
@@ -165,7 +167,7 @@ export function Hand({ cards, choosing = false, clickable, selected, pending = n
     const index = Math.max(0, Math.min(count - 1, Math.floor((x + scroll) / spread)));
     if (keys[index] === hovered) return;
     setHovered(keys[index]);
-    setZoom({ card: cards[index], x: event.clientX, y: event.clientY, sleeve });
+    setZoom({ card: cards[index], x: event.clientX, y: event.clientY, sleeve, peek: true });
   }
 
   function endSweep() {
@@ -183,7 +185,7 @@ export function Hand({ cards, choosing = false, clickable, selected, pending = n
   return (
     <div
       ref={viewport}
-      className={[styles.hand, maxScroll > 0 ? styles.scrolls : '', dragging ? styles.holding : ''].join(' ')}
+      className={[styles.hand, maxScroll > 0 ? styles.scrolls : '', dragging ? styles.holding : '', hoverZoom ? '' : styles.lowLift].join(' ')}
       style={{ width: view, left: center, ...(cardWidth !== HAND_CARD_WIDTH ? { ['--hand-card' as string]: `${cardWidth}px` } : {}) }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}

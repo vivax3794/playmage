@@ -11,8 +11,13 @@ interface MatchUiState {
   /** what auto-pay would tap for the hand card hovered or dragged (see useTapPreview) */
   tapPreview: TapPreview | null;
   /** card shown large next to the pointer */
-  /** `anchor`: the hovered element, when it isn't the card's own (a card named in the game log) */
-  zoom: { card: CardView; x: number; y: number; sleeve?: string; anchor?: Element } | null;
+  /**
+   * `anchor`: the hovered element, when it isn't the card's own (a card named in the game log). `peek`: a hand or
+   * battlefield card, shown only while Peek at card is held when Settings → Zoom cards on hover is off.
+   */
+  zoom: { card: CardView; x: number; y: number; sleeve?: string; anchor?: Element; peek?: boolean } | null;
+  /** Peek at card (Controls) is held */
+  peekHeld: boolean;
   /** pointer position in stage coordinates (for the targeting arrow) */
   pointer: { x: number; y: number } | null;
   /** source of the current targeting arrow, in stage coordinates */
@@ -72,6 +77,7 @@ export const useMatchUi = create<MatchUiState>((set) => ({
   hoveredStackId: null,
   dieRoll: null,
   tapPreview: null,
+  peekHeld: false,
   setZoom: (zoom) => set({ zoom }),
   setPointer: (pointer) => set({ pointer }),
   setArrowFrom: (arrowFrom) => set({ arrowFrom }),

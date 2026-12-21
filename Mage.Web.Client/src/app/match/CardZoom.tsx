@@ -13,6 +13,7 @@ import { useResolvedCardStyle } from '../ui/cardStyles';
 import { InteractiveCardStage } from '../ui/cardTreatments/InteractiveCardStage';
 import { useCardStyleFxMode } from '../ui/cardTreatments/TableLightContext';
 import { PromptText } from '../ui/PromptText';
+import { useSettings } from '../stores/settings';
 import { useMatchUi } from './matchUi';
 import { toStagePoint, useStage } from './stageContext';
 import { lastPointerType } from './useLongPress';
@@ -43,6 +44,8 @@ export function CardZoom({ large = false, big = false, view, attackTargets }: {
   const zoom = useMatchUi((state) => state.zoom);
   const dragging = useMatchUi((state) => Boolean(state.dragging || state.blockDrag));
   const detailOpen = useMatchUi((state) => !!state.detail);
+  const peekHeld = useMatchUi((state) => state.peekHeld);
+  const hoverZoom = useSettings((state) => state.settings.hoverZoom);
   const t = useT();
   const stage = useStage();
   const [settled, setSettled] = useState<typeof zoom>(null);
@@ -82,6 +85,7 @@ export function CardZoom({ large = false, big = false, view, attackTargets }: {
   // a finger doesn't hover: on touch the card opens with a long press instead (the detail view)
   const touch = lastPointerType() === 'touch';
   if (!shown || touch || detailOpen || !element || !element.isConnected || !element.matches(':hover')) return null;
+  if (shown.peek && !hoverZoom && !peekHeld) return null;
   const card = shown.card as PermanentView;
   const back = card.secondCardFace;
   const extra = details(card, view, attackTargets);

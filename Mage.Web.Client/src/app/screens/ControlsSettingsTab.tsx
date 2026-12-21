@@ -40,6 +40,7 @@ const ACTION_DETAILS: Partial<Record<BindActionId, MessageKey>> = {
   passTurn: 'settings.controls.action.passTurn.detail',
   fullControl: 'settings.controls.action.fullControl.detail',
   inspect: 'settings.controls.action.inspect.detail',
+  peekCard: 'settings.controls.action.peekCard.detail',
 };
 
 function actionLabelKey(actionId: BindActionId): MessageKey {

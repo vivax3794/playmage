@@ -89,6 +89,7 @@ import { useAttackTarget } from './useAttackTarget';
 import { useAttackGroups } from './useAttackGroups';
 import { defaultDefender } from '../../core/game/attackTarget';
 import { useAutoPay } from './useAutoPay';
+import { usePeekKey } from './usePeekKey';
 import { useTapPreview } from './useTapPreview';
 import { useBatchTarget } from './useBatchTarget';
 import { useAutoPass } from './useAutoPass';
@@ -488,6 +489,7 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
     poolRestricted,
     onLearned: learnsMana ? learnedMana : undefined,
   });
+  usePeekKey();
   useTapPreview(state, actingBoard, autoPay && !fullControl && mode === 'play', {
     hybrid: automation.autoPayHybrid,
     anyColor: automation.autoPayAnyColor,

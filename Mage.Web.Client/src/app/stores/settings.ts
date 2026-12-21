@@ -120,6 +120,8 @@ export interface PlaySettings {
   largeZoom: boolean;
   /** playing: the hovered card opens bigger beside the pointer, to read rules text on a small screen (#147, local only) */
   bigZoom: boolean;
+  /** playing: hand and battlefield cards zoom on hover; off, only while Peek at card is held, and a hovered hand card rises less (local only) */
+  hoverZoom: boolean;
   /** playing: the creatures and the hand drawn bigger than the fitted layout, for a laptop screen (#147, local only) */
   matchSize: MatchSize;
   /** playing vs AI: pause on AI spells, resolutions and combat declarations in seconds (0 = instant, up to 5s in 0.5s steps; local only) */
@@ -213,6 +215,7 @@ export const DEFAULT_SETTINGS: PlaySettings = {
   hideHands: true,
   largeZoom: false,
   bigZoom: false,
+  hoverZoom: true,
   matchSize: 'fit',
   aiActionDelay: 0,
   careerOptIn: false,
