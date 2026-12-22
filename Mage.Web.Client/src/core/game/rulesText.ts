@@ -44,8 +44,13 @@ export function rulesParts(text: string): RulesPart[] {
  * text and its listed modes. The tags themselves (`<font>`, `<span>`, `<i>`) are dropped.
  */
 export function formatRule(line: string): FormattedRule {
-  const [first = '', ...rest] = line.split(BREAK);
-  let main = first;
+  const [first = '', ...segments] = line.split(BREAK);
+  // modes follow a "Choose one —" line or carry a bullet; any other break only starts a new sentence (Ice's "Tap
+  // target permanent. <br>Draw a card.")
+  const listing = /(?:—|&mdash;)\s*$/.test(stripMarkup(first));
+  const rest = segments.filter((segment) => listing || BULLET.test(segment));
+  const more = segments.filter((segment) => !listing && !BULLET.test(segment));
+  let main = [first, ...more].join(' ');
   let lead: RulesLead | null = null;
   const chapter = CHAPTER.exec(main);
   const loyalty = chapter ? null : LOYALTY.exec(decodeEntities(main));

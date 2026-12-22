@@ -27,6 +27,12 @@ describe('formatRule', () => {
     ]);
   });
 
+  it('keeps a line break that lists no modes in the text', () => {
+    const rule = formatRule('Tap target permanent. <br>Draw a card.');
+    expect(rule.modes).toEqual([]);
+    expect(plainRule(rule)).toBe('Tap target permanent. Draw a card.');
+  });
+
   it('marks the server\'s chosen-mode note', () => {
     const rule = formatRule("<span color='green'><i>Chosen mode: target player scries X, then draws a card.</i></span>");
     expect(rule.chosen).toBe(true);
