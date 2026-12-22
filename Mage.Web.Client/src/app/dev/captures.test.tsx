@@ -47,6 +47,24 @@ describe('captured boards', () => {
     expect(Object.keys(FILES).length).toBeGreaterThan(0);
   });
 
+  test("an opponent's face-down permanent zooms as a card back", async () => {
+    const { container, unmount } = render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={['/dev/capture?id=planeswalker&step=0']}><CaptureScene /></MemoryRouter>
+      </QueryClientProvider>,
+    );
+    await act(async () => {
+      await vi.dynamicImportSettled();
+      await vi.advanceTimersByTimeAsync(500);
+    });
+    const anchor = container.querySelector('[data-object-id]')!;
+    const card = { id: anchor.getAttribute('data-object-id')!, name: '', faceDown: true, cardTypes: ['CREATURE'], power: '2', toughness: '2' } as CardView;
+    act(() => useMatchUi.getState().setZoom({ card, x: 400, y: 300, anchor }));
+    act(() => vi.advanceTimersByTime(400));
+    expect(container.querySelector('[class*="zoom"][aria-hidden="true"] [data-back]')).toBeTruthy();
+    unmount();
+  });
+
   for (const [file, scenario] of Object.entries(FILES)) {
     scenario.captures.forEach((capture, step) => {
       test(`${scenario.id}: ${capture.label}`, async () => {

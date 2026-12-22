@@ -111,6 +111,8 @@ export function CardZoom({ large = false, big = false, view, attackTargets }: {
   const itself = permanent && card.copy && card.original && card.original.name !== card.name ? card.original : null;
   const printing = live ? base : itself;
   const back = printing ? undefined : card.secondCardFace;
+  // a face-down permanent the player may not look at comes without a name
+  const unseen = Boolean(card.faceDown && !card.name);
   const { rules: cardRules, state } = splitRules(card);
   // the server's lines about its situation always show: the board draws only some of them
   const extra = [...state, ...details(card, view, attackTargets, !live)];
@@ -144,7 +146,7 @@ export function CardZoom({ large = false, big = false, view, attackTargets }: {
             ? <InteractiveCardStage cardStyle={resolvedStyle} name={shown.card.displayName ?? shown.card.name ?? ''} mode="auto" style={{ width }} />
             : live
               ? <LiveCard card={card} base={base} style={{ width }} />
-              : <CardFace card={card} size="large" priority="high" sleeve={shown.sleeve} style={{ width }} overlay={<ChosenModesText spell={card} />} />}
+              : <CardFace card={card} size="large" priority="high" sleeve={shown.sleeve} style={{ width }} hidden={unseen} overlay={<ChosenModesText spell={card} />} />}
         {printing && (
           <figure className={styles.printing} style={{ width: width * 0.62 }}>
             <CardFace card={printing} size="normal" priority="high" printed />
