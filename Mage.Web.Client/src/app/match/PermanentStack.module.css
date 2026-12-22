@@ -367,6 +367,24 @@
   justify-content: center;
 }
 
+/* a Saga's chapter, as a numeral in the printed chapter marker's shape */
+.chapter {
+  justify-content: center;
+  min-width: 34px;
+  padding: 1px 12px;
+  border-radius: 0;
+  clip-path: polygon(16% 0, 84% 0, 100% 50%, 84% 100%, 16% 100%, 0 50%);
+  background: var(--brass);
+  box-shadow: none;
+  color: var(--mat-900);
+  letter-spacing: 0.04em;
+}
+
+/* a second box, above the one in the corner: a walker's loyalty over its power and toughness */
+.second {
+  bottom: calc(3% + 29px * var(--badge, 1));
+}
+
 .count {
   position: absolute;
   top: -10px;

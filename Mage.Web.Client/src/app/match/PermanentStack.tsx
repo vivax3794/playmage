@@ -4,6 +4,7 @@ import {
 } from 'lucide-react';
 import { memo, useEffect, useMemo, useRef, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import { roomDoors } from '../../core/game/rooms';
+import { ownNumber, sagaChapter, toRoman } from '../../core/game/counters';
 import { keywordEffects, keywordMarks, type KeywordEffect, type MarkedKeyword } from '../../core/game/keywords';
 import type { CardView, PermanentView } from '../../protocol/generated/views';
 import { useLookedUpPrinting } from '../decks/cardInfo';
@@ -312,7 +313,8 @@ function PlacedCard({ permanent, width, sleeve, clickable, selected, attacking, 
 
   const damage = permanent.damage ?? 0;
   const isCreature = (permanent.cardTypes ?? []).includes('CREATURE');
-  const loyalty = permanent.loyalty || permanent.defense;
+  const loyalty = ownNumber(permanent);
+  const chapter = sagaChapter(permanent);
   const doors = roomDoors(permanent);
   // summoning sick: it can't attack or tap yet, so it dozes (the server's flag ignores haste; a hasty creature is awake)
   const asleep = isCreature && !!permanent.summoningSickness && !keywords.some((mark) => mark.name === 'Haste');
@@ -466,7 +468,16 @@ function PlacedCard({ permanent, width, sleeve, clickable, selected, attacking, 
           {damage > 0 && <span className={styles.damage}>−{damage}</span>}
         </span>
       )}
-      {!isCreature && loyalty && <span className={[styles.pt, styles.loyalty].join(' ')}>{loyalty}</span>}
+      {loyalty && (
+        <span className={[styles.pt, styles.loyalty, isCreature ? styles.second : ''].join(' ')} title={t(loyalty.kind === 'loyalty' ? 'match.permanent.loyalty' : 'match.permanent.defense')}>
+          {loyalty.value}
+        </span>
+      )}
+      {chapter && (
+        <span className={[styles.pt, styles.chapter, isCreature || loyalty ? styles.second : ''].join(' ')} title={t('match.permanent.chapter', { current: chapter.current, last: chapter.last })}>
+          {toRoman(chapter.current)}
+        </span>
+      )}
       {count && <span className={styles.count} data-turned={tapped ? '' : undefined}>{count}</span>}
       </div>
     </div>

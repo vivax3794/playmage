@@ -1,4 +1,5 @@
 import type { GameView, PermanentView, PlayerView } from '../../protocol/generated/views';
+import { ownNumber } from './counters';
 import type { Prompt } from './prompt';
 
 /**
@@ -67,7 +68,7 @@ export function defenderChoice(prompt: Prompt | null | undefined, view: GameView
       id,
       kind: types.includes('PLANESWALKER') ? 'planeswalker' : 'battle',
       name: found.permanent.name ?? 'Permanent',
-      value: found.permanent.loyalty || found.permanent.defense || null,
+      value: ownNumber(found.permanent)?.value ?? null,
       controllerName: found.controller.name ?? null,
     });
   }

@@ -237,6 +237,9 @@ export default {
   'match.room.doors': 'Doors',
   'match.room.unlocked': '{name}: unlocked',
   'match.room.locked': '{name}: locked',
+  'match.permanent.loyalty': 'Loyalty',
+  'match.permanent.defense': 'Defense',
+  'match.permanent.chapter': 'Chapter {current} of {last}',
   // counters on a permanent, as badges on the board
   'match.counter.list': 'Counters',
   'match.counter.named': { one: '{count} {name} counter', other: '{count} {name} counters' },

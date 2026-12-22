@@ -1,5 +1,6 @@
 import { useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { printsPowerToughness } from '../../core/game/cards';
+import { ownNumber } from '../../core/game/counters';
 import { useCardImage } from '../../core/images/useCardImage';
 import { decodeImageNow, isDecoded, markDecoded, resolveDecodedFallback, warmStyleLayers } from './imageCache';
 import { showsBackFace, type CardFace as Face, type ImageSize } from '../../core/images/imageLinks';
@@ -298,7 +299,7 @@ export function CardFace({
             )}
             {showImage && painted && <span className={styles.landBand} aria-hidden="true"><span>{name}</span></span>}
             {showImage && cropped && (
-              <span className={styles.compactName} data-stats={printsPowerToughness(card) || (card as CardView).loyalty || (card as CardView).defense || undefined} aria-hidden="true">{name}</span>
+              <span className={styles.compactName} data-stats={printsPowerToughness(card) || ownNumber(card) !== null || card.subTypes?.includes('SAGA' as SubType) || undefined} aria-hidden="true">{name}</span>
             )}
             {showImage && activeStyle && !activeStyle.framed && (
               <span className={styles.styleOverlay} aria-hidden="true">
