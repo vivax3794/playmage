@@ -159,6 +159,18 @@
   line-height: 1.35;
 }
 
+/* a condition the server checks: a tick when it holds, a cross when it doesn't */
+.hint svg {
+  flex: none;
+  margin-top: 0.15em;
+  stroke-width: 3;
+}
+
+.hint {
+  display: flex;
+  gap: 6px;
+}
+
 .good {
   color: var(--sage);
 }

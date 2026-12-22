@@ -99,6 +99,17 @@ describe('captured boards', () => {
     unmount();
   });
 
+  test('a condition the server checks shows a tick when it holds, and a cross when it does not', async () => {
+    const met = await zoomed('condition-hints', 0, 'Gideon Blackblade');
+    const turn = [...met.zoom.querySelectorAll('[data-tone="good"]')].find((each) => each.textContent?.includes("It's your turn"));
+    expect(turn?.querySelector('svg')).toBeTruthy();
+    met.unmount();
+    const unmet = await zoomed('condition-hints', 0, 'Tide Shaper');
+    const island = [...unmet.zoom.querySelectorAll('[data-tone="bad"]')].find((each) => each.textContent?.includes('An opponent controls an Island'));
+    expect(island?.querySelector('svg')).toBeTruthy();
+    unmet.unmount();
+  });
+
   test("an ability zooms as its face, with its source's printing beside it", async () => {
     const { zoom, unmount } = await zoomed('planeswalker', 1, 'Ability');
     expect(zoom.textContent).toContain('Garruk Wildspeaker');

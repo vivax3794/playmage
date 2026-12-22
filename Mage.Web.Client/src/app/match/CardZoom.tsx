@@ -1,3 +1,4 @@
+import { Check, X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CardView, GameView, PermanentView } from '../../protocol/generated/views';
 import { isStackAbility, printsPowerToughness } from '../../core/game/cards';
@@ -214,7 +215,13 @@ export function CardZoom({ large = false, big = false, view, attackTargets }: {
           {(facts.length > 0 || hints.length > 0) && (
             <ul className={styles.details}>
               {facts.map((line) => <li key={line}>{line}</li>)}
-              {hints.map((hint) => <li key={hint.text} className={styles[hint.tone]}>{hint.text}</li>)}
+              {hints.map((hint) => (
+                <li key={hint.text} className={[styles.hint, styles[hint.tone]].join(' ')} data-tone={hint.tone}>
+                  {hint.tone === 'good' && <Check size={17} aria-hidden="true" />}
+                  {hint.tone === 'bad' && <X size={17} aria-hidden="true" />}
+                  {hint.text}
+                </li>
+              ))}
             </ul>
           )}
           {terms.length > 0 && (

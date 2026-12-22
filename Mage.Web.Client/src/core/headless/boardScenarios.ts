@@ -350,12 +350,21 @@ export const BOARD_SCENARIOS: BoardScenario[] = [
       { capture: 'Both Gideons creatures' },
     ],
   },
+  {
+    id: 'condition-hints',
+    title: 'Conditions the server checks, met and not (Gideon Blackblade, Tide Shaper)',
+    steps: [
+      { add: 'BATTLEFIELD', card: 'Gideon Blackblade' },
+      { add: 'BATTLEFIELD', card: 'Tide Shaper' },
+      { capture: "Gideon's turn condition met, Tide Shaper's Island condition not" },
+    ],
+  },
 ];
 
 /** The scenarios by what they show, in the order /dev lists them. Every scenario is in exactly one. */
 export const SCENARIO_TOPICS: { title: string; ids: string[] }[] = [
   { title: 'Walkers, battles and Sagas', ids: ['planeswalker', 'granted-loyalty', 'walker-creature', 'battle', 'saga', 'saga-creatures', 'transformed-saga'] },
-  { title: 'Card faces', ids: ['animated', 'full-art', 'textless', 'changed-dfc'] },
+  { title: 'Card faces', ids: ['animated', 'full-art', 'textless', 'changed-dfc', 'condition-hints'] },
   { title: 'Tokens and piles', ids: ['busy-board', 'tokens', 'token-piles', 'target-in-pile'] },
   { title: 'Stack and choices', ids: ['busy-stack', 'trigger-order', 'scry', 'pay-preview'] },
 ];
