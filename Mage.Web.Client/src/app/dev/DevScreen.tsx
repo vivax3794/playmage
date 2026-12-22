@@ -31,6 +31,7 @@ const PAGES: Page[] = [
       'Board: land, token, counters, walker',
     ].map((scene) => ({ label: scene, to: `/dev/combat?scene=${encodeURIComponent(scene)}` })),
   },
+  { title: 'Saved answers', path: '/dev/saved-answers', about: "A deck's Saved answers, seeded with every trigger the server boards below saw." },
   { title: 'Signature effects', path: '/dev/vfx', about: 'Every signature effect on a mock table.' },
   { title: 'Atelier lab', path: '/dev/atelier', about: 'Custom art treatments and WebGL finishes.' },
 ];

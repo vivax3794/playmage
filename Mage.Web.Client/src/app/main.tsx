@@ -131,6 +131,8 @@ const router = createBrowserRouter([
   ...(import.meta.env.DEV ? [{ path: '/dev/board', lazy: () => import('./dev/BoardScene').then((m) => ({ Component: m.BoardScene })) }] : []),
   // dev builds only: boards a real server sent, saved by the board scenarios
   ...(import.meta.env.DEV ? [{ path: '/dev/capture', lazy: () => import('./dev/CaptureScene').then((m) => ({ Component: m.CaptureScene })) }] : []),
+  // dev builds only: a deck's Saved answers, seeded with the triggers the board scenarios saw
+  ...(import.meta.env.DEV ? [{ path: '/dev/saved-answers', lazy: () => import('./dev/SavedAnswersScene').then((m) => ({ Component: m.SavedAnswersScene })) }] : []),
   // dev builds only: Atelier custom art treatments & WebGL2 finish lab
   ...(import.meta.env.DEV ? [
     { path: '/dev/atelier', lazy: () => import('./career/AtelierLabScreen').then((m) => ({ Component: m.AtelierLabScreen })) },
