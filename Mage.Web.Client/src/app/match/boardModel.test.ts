@@ -176,9 +176,33 @@ describe('land stacks: open first, and how many are open', () => {
   it('has no badge for a single card, and leaves token stacks in arrival order with a plain count', () => {
     expect(stackBadge(buildPlayerBoard(player('me', [permanent('a', { tapped: true })]), true).back[0])).toBeNull();
     const token: Partial<PermanentView> = { name: 'Clue', cardTypes: ['ARTIFACT'], isToken: true };
-    const board = buildPlayerBoard(player('me', [permanent('t1', { ...token, tapped: true }), permanent('t2', token)]), true);
+    const board = buildPlayerBoard(player('me', [permanent('t1', token), permanent('t2', token)]), true);
     expect(board.back[0].members.map((p) => p.id)).toEqual(['t1', 't2']);
     expect(stackBadge(board.back[0])).toEqual({ count: 2 });
+  });
+});
+
+describe('what stacks: only permanents a player could not tell apart', () => {
+  const soldier: Partial<PermanentView> = { name: 'Soldier', cardTypes: ['CREATURE'], isToken: true, power: '1', toughness: '1' };
+  const sizes = (permanents: PermanentView[]) => buildPlayerBoard(player('me', permanents), true).front.map((group) => group.members.length);
+
+  it('keeps tokens apart that differ in tapped state, summoning sickness or being a copy', () => {
+    expect(sizes([permanent('a', soldier), permanent('b', { ...soldier, tapped: true })])).toEqual([1, 1]);
+    expect(sizes([permanent('a', soldier), permanent('b', { ...soldier, summoningSickness: true })])).toEqual([1, 1]);
+    expect(sizes([permanent('a', soldier), permanent('b', { ...soldier, copy: true })])).toEqual([1, 1]);
+    expect(sizes([permanent('a', { ...soldier, summoningSickness: true }), permanent('b', { ...soldier, summoningSickness: true })])).toEqual([2]);
+  });
+
+  it('stacks tokens with the same counters in the same amounts, and only those', () => {
+    const plus = (count: number) => ({ ...soldier, counters: [{ name: 'p1p1', count }] });
+    expect(sizes([permanent('a', plus(1)), permanent('b', plus(1)), permanent('c', plus(2)), permanent('d', soldier)])).toEqual([2, 1, 1]);
+  });
+
+  it('keeps a land stack together whatever is tapped, and stacks lands with the same counters', () => {
+    const lands = (permanents: PermanentView[]) => buildPlayerBoard(player('me', permanents), true).back.map((group) => group.members.length);
+    expect(lands([permanent('a'), permanent('b', { tapped: true })])).toEqual([2]);
+    const charged = { counters: [{ name: 'charge', count: 1 }] };
+    expect(lands([permanent('a', charged), permanent('b', charged), permanent('c')])).toEqual([2, 1]);
   });
 
   it('splitOpenFirst is stable within each half', () => {

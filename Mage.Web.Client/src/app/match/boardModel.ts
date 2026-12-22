@@ -42,21 +42,30 @@ function isLand(permanent: PermanentView): boolean {
 }
 
 /**
- * Permanents look the same when a player could not tell them apart at a glance. Tapped state is left out on
- * purpose: tapping one land of a stack turns it in place instead of splitting the stack and reshuffling the row.
+ * Permanents stack only when they are the same in every way a player can see: the same counters in the same amounts,
+ * and for tokens the same tapped state, summoning sickness and being a copy. A land stack keeps tapped and untapped
+ * lands together: tapping one turns it in place, and the stack's badge counts what's open.
  */
 function stackSignature(permanent: PermanentView): string | null {
-  const counters = (permanent.counters ?? []).length;
   const attached = (permanent.attachments ?? []).length;
-  if (counters > 0 || attached > 0 || (permanent.damage ?? 0) > 0) return null;
+  if (attached > 0 || (permanent.damage ?? 0) > 0) return null;
   // only lands and tokens stack; creatures stay individually visible
-  if (!isLand(permanent) && !permanent.isToken) return null;
+  const land = isLand(permanent);
+  if (!land && !permanent.isToken) return null;
+  const counters = (permanent.counters ?? [])
+    .filter((counter) => (counter.count ?? 0) > 0)
+    .map((counter) => `${counter.name}:${counter.count}`)
+    .sort()
+    .join(',');
+  const state = land ? [] : [permanent.tapped ? 'tapped' : 'untapped', permanent.summoningSickness ? 'sick' : 'ready', permanent.copy ? 'copy' : ''];
   return [
     permanent.name,
     permanent.expansionSetCode,
     permanent.isToken ? 'token' : 'card',
     permanent.power ?? '',
     permanent.toughness ?? '',
+    counters,
+    ...state,
   ].join('|');
 }
 

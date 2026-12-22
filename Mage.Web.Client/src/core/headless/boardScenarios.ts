@@ -176,6 +176,46 @@ export const BOARD_SCENARIOS: BoardScenario[] = [
     ],
   },
   {
+    id: 'tokens',
+    title: 'Tokens: a copy of a creature (Cackling Counterpart) and plain ones (Raise the Alarm)',
+    steps: [
+      { add: 'BATTLEFIELD', card: 'Grizzly Bears' },
+      lands('Island', 3),
+      lands('Plains', 2),
+      { add: 'HAND', card: 'Cackling Counterpart' },
+      { add: 'HAND', card: 'Raise the Alarm' },
+      { cast: 'Cackling Counterpart', targets: ['Grizzly Bears'] },
+      { resolve: true },
+      { cast: 'Raise the Alarm' },
+      { resolve: true },
+      { capture: 'Made this turn: summoning sick' },
+      { nextTurn: true },
+      { capture: 'A turn later' },
+    ],
+  },
+  {
+    id: 'token-piles',
+    title: 'Soldier tokens in different states: made on two turns, one with a +1/+1 counter, one tapped',
+    steps: [
+      lands('Plains', 4),
+      lands('Forest', 1),
+      { add: 'HAND', card: 'Raise the Alarm' },
+      { cast: 'Raise the Alarm' },
+      { resolve: true },
+      { nextTurn: true },
+      { add: 'HAND', card: 'Raise the Alarm' },
+      { add: 'HAND', card: 'Battlegrowth' },
+      { add: 'HAND', card: 'Pressure Point' },
+      { cast: 'Raise the Alarm' },
+      { resolve: true },
+      { cast: 'Battlegrowth', targets: ['Soldier Token'] },
+      { resolve: true },
+      { cast: 'Pressure Point', targets: ['Soldier Token'] },
+      { resolve: true },
+      { capture: 'Four Soldiers: two made this turn, one with a counter, one tapped' },
+    ],
+  },
+  {
     id: 'trigger-order',
     title: 'Ordering three triggers, two of them alike (two Guttersnipes and a Young Pyromancer)',
     steps: [
@@ -258,4 +298,12 @@ export const BOARD_SCENARIOS: BoardScenario[] = [
       { capture: 'Both Gideons creatures' },
     ],
   },
+];
+
+/** The scenarios by what they show, in the order /dev lists them. Every scenario is in exactly one. */
+export const SCENARIO_TOPICS: { title: string; ids: string[] }[] = [
+  { title: 'Walkers, battles and Sagas', ids: ['planeswalker', 'granted-loyalty', 'walker-creature', 'battle', 'saga', 'saga-creatures', 'transformed-saga'] },
+  { title: 'Card faces', ids: ['animated', 'full-art', 'textless', 'changed-dfc'] },
+  { title: 'Tokens and piles', ids: ['tokens', 'token-piles', 'target-in-pile'] },
+  { title: 'Stack and choices', ids: ['busy-stack', 'trigger-order', 'scry', 'pay-preview'] },
 ];

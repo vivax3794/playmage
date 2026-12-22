@@ -242,6 +242,20 @@
   color: var(--ink-strong);
 }
 
+/* summoning sick: it can't attack or tap yet; dark and ringed to stand out on any art, a copy's pale tint too */
+.markAsleep {
+  width: 28px;
+  height: 28px;
+  background: rgb(22 28 58 / 0.92);
+  color: rgb(236 232 255);
+  box-shadow: 0 0 0 1.5px rgb(236 232 255 / 0.85), 0 2px 6px rgb(0 0 0 / 0.5);
+}
+
+.markAsleep svg {
+  width: 17px;
+  height: 17px;
+}
+
 .counters {
   position: absolute;
   left: 4%;
@@ -534,7 +548,7 @@
 
 /* summoning sick: until it can act, its picture dims and greys a little */
 .asleep > :last-child {
-  filter: saturate(0.55) brightness(0.8);
+  filter: saturate(0.35) brightness(0.62);
   transition: filter var(--dur-quick) linear;
 }
 
