@@ -19,7 +19,7 @@ function passiveTrigger(card: CardView): boolean {
 export const EMPTY_STACK_HISTORY: StackHistory = { next: 0, seen: {} };
 
 /** Who controls a stack object. The servers leave an ability's own controller out: its source's stands in. */
-function controllerOf(card: CardView): string | undefined {
+export function controllerOf(card: CardView): string | undefined {
   return card.controllerId ?? (card as StackAbilityView).sourceCard?.controllerId;
 }
 

@@ -1,4 +1,5 @@
-import type { CardView } from '../../protocol/generated/views';
+import type { CardView, StackAbilityView } from '../../protocol/generated/views';
+import { controllerOf } from './stackHistory';
 import { isTriggerOrderPrompt } from './autoAnswer';
 import { effectText } from './effectKey';
 import type { Command } from './interaction';
@@ -68,6 +69,28 @@ export function savedTriggerOrder(ids: readonly string[], cards: Record<string, 
     .sort((a, b) => a.at - b.at || a.index - b.index)
     .map((each) => each.id);
   return { order, known: ids.every((id) => place(id) !== Infinity) };
+}
+
+/** What drawing a trigger takes, kept with a deck's saved triggers: its text, type and its source's printing. */
+export function triggerSnapshot(card: CardView): CardView {
+  const ability = card as StackAbilityView & { sourceName?: string };
+  const source = ability.sourceCard;
+  return {
+    id: effectText(card),
+    name: card.name,
+    sourceName: ability.sourceName,
+    rules: (card.rules ?? []).filter((line) => !/^(?:<i>)?\s*(?:Related objects|Target on stack):/i.test(line)),
+    abilityType: card.abilityType,
+    sourceCard: source && Object.fromEntries(PRINTING.filter((key) => key in source).map((key) => [key, (source as Record<string, unknown>)[key]])),
+  } as CardView;
+}
+
+/** The source card's fields that draw its printing (CardFace) */
+const PRINTING = ['id', 'name', 'displayName', 'expansionSetCode', 'setCode', 'cardNumber', 'typeText', 'manaCost', 'power', 'toughness', 'cardTypes', 'subTypes', 'superTypes', 'color', 'frameColor', 'rarity', 'isToken'];
+
+/** My triggered abilities on the stack. */
+export function myTriggers(stack: readonly CardView[], me: string | null): CardView[] {
+  return stack.filter((card) => card.abilityType?.startsWith('TRIGGERED') && !!me && controllerOf(card) === me);
 }
 
 /** `order` puts its first trigger on the stack first, so the last one resolves first. */

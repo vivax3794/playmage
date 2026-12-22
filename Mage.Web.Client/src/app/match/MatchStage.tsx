@@ -105,6 +105,8 @@ import { createTablePlayback } from './beats';
 import { CardPicker, ChoicePanel, DungeonViewer, GameOverOverlay, MulliganOverlay, StartingPlayerOverlay, ZoneViewer, type PaymentQuestion } from './Overlays';
 import { useManaQuestion } from './manaQuestion';
 import type { ManaAnswer } from '../../core/game/manaAnswers';
+import { isTriggerOrderPrompt } from '../../core/game/autoAnswer';
+import { myTriggers } from '../../core/game/triggerOrder';
 import { PermanentStack } from './PermanentStack';
 import { clothOf, clothStyle } from './playmats';
 import { arrowTints, landStyleKey, lookCloth, pairsOf, sparkColorOf, stampOf, theirClothBox } from './touches';
@@ -498,6 +500,13 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
   // the deck whose saved answers this game gives and adds to
   const learnsMana = automation.deckAnswers && gameDeckId ? gameDeckId : null;
   const savedMana = useDeckManaAnswers(learnsMana);
+  // the player's triggers, kept to suggest for the deck's trigger order (Saved answers)
+  useEffect(() => {
+    if (!learnsMana) return;
+    const asked = isTriggerOrderPrompt(state.prompt) ? Object.values(state.prompt.cards ?? {}) : [];
+    const cards = [...myTriggers(Object.values(view?.stack ?? {}), playerId), ...asked];
+    if (cards.length > 0) useDeckAnswers.getState().sawTriggers(learnsMana, cards);
+  }, [learnsMana, view?.stack, state.prompt, playerId]);
   const poolRestricted = useSettings((current) => current.settings.autoPayRestricted);
   const learnedMana = useCallback((answer: ManaAnswer) => {
     if (!learnsMana) return;

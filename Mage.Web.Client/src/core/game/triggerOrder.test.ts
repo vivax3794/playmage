@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { CardView } from '../../protocol/generated/views';
 import { parsePrompt, type Prompt } from './prompt';
 import { effectText } from './effectKey';
-import { nextTriggerAnswer, planTriggers, savedTriggerOrder, triggerAsk, withTriggerOrder, type TriggerPlan } from './triggerOrder';
+import { myTriggers, nextTriggerAnswer, planTriggers, savedTriggerOrder, triggerAsk, triggerSnapshot, withTriggerOrder, type TriggerPlan } from './triggerOrder';
 
 /** A trigger as both servers show it: an ability named by its source, with its rules text. */
 interface Trigger {
@@ -84,6 +84,24 @@ describe('trigger order', () => {
     const effect = (id: string) => effectText(cards[id]);
     expect(savedTriggerOrder(['id-0', 'id-1', 'id-2'], cards, [effect('id-2'), effect('id-0'), effect('id-1')])).toEqual({ order: ['id-2', 'id-0', 'id-1'], known: true });
     expect(savedTriggerOrder(['id-0', 'id-1', 'id-2'], cards, [effect('id-1')])).toEqual({ order: ['id-1', 'id-0', 'id-2'], known: false });
+  });
+
+  it('keeps what draws a trigger, known by what it does, without the line about one time it triggered', () => {
+    const echoes = {
+      id: 'stack-1',
+      name: 'Ability',
+      abilityType: 'TRIGGERED_NONMANA',
+      rules: [ECHOES.rule, '<i>Related objects: [Ornithopter]</i>'],
+      sourceCard: { id: 'p1', name: 'Echoes of Eternity', expansionSetCode: 'MH3', cardNumber: '4', controllerId: 'me', counters: [{ name: 'x' }] },
+    } as unknown as CardView;
+    const snapshot = triggerSnapshot(echoes);
+    expect(snapshot.id).toBe(`Echoes of Eternity: ${ECHOES.rule}`);
+    expect(snapshot.rules).toEqual([ECHOES.rule]);
+    expect(snapshot).toMatchObject({ sourceCard: { name: 'Echoes of Eternity', expansionSetCode: 'MH3', cardNumber: '4' } });
+    expect((snapshot as { sourceCard: object }).sourceCard).not.toHaveProperty('counters');
+    expect(myTriggers([echoes], 'me')).toEqual([echoes]);
+    expect(myTriggers([echoes], 'them')).toEqual([]);
+    expect(myTriggers([{ ...echoes, abilityType: 'ACTIVATED_NONMANA' } as CardView], 'me')).toEqual([]);
   });
 
   it('ends at priority', () => {

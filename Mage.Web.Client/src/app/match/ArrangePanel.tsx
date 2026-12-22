@@ -23,6 +23,10 @@ export interface ArrangePile {
   /** what the pile goes onto (the library, the stack), drawn beside it */
   anchor?: ReactNode;
   anchorAt?: 'left' | 'right';
+  /** shown while the pile is empty */
+  empty?: string;
+  /** a pile whose order means nothing: no arrows */
+  unordered?: boolean;
 }
 
 export interface ArrangeItem {
@@ -67,28 +71,21 @@ function Face({ card, sleeve }: { card: CardView; sleeve: string }) {
 }
 
 /**
- * Cards (or abilities) laid out in one or two rows to order at once, each row beside what it goes onto. With two
- * rows, a click moves a card to the other; dragging, or a card's arrows, orders them.
+ * Cards (or abilities) in one or two rows, each beside what it goes onto. With two rows, a click moves a card to the
+ * other; dragging, or a card's arrows, orders them.
  */
-export function ArrangePanel({ title, hint, piles: rows, initial, items, sleeve, peeking, onPeekChange, onConfirm, header, footer }: {
-  title: string;
-  hint: string;
+export function ArrangeRows({ piles: rows, value: piles, onChange, items, sleeve, compact = false }: {
   piles: ArrangePile[];
-  initial: Piles;
+  value: Piles;
+  onChange(piles: Piles): void;
   items: Record<string, ArrangeItem>;
   sleeve: string;
-  peeking: boolean;
-  onPeekChange(peeking: boolean): void;
-  /** the rows as arranged, left to right */
-  onConfirm(piles: Piles): void;
-  header?: ReactNode;
-  footer?: ReactNode;
+  /** smaller cards, for a dialog rather than the table */
+  compact?: boolean;
 }) {
   const t = useT();
-  const keyboard = useChoiceKeyboard(!peeking);
   const stage = useStage();
   const setZoom = useMatchUi((state) => state.setZoom);
-  const [piles, setPiles] = useState<Piles>(initial);
   // the item held, where its copy floats on screen and where it would land
   const [drag, setDrag] = useState<{ id: string; left: number; top: number; width: number; spot: Spot | null } | null>(null);
   // the gesture lives in a ref: pointer events can arrive faster than React re-renders
@@ -97,22 +94,14 @@ export function ArrangePanel({ title, hint, piles: rows, initial, items, sleeve,
   const dragged = useRef(false);
   const split = rows.length > 1;
 
-  if (peeking) {
-    return (
-      <div className={shared.peek}>
-        <Button variant="decision" onClick={() => onPeekChange(false)}>{t('match.arrange.backToChoice')}</Button>
-      </div>
-    );
-  }
-
-  const shift = (pile: PileKey, id: string, by: -1 | 1) => setPiles((current) => {
-    const list = [...current[pile]];
+  const shift = (pile: PileKey, id: string, by: -1 | 1) => {
+    const list = [...piles[pile]];
     const at = list.indexOf(id);
     const to = at + by;
-    if (at < 0 || to < 0 || to >= list.length) return current;
+    if (at < 0 || to < 0 || to >= list.length) return;
     [list[at], list[to]] = [list[to], list[at]];
-    return { ...current, [pile]: list };
-  });
+    onChange({ ...piles, [pile]: list });
+  };
 
   const onPointerDown = (id: string) => (event: ReactPointerEvent<HTMLElement>) => {
     if (event.button !== 0) return;
@@ -151,7 +140,7 @@ export function ArrangePanel({ title, hint, piles: rows, initial, items, sleeve,
     if (!current?.moved) return;
     dragged.current = true;
     const spot = spotAt(event.clientX, event.clientY, event.currentTarget);
-    if (spot && (split || spot.pile === 'top')) setPiles((now) => moved(now, current.id, spot));
+    if (spot && (split || spot.pile === 'top')) onChange(moved(piles, current.id, spot));
     setDrag(null);
   };
   const onPointerCancel = () => {
@@ -159,7 +148,7 @@ export function ArrangePanel({ title, hint, piles: rows, initial, items, sleeve,
     setDrag(null);
   };
 
-  const row = ({ key: pile, label, anchor, anchorAt }: ArrangePile) => {
+  const row = ({ key: pile, label, anchor, anchorAt, empty, unordered = false }: ArrangePile) => {
     const other = rows.find((each) => each.key !== pile);
     const list = piles[pile];
     const landing = drag?.spot?.pile === pile ? drag.spot : null;
@@ -170,7 +159,7 @@ export function ArrangePanel({ title, hint, piles: rows, initial, items, sleeve,
         <div className={styles.lane}>
           {side === 'left' && <div className={styles.anchor}>{anchor}</div>}
           <ol className={[styles.row, side === 'right' ? styles.towardRight : ''].join(' ')}>
-            {list.length === 0 && !landing && <li className={styles.empty}>{t('match.arrange.empty')}</li>}
+            {list.length === 0 && !landing && <li className={styles.empty}>{empty ?? t('match.arrange.empty')}</li>}
             {list.map((id, index) => {
               const item = items[id];
               const name = item?.name ?? '';
@@ -196,7 +185,7 @@ export function ArrangePanel({ title, hint, piles: rows, initial, items, sleeve,
                         dragged.current = false;
                         return;
                       }
-                      if (other) setPiles((current) => moved(current, id, { pile: other.key, before: null }));
+                      if (other) onChange(moved(piles, id, { pile: other.key, before: null }));
                     }}
                     onPointerEnter={(event) => {
                       if (item && event.pointerType !== 'touch' && !drag) setZoom({ card: item.card, x: event.clientX, y: event.clientY, sleeve, anchor: event.currentTarget });
@@ -206,14 +195,16 @@ export function ArrangePanel({ title, hint, piles: rows, initial, items, sleeve,
                     {item && <Face card={item.card} sleeve={sleeve} />}
                     {(item?.count ?? 1) > 1 && <span className={styles.count} aria-hidden="true">×{item.count}</span>}
                   </button>
-                  <span className={styles.arrows}>
-                    <Button variant="quiet" size="sm" aria-label={t('match.arrange.earlier', { name })} disabled={index === 0} onClick={() => shift(pile, id, -1)}>
-                      <ChevronLeft size={18} aria-hidden="true" />
-                    </Button>
-                    <Button variant="quiet" size="sm" aria-label={t('match.arrange.later', { name })} disabled={index === list.length - 1} onClick={() => shift(pile, id, 1)}>
-                      <ChevronRight size={18} aria-hidden="true" />
-                    </Button>
-                  </span>
+                  {!unordered && (
+                    <span className={styles.arrows}>
+                      <Button variant="quiet" size="sm" aria-label={t('match.arrange.earlier', { name })} disabled={index === 0} onClick={() => shift(pile, id, -1)}>
+                        <ChevronLeft size={18} aria-hidden="true" />
+                      </Button>
+                      <Button variant="quiet" size="sm" aria-label={t('match.arrange.later', { name })} disabled={index === list.length - 1} onClick={() => shift(pile, id, 1)}>
+                        <ChevronRight size={18} aria-hidden="true" />
+                      </Button>
+                    </span>
+                  )}
                 </li>,
               ];
             })}
@@ -227,6 +218,47 @@ export function ArrangePanel({ title, hint, piles: rows, initial, items, sleeve,
 
   const held = drag ? items[drag.id] : undefined;
   return (
+    <div className={[styles.rows, compact ? styles.compact : ''].join(' ')}>
+      {rows.map(row)}
+      {/* the held card floats above the scaled stage and the rows that would clip it, in screen pixels */}
+      {drag && held && createPortal(
+        <div className={styles.ghost} style={{ left: drag.left, top: drag.top, width: drag.width }} aria-hidden="true">
+          <Face card={held.card} sleeve={sleeve} />
+        </div>,
+        document.body,
+      )}
+    </div>
+  );
+}
+
+/** ArrangeRows as a decision on the table: arranged from `initial`, given back on Done. */
+export function ArrangePanel({ title, hint, piles: rows, initial, items, sleeve, peeking, onPeekChange, onConfirm, header, footer }: {
+  title: string;
+  hint: string;
+  piles: ArrangePile[];
+  initial: Piles;
+  items: Record<string, ArrangeItem>;
+  sleeve: string;
+  peeking: boolean;
+  onPeekChange(peeking: boolean): void;
+  /** the rows as arranged, left to right */
+  onConfirm(piles: Piles): void;
+  header?: ReactNode;
+  footer?: ReactNode;
+}) {
+  const t = useT();
+  const keyboard = useChoiceKeyboard(!peeking);
+  const [piles, setPiles] = useState<Piles>(initial);
+
+  if (peeking) {
+    return (
+      <div className={shared.peek}>
+        <Button variant="decision" onClick={() => onPeekChange(false)}>{t('match.arrange.backToChoice')}</Button>
+      </div>
+    );
+  }
+
+  return (
     <div ref={keyboard} tabIndex={-1} className={shared.scrim} role="dialog" aria-modal="true" aria-label={title}>
       <div className={[shared.panel, shared.panelWide].join(' ')}>
         <header className={shared.panelHead}>
@@ -235,19 +267,12 @@ export function ArrangePanel({ title, hint, piles: rows, initial, items, sleeve,
           <Button variant="quiet" size="sm" onClick={() => onPeekChange(true)}>{t('match.arrange.seeBoard')}</Button>
         </header>
         <p className={shared.panelText}>{hint}</p>
-        {rows.map(row)}
+        <ArrangeRows piles={rows} value={piles} onChange={setPiles} items={items} sleeve={sleeve} />
         <footer className={shared.panelFoot}>
           {footer}
           <Button data-primary variant="decision" size="lg" onClick={() => onConfirm(piles)}>{t('match.arrange.done')}</Button>
         </footer>
       </div>
-      {/* the held card floats above the scaled stage and the rows that would clip it, in screen pixels */}
-      {drag && held && createPortal(
-        <div className={styles.ghost} style={{ left: drag.left, top: drag.top, width: drag.width }} aria-hidden="true">
-          <Face card={held.card} sleeve={sleeve} />
-        </div>,
-        document.body,
-      )}
     </div>
   );
 }

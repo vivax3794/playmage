@@ -10,6 +10,17 @@ import './matchMessages';
 import shared from './Overlays.module.css';
 import styles from './TriggerOrderPanel.module.css';
 
+/** The stack triggers go onto, sized like a card, beside an order of triggers. */
+export function StackPicture() {
+  const t = useT();
+  return (
+    <div className={styles.stack} role="img" aria-label={t('match.triggers.stack')}>
+      <Layers size={44} aria-hidden="true" />
+      <span>{t('match.triggers.stack')}</span>
+    </div>
+  );
+}
+
 /**
  * Simultaneous triggers ordered at once, beside the stack they go onto: the leftmost goes on first, so the rightmost
  * resolves first. Identical triggers move as one card unless the player splits them.
@@ -35,12 +46,7 @@ export function TriggerOrderPanel({ ids, cards, sleeve, peeking, onPeekChange, o
     const name = triggerLabel(cards[id]);
     return [id, { card: cards[id], name: members.length > 1 ? t('match.triggers.group', { name, count: members.length }) : name, count: members.length }];
   }));
-  const stack = (
-    <div className={styles.stack} role="img" aria-label={t('match.triggers.stack')}>
-      <Layers size={44} aria-hidden="true" />
-      <span>{t('match.triggers.stack')}</span>
-    </div>
-  );
+  const stack = <StackPicture />;
   const canGroup = groups.size < ids.length || !grouped;
   return (
     <ArrangePanel

@@ -1,3 +1,32 @@
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* in a dialog: page-sized cards and text rather than the table's */
+.compact .pileTitle,
+.compact .empty {
+  font-size: var(--text-sm);
+}
+
+.compact .row {
+  gap: 10px;
+  min-height: 0;
+}
+
+.compact .slot {
+  flex-basis: 120px;
+}
+
+.compact .anchor {
+  flex-basis: 96px;
+}
+
+.compact .count {
+  font-size: var(--text-sm);
+}
+
 .pile {
   display: flex;
   flex-direction: column;
