@@ -128,6 +128,8 @@ const router = createBrowserRouter([
   ...(import.meta.env.DEV ? [{ path: '/dev/combat', lazy: () => import('./dev/CombatScene').then((m) => ({ Component: m.CombatScene })) }] : []),
   // dev builds only: permanents changed from their printing, on a still board
   ...(import.meta.env.DEV ? [{ path: '/dev/board', lazy: () => import('./dev/BoardScene').then((m) => ({ Component: m.BoardScene })) }] : []),
+  // dev builds only: boards a real server sent, saved by the board scenarios
+  ...(import.meta.env.DEV ? [{ path: '/dev/capture', lazy: () => import('./dev/CaptureScene').then((m) => ({ Component: m.CaptureScene })) }] : []),
   // dev builds only: Atelier custom art treatments & WebGL2 finish lab
   ...(import.meta.env.DEV ? [
     { path: '/dev/atelier', lazy: () => import('./career/AtelierLabScreen').then((m) => ({ Component: m.AtelierLabScreen })) },

@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { BOARD_SCENARIOS } from '../../core/headless/boardScenarios';
 import styles from './DevScreen.module.css';
 
 type Page = { title: string; path: string; about: string; links?: { label: string; to: string }[] };
@@ -32,6 +33,14 @@ const PAGES: Page[] = [
       'Board: land, token, counters, walker',
     ].map((scene) => ({ label: scene, to: `/dev/combat?scene=${encodeURIComponent(scene)}` })),
   },
+  ...BOARD_SCENARIOS.map((scenario) => ({
+    title: scenario.title,
+    path: `/dev/capture?id=${scenario.id}`,
+    about: 'Boards a real server sent, saved by the board scenarios (core/headless/boardScenarios.ts).',
+    links: scenario.steps
+      .flatMap((step) => ('capture' in step ? [step.capture] : []))
+      .map((label, index) => ({ label, to: `/dev/capture?id=${scenario.id}&step=${index}` })),
+  })),
   { title: 'Signature effects', path: '/dev/vfx', about: 'Every signature effect on a mock table.' },
   { title: 'Atelier lab', path: '/dev/atelier', about: 'Custom art treatments and WebGL finishes.' },
 ];

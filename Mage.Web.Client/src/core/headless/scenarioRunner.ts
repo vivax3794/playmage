@@ -1,0 +1,266 @@
+import { createApi } from '../../protocol/generated/api';
+import type { GameView, PermanentView } from '../../protocol/generated/views';
+import { GameSession, type GameSessionState } from '../game/gameSession';
+import type { Command } from '../game/interaction';
+import { EventBus } from '../rpc/EventBus';
+import { RpcClient } from '../rpc/RpcClient';
+import { deck } from './botGame';
+import type { BoardScenario, ScenarioStep } from './boardScenarios';
+import { chooseBotCommand } from './simpleBot';
+
+export interface BoardCapture {
+  label: string;
+  view: GameView;
+}
+
+export interface ScenarioCaptures {
+  id: string;
+  title: string;
+  captures: BoardCapture[];
+}
+
+/** what the runner plays with: lands nobody casts anything with, so the board holds only the scenario's cards */
+const DECK = deck('Scenario lands', [[40, 'Wastes']]);
+const SETTLE_MS = 400;
+const STEP_MS = 30_000;
+
+/**
+ * Plays one scenario on a server against its AI, through the client core as the app does, and returns the board at
+ * each of its captures, as the server sent it.
+ */
+export async function playScenario(serverUrl: string, scenario: BoardScenario, userName: string, log: (line: string) => void = () => undefined): Promise<ScenarioCaptures> {
+  const rpc = new RpcClient({ stateDiffs: true });
+  const bus = new EventBus(rpc);
+  const api = createApi(rpc);
+  await rpc.connect(serverUrl);
+  let session: GameSession | null = null;
+  try {
+    if (!await api.connectUser(userName, 'testpass')) throw new Error(`${userName} could not sign in`);
+    const roomId = await api.serverGetMainRoomId();
+    const started = new Promise<{ gameId?: string; playerId?: string }>((resolve) => bus.on('START_GAME', (message) => resolve(message as { gameId?: string; playerId?: string })));
+    const table = await api.roomCreateTable(roomId, {
+      name: `Scenario ${scenario.id}`.slice(0, 30),
+      gameType: 'Two Player Duel',
+      deckType: 'Constructed - Freeform',
+      winsNeeded: 1,
+      playerTypes: ['HUMAN', 'COMPUTER_MAD'],
+    });
+    if (!table.tableId) throw new Error('no table');
+    const playDeck = scenario.deck
+      ? { name: scenario.id, cards: scenario.deck.map(([amount, cardName, setCode, cardNumber]) => ({ amount, cardName, setCode, cardNumber })), sideboard: [] }
+      : DECK;
+    if (!await api.roomJoinTable(roomId, table.tableId, userName, 'HUMAN', 1, playDeck)) throw new Error('seat refused');
+    if (!await api.roomJoinTable(roomId, table.tableId, `AI ${userName}`.slice(0, 14), 'COMPUTER_MAD', 2, DECK)) throw new Error('AI seat refused');
+    if (!await api.matchStart(roomId, table.tableId)) throw new Error('match did not start');
+    const start = await withTimeout(started, 60_000, 'no START_GAME');
+    if (!start.gameId) throw new Error('no game id');
+    const gameId = start.gameId;
+    const game = new GameSession(api, bus, { gameId, playerId: start.playerId ?? null, mode: 'play' });
+    session = game;
+    await api.gameJoin(gameId);
+
+    const captures: BoardCapture[] = [];
+    await toMyMain(game, false);
+    for (const step of scenario.steps) {
+      log(`${scenario.id}: ${JSON.stringify(step)}`);
+      await play(game, step, captures, (tool, card, amount) => api.gamePractice(gameId, tool, card, amount).then(() => undefined));
+    }
+    await game.respond({ type: 'action', action: 'CONCEDE' }).catch(() => undefined);
+    return { id: scenario.id, title: scenario.title, captures };
+  } finally {
+    session?.dispose();
+    await api.disconnectSession(false).catch(() => undefined);
+    rpc.disconnect();
+  }
+}
+
+async function play(
+  game: GameSession,
+  step: ScenarioStep,
+  captures: BoardCapture[],
+  practice: (tool: string, card: string, amount: number) => Promise<void>,
+): Promise<void> {
+  if ('capture' in step) {
+    const view = game.getState().view;
+    if (!view) throw new Error('no board to capture');
+    captures.push({ label: step.capture, view: JSON.parse(JSON.stringify(view)) as GameView });
+    return;
+  }
+  if ('add' in step) {
+    const amount = step.amount ?? 1;
+    const count = (state: GameSessionState) => (step.add === 'HAND' ? handCards(state.view) : myPermanents(state.view)).filter((card) => card.name === step.card).length;
+    const before = count(game.getState());
+    await practice(step.add, step.card, amount);
+    await until(game, (state) => count(state) >= before + amount, `${step.card} never arrived`);
+    await settle(game, []);
+    return;
+  }
+  if ('cast' in step) {
+    const card = handCards(game.getState().view).find((each) => each.name === step.cast);
+    if (!card?.id) throw new Error(`${step.cast} is not in hand`);
+    await answer(game, { type: 'uuid', id: card.id });
+    await settle(game, [...(step.targets ?? [])]);
+    return;
+  }
+  if ('activate' in step) {
+    const permanent = myPermanents(game.getState().view).find((each) => each.name === step.activate);
+    if (!permanent?.id) throw new Error(`${step.activate} is not on the battlefield`);
+    await answer(game, { type: 'uuid', id: permanent.id });
+    await settle(game, [...(step.targets ?? [])], step.ability, permanent.id);
+    return;
+  }
+  if ('resolve' in step) {
+    const stackSize = (state: GameSessionState) => Object.keys(state.view?.stack ?? {}).length;
+    if (stackSize(game.getState()) === 0) {
+      if (step.resolve === 'all') return;
+      throw new Error('nothing on the stack to resolve');
+    }
+    do {
+      const state = game.getState();
+      const stack = stackSize(state);
+      const pass = state.interaction.mainButton?.command;
+      if (!pass) throw new Error('no way to pass priority');
+      await answer(game, pass);
+      await until(game, (now) => stackSize(now) < stack || (now.interaction.mode !== 'priority' && now.interaction.mode !== 'waiting'), 'the stack never resolved');
+      await settle(game, []);
+    } while (step.resolve === 'all' && stackSize(game.getState()) > 0);
+    return;
+  }
+  await toMyMain(game, true);
+}
+
+/** Answers whatever the game asks until the player has priority again: targets by name, an ability by its text. */
+async function settle(game: GameSession, targets: string[], ability?: string, paying?: string): Promise<void> {
+  const deadline = Date.now() + STEP_MS;
+  // mana sources tapped for this step: a source the server lists but won't take isn't clicked again
+  const tried = new Set<string>(paying ? [paying] : []);
+  for (;;) {
+    if (Date.now() > deadline) throw new Error(`stuck at "${game.getState().interaction.headline}"`);
+    const state = await quiet(game);
+    if (state.gameOver) throw new Error(`the game ended: ${state.gameOver}`);
+    const { interaction, view } = state;
+    if (interaction.mode === 'priority') return;
+    let command: Command | null = null;
+    const prompt = interaction.prompt;
+    if (interaction.mode === 'payMana') {
+      const lands = myPermanents(view).filter((each) => each.id && !tried.has(each.id) && interaction.clickable.has(each.id));
+      const source = lands.find((each) => (each.cardTypes ?? []).includes('LAND') && !(each.cardTypes ?? []).includes('CREATURE')) ?? lands[0];
+      if (source?.id) {
+        tried.add(source.id);
+        command = { type: 'uuid', id: source.id };
+      }
+    } else if (prompt?.kind === 'chooseAbility' && ability) {
+      const chosen = prompt.choices.find((choice) => choice.text.toLowerCase().includes(ability.toLowerCase()));
+      if (!chosen) throw new Error(`no ability with "${ability}": ${prompt.choices.map((choice) => choice.text).join(' | ')}`);
+      command = { type: 'uuid', id: chosen.id };
+    } else if ((interaction.mode === 'target' || interaction.mode === 'pickCards') && prompt?.kind === 'target' && targets.length > 0) {
+      const wanted = targets[0];
+      const id = prompt.targets.find((each) => !interaction.selected.has(each) && nameOf(view, each) === wanted);
+      if (id) {
+        targets.shift();
+        command = { type: 'uuid', id };
+      } else if (interaction.selected.size > 0 && interaction.mainButton) {
+        command = interaction.mainButton.command;
+      }
+    }
+    command ??= chooseBotCommand(view, interaction);
+    if (!command) throw new Error(`nothing to answer "${interaction.headline}" (${interaction.mode})`);
+    await answer(game, command);
+  }
+}
+
+/** Passes until the player has priority in their own first main phase with an empty stack (`next`: of their next turn). */
+async function toMyMain(game: GameSession, next: boolean): Promise<void> {
+  const turn = game.getState().view?.turn ?? 0;
+  const deadline = Date.now() + 120_000;
+  for (;;) {
+    if (Date.now() > deadline) throw new Error('never got to a main phase');
+    const state = await quiet(game);
+    if (state.gameOver) throw new Error(`the game ended: ${state.gameOver}`);
+    const { view, interaction } = state;
+    const mine = view?.activePlayerId === view?.myPlayerId;
+    const empty = Object.keys(view?.stack ?? {}).length === 0;
+    if (interaction.mode === 'priority' && mine && view?.step === 'PRECOMBAT_MAIN' && empty && (!next || (view?.turn ?? 0) > turn)) return;
+    const command = interaction.mode === 'priority'
+      ? interaction.mainButton?.command ?? { type: 'boolean', value: false }
+      : chooseBotCommand(view, interaction);
+    if (!command) throw new Error(`nothing to answer "${interaction.headline}" (${interaction.mode})`);
+    await answer(game, command);
+  }
+}
+
+async function answer(game: GameSession, command: Command): Promise<void> {
+  const before = game.getState();
+  await game.respond(command);
+  await until(game, (state) => state !== before && !state.awaitingServer && (state.interaction !== before.interaction || state.view !== before.view), 'the server never answered');
+}
+
+/** The state once nothing has changed for a moment and the player is being asked something. */
+function quiet(game: GameSession): Promise<GameSessionState> {
+  return new Promise((resolve, reject) => {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const give = setTimeout(() => {
+      stop();
+      reject(new Error(`no question within ${STEP_MS} ms: "${game.getState().interaction.headline}"`));
+    }, STEP_MS);
+    const check = () => {
+      if (timer) clearTimeout(timer);
+      const state = game.getState();
+      if (state.awaitingServer || (state.interaction.mode === 'waiting' && !state.gameOver)) return;
+      timer = setTimeout(() => {
+        stop();
+        resolve(game.getState());
+      }, SETTLE_MS);
+    };
+    const unsubscribe = game.store.subscribe(check);
+    const stop = () => {
+      clearTimeout(give);
+      if (timer) clearTimeout(timer);
+      unsubscribe();
+    };
+    check();
+  });
+}
+
+function until(game: GameSession, done: (state: GameSessionState) => boolean, failure: string): Promise<void> {
+  return withTimeout(new Promise<void>((resolve) => {
+    const check = () => {
+      if (!done(game.getState())) return;
+      unsubscribe();
+      resolve();
+    };
+    const unsubscribe = game.store.subscribe(check);
+    check();
+  }), STEP_MS, failure);
+}
+
+function withTimeout<T>(promise: Promise<T>, ms: number, failure: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(failure)), ms);
+    promise.then((value) => {
+      clearTimeout(timer);
+      resolve(value);
+    }, (error: unknown) => {
+      clearTimeout(timer);
+      reject(error instanceof Error ? error : new Error(String(error)));
+    });
+  });
+}
+
+function myPermanents(view: GameView | null | undefined): PermanentView[] {
+  const me = view?.players?.find((player) => player.playerId === view.myPlayerId);
+  return Object.values(me?.battlefield ?? {});
+}
+
+function handCards(view: GameView | null | undefined) {
+  return Object.values(view?.myHand ?? {});
+}
+
+function nameOf(view: GameView | null | undefined, id: string): string | undefined {
+  for (const player of view?.players ?? []) {
+    if (player.playerId === id) return player.name;
+    const permanent = player.battlefield?.[id];
+    if (permanent) return permanent.name;
+  }
+  return view?.myHand?.[id]?.name;
+}
