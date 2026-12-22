@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useStore } from 'zustand';
 import { GameSession } from '../../core/game/gameSession';
+import { BOARD_SCENARIOS, SCENARIO_TOPICS } from '../../core/headless/boardScenarios';
 import type { BoardCapture, ScenarioCaptures } from '../../core/headless/scenarioRunner';
 import { EventBus } from '../../core/rpc/EventBus';
 import type { ServerEvent } from '../../core/rpc/RpcClient';
@@ -17,6 +18,8 @@ import { MatchStage } from '../match/MatchStage';
 const GAME_ID = 'dev-capture';
 
 const CAPTURES = import.meta.glob<ScenarioCaptures>('./captures/*.json', { import: 'default' });
+
+const TITLES = new Map(BOARD_SCENARIOS.map((scenario) => [scenario.id, scenario.title]));
 
 /** a session fed only the saved board, and its question if it has one */
 function sessionFor(capture: BoardCapture): GameSession {
@@ -78,7 +81,14 @@ export function CaptureScene() {
   return (
     <div style={{ position: 'fixed', inset: 0, display: 'flex', flexDirection: 'column', background: '#0d1716' }}>
       <div data-testid="capture-steps" style={{ position: 'absolute', top: 0, left: 340, right: 340, zIndex: 10000, background: 'rgb(13 23 22 / 0.8)', display: 'flex', flexWrap: 'wrap', gap: 6, padding: 8, color: '#eee', fontFamily: 'system-ui', fontSize: 13 }}>
-        <strong style={{ alignSelf: 'center' }}>{captures?.title}</strong>
+        <Link to="/dev" style={{ alignSelf: 'center', color: '#eee' }}>Dev scenes</Link>
+        <select aria-label="Scenario" value={id} onChange={(event) => setParams({ id: event.target.value, step: '0' })} style={{ maxWidth: 360 }}>
+          {SCENARIO_TOPICS.map((topic) => (
+            <optgroup key={topic.title} label={topic.title}>
+              {topic.ids.map((each) => <option key={each} value={each}>{TITLES.get(each) ?? each}</option>)}
+            </optgroup>
+          ))}
+        </select>
         {captures?.captures.map((each, index) => (
           <button key={each.label} type="button" onClick={() => setParams({ id, step: String(index) })} style={{ fontWeight: each === capture ? 700 : 400 }}>{each.label}</button>
         ))}
