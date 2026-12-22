@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, test } from 'vitest';
 import type { CardView } from '../../protocol/generated/views';
-import { AbilityCard, ChosenModesText } from './AbilityCard';
+import { AbilityCard, ModesCard } from './AbilityCard';
 
 const trigger = (source: Record<string, string>) => ({
   id: 'a1',
@@ -12,12 +12,20 @@ const trigger = (source: Record<string, string>) => ({
 }) as unknown as CardView;
 
 describe('AbilityCard', () => {
-  test('prints the ability over its source card', () => {
-    render(<AbilityCard ability={trigger({ name: 'Thought-Knot Seer', typeText: 'Creature — Eldrazi', expansionSetCode: 'OGW', cardNumber: '9' })} />);
-    // the source's own card: its type line (drawn while its picture loads), with the ability's text over it
-    expect(screen.getByText('Creature — Eldrazi')).toBeTruthy();
-    expect(screen.getByText(/target opponent reveals their hand/)).toBeTruthy();
+  test("writes the source's name, the kind of ability and its text over the source's art", () => {
+    const { container } = render(<AbilityCard ability={trigger({ name: 'Thought-Knot Seer', expansionSetCode: 'OGW', cardNumber: '9' })} />);
+    // the battlefield's face of the source: its art in a rim of its colour
+    expect(container.querySelector('[data-compact]')).toBeTruthy();
+    expect(screen.getAllByText('Thought-Knot Seer').length).toBeGreaterThan(0);
     expect(screen.getByText('Triggered ability')).toBeTruthy();
+    expect(screen.getByText(/target opponent reveals their hand/)).toBeTruthy();
+  });
+
+  test('sets a loyalty cost apart, as the card prints it', () => {
+    const minus = { ...trigger({ name: 'Garruk Wildspeaker', expansionSetCode: 'M10', cardNumber: '183' }), abilityType: 'ACTIVATED_NONMANA', rules: ['-1: Create a 3/3 green Beast creature token.'] } as unknown as CardView;
+    const { container } = render(<AbilityCard ability={minus} />);
+    expect(container.querySelector('[class*="loyalty"]')?.textContent).toMatch(/1/);
+    expect(screen.getByText('Activated ability')).toBeTruthy();
   });
 
   test('shows only the chosen modes of a modal spell or ability', () => {
@@ -25,15 +33,12 @@ describe('AbilityCard', () => {
       id: 's1', name: "Kozilek's Command", expansionSetCode: 'OGW', cardNumber: '4',
       rules: ['Choose two —', 'Chosen mode: Target player creates two 0/1 Eldrazi Scion tokens.', 'Chosen mode: Target player scries 4.'],
     } as unknown as CardView;
-    render(<ChosenModesText spell={command} />);
+    const { container } = render(<ModesCard spell={command} />);
+    expect(container.querySelector('[data-compact]')).toBeTruthy();
+    expect(screen.getAllByText("Kozilek's Command").length).toBeGreaterThan(0);
     expect(screen.getByText('Chosen modes')).toBeTruthy();
-    expect(screen.getByText(/scries 4/)).toBeTruthy();
-    expect(screen.queryByText(/Choose two/)).toBeNull();
-  });
-
-  test('draws nothing over a spell with no chosen modes', () => {
-    const { container } = render(<ChosenModesText spell={{ id: 's2', name: 'Ornithopter', rules: ['Flying'] } as CardView} />);
-    expect(container.textContent).toBe('');
+    expect(container.textContent).toContain('scries 4');
+    expect(container.textContent).not.toContain('Choose two');
   });
 
   test('prints a plain card for a source with no printing', () => {

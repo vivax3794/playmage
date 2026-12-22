@@ -2,8 +2,8 @@ import { useLayoutEffect, useMemo, useRef } from 'react';
 import type { CardView, GameView } from '../../protocol/generated/views';
 import { isStackAbility } from '../../core/game/cards';
 import { stackSourceId } from '../../core/game/promptSource';
-import { describeStackTargets } from '../../core/game/stackTargets';
-import { AbilityCard, ChosenModesText } from '../ui/AbilityCard';
+import { chosenModes, describeStackTargets } from '../../core/game/stackTargets';
+import { AbilityCard, ModesCard } from '../ui/AbilityCard';
 import { CardFace } from '../ui/CardFace';
 import { useCardStyleFxMode } from '../ui/cardTreatments/TableLightContext';
 import { zoneKeys } from './boardModel';
@@ -129,7 +129,9 @@ function StackItem({ item, index, total, clickable, selected, sleeve, onClick, o
     >
       {ability
         ? <AbilityCard ability={item} sleeve={sleeve} />
-        : <CardFace card={face} sleeve={sleeve} size="normal" entering={fxMode !== 'still'} overlay={<ChosenModesText spell={item} />} />}
+        : chosenModes(item).length > 0
+          ? <ModesCard spell={item} sleeve={sleeve} />
+          : <CardFace card={face} sleeve={sleeve} size="normal" entering={fxMode !== 'still'} />}
       {index === 0 && <span className={styles.next}>Resolving next</span>}
     </li>
   );

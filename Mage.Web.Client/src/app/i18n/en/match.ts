@@ -229,6 +229,8 @@ export default {
   // the hovered card's keywords and mechanics, explained beside it
   'match.zoom.mechanics': 'Mechanics',
   'match.zoom.copyOf': 'The card itself',
+  'match.zoom.source': 'Its source',
+  'match.zoom.printed': 'As printed',
   // a Room's doors on the board
   'match.room.doors': 'Doors',
   'match.room.unlocked': '{name}: unlocked',

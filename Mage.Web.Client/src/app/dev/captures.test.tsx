@@ -99,6 +99,14 @@ describe('captured boards', () => {
     unmount();
   });
 
+  test("an ability zooms as its face, with its source's printing beside it", async () => {
+    const { zoom, unmount } = await zoomed('planeswalker', 1, 'Ability');
+    expect(zoom.textContent).toContain('Garruk Wildspeaker');
+    expect(zoom.textContent).toContain('Activated ability');
+    expect(zoom.querySelector('figcaption')?.textContent).toBe('Its source');
+    unmount();
+  });
+
   for (const [file, scenario] of Object.entries(FILES)) {
     scenario.captures.forEach((capture, step) => {
       test(`${scenario.id}: ${capture.label}`, async () => {

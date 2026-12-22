@@ -71,6 +71,8 @@ export interface CardFaceProps {
    * style or painted land its player wears shows as usual.
    */
   compact?: boolean;
+  /** with compact: the art without the card's name, for a face that writes its own (an ability on the stack) */
+  nameless?: boolean;
   className?: string;
   style?: CSSProperties;
 }
@@ -92,6 +94,7 @@ export function CardFace({
   entering,
   overlay,
   compact,
+  nameless,
   className,
   style,
 }: CardFaceProps) {
@@ -298,7 +301,7 @@ export function CardFace({
               />
             )}
             {showImage && painted && <span className={styles.landBand} aria-hidden="true"><span>{name}</span></span>}
-            {showImage && cropped && (
+            {showImage && cropped && !nameless && (
               <span className={styles.compactName} data-stats={printsPowerToughness(card) || ownNumber(card) !== null || card.subTypes?.includes('SAGA' as SubType) || undefined} aria-hidden="true">{name}</span>
             )}
             {showImage && activeStyle && !activeStyle.framed && (

@@ -2,9 +2,9 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CardView, GameView, PermanentView } from '../../protocol/generated/views';
 import { isStackAbility, printsPowerToughness } from '../../core/game/cards';
 import { explainCard, splitRules } from '../../core/game/glossary';
-import { describeStackTargets } from '../../core/game/stackTargets';
+import { chosenModes, describeStackTargets } from '../../core/game/stackTargets';
 import { cardChanges, changedFrom, type ChangedLine } from '../../core/game/cardChanges';
-import { AbilityCard, ChosenModesText } from '../ui/AbilityCard';
+import { AbilityCard, ModesCard } from '../ui/AbilityCard';
 import { useLookedUpPrinting } from '../decks/cardInfo';
 import { showsBackFace } from '../../core/images/imageLinks';
 import { CardFace } from '../ui/CardFace';
@@ -113,6 +113,10 @@ export function CardZoom({ large = false, big = false, view, attackTargets }: {
   const changes = base ? cardChanges(card, base) : null;
   // a Clone is drawn as what it copies; the card it really is goes beside it (a token copy has no card of its own)
   const itself = permanent && card.copy && card.original && card.original.name !== card.name ? card.original : null;
+  // an ability's source, as printed, beside the ability
+  const source = isStackAbility(shown.card) && shown.card.sourceCard?.expansionSetCode ? shown.card.sourceCard : null;
+  // a modal spell as cast shows only its chosen modes; the card as printed goes beside it
+  const modal = !ability && chosenModes(card).length > 0;
   const back = card.secondCardFace;
   // a face-down permanent the player may not look at comes without a name
   const unseen = Boolean(card.faceDown && !card.name);
@@ -124,10 +128,10 @@ export function CardZoom({ large = false, big = false, view, attackTargets }: {
   const point = toStagePoint(stage, shown.x, shown.y);
   const pointerRight = point.x > stage.width / 2;
   // a second face sits beside the first: the zoom is that much wider
-  const span = (back && card.transformable) || itself ? width * 1.62 + 12 : width;
+  const span = (back && card.transformable) || itself || source || modal ? width * 1.62 + 12 : width;
   const left = large
     ? (pointerRight ? EDGE : stage.width - span - EDGE)
-    : pointerRight ? point.x - width - 60 : point.x + 60;
+    : pointerRight ? point.x - span - 60 : point.x + 60;
   const top = large
     ? Math.max(EDGE, (stage.height - height) / 2 - 40)
     : Math.max(EDGE, Math.min(stage.height - height - EDGE, point.y - height / 2));
@@ -148,9 +152,11 @@ export function CardZoom({ large = false, big = false, view, attackTargets }: {
           ? <AbilityCard ability={card} sleeve={shown.sleeve} style={{ width }} />
           : (
             <div className={styles.scan} style={{ width }}>
-              {useHeroShader && resolvedStyle
-                ? <InteractiveCardStage cardStyle={resolvedStyle} name={shown.card.displayName ?? shown.card.name ?? ''} mode="auto" style={{ width }} />
-                : <CardFace card={card} size="large" priority="high" sleeve={shown.sleeve} style={{ width }} hidden={unseen} overlay={<ChosenModesText spell={card} />} />}
+              {modal
+                ? <ModesCard spell={card} sleeve={shown.sleeve} style={{ width }} />
+                : useHeroShader && resolvedStyle
+                  ? <InteractiveCardStage cardStyle={resolvedStyle} name={shown.card.displayName ?? shown.card.name ?? ''} mode="auto" style={{ width }} />
+                  : <CardFace card={card} size="large" priority="high" sleeve={shown.sleeve} style={{ width }} hidden={unseen} />}
               {stickers.length > 0 && (
                 <div className={styles.stickers}>
                   {stickers.map((sticker) => (
@@ -162,6 +168,18 @@ export function CardZoom({ large = false, big = false, view, attackTargets }: {
               )}
             </div>
           )}
+        {modal && (
+          <figure className={styles.printing} style={{ width: width * 0.62 }}>
+            <CardFace card={card} size="normal" priority="high" printed />
+            <figcaption>{t('match.zoom.printed')}</figcaption>
+          </figure>
+        )}
+        {source && (
+          <figure className={styles.printing} style={{ width: width * 0.62 }}>
+            <CardFace card={source} size="normal" priority="high" printed />
+            <figcaption>{t('match.zoom.source')}</figcaption>
+          </figure>
+        )}
         {itself && (
           <figure className={styles.printing} style={{ width: width * 0.62 }}>
             <CardFace card={itself} size="normal" priority="high" printed />

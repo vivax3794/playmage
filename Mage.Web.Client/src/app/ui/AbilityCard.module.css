@@ -1,104 +1,72 @@
-/* an ability printed as a card: ivory frame, source art, ability text; sized by its container like CardFace */
+/* an ability with no printed source: a card-sized plain face, sized by its container like CardFace */
 .sleeve {
-  --sleeve: var(--sleeve-default);
   position: relative;
   aspect-ratio: var(--card-ratio);
   width: 100%;
-  /* edge to edge like a face-up card: no sleeve rim */
   border-radius: var(--card-radius) / calc(var(--card-radius) * 63 / 88);
   box-shadow: var(--shadow-placed);
-  container-type: inline-size;
 }
 
-.card {
-  display: grid;
-  grid-template-rows: auto 38% auto 1fr;
+.plain {
+  position: relative;
   width: 100%;
   height: 100%;
   overflow: hidden;
-  border-radius: var(--card-radius) / calc(var(--card-radius) * 63 / 88);
-  background: linear-gradient(180deg, var(--paper), var(--paper-shade));
-  color: var(--paper-ink);
-}
-
-.title {
-  padding: 4cqi 6cqi 3cqi;
-  overflow: hidden;
-  font-family: var(--font-print);
-  font-size: 8.5cqi;
-  font-weight: 700;
-  line-height: 1.05;
-  text-overflow: ellipsis;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-.art {
-  margin: 0 4cqi;
-  border-radius: 2cqi;
+  border-radius: inherit;
   background-color: var(--mat-700);
   background-image: var(--mat-grain);
-  background-size: cover;
-  background-position: center 30%;
-  box-shadow: inset 0 0 0 1px rgb(var(--shade-rgb) / 0.4);
+  box-shadow: inset 0 0 0 max(2px, 3.5cqi) var(--ink-ghost);
+  container-type: inline-size;
+}
+
+/* over the source's art (CardFace compact), inside its coloured rim */
+.face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  container-type: inline-size;
+  color: #f1ece0;
+}
+
+.band {
+  padding: 8cqi 9cqi 16cqi;
+  overflow: hidden;
+  background: linear-gradient(180deg, rgb(0 0 0 / 0.82), rgb(0 0 0 / 0.55) 55%, transparent);
+  font-family: var(--font-print);
+  font-size: max(8px, 10.5cqi);
+  font-weight: 700;
+  line-height: 1.1;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.box {
+  --fit: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2.5cqi;
+  max-height: 62%;
+  margin: 0 6cqi 7cqi;
+  padding: 5cqi 6cqi;
+  overflow: hidden;
+  border-radius: 3cqi;
+  background: rgb(14 18 17 / 0.86);
+  box-shadow: inset 0 0 0 1px rgb(241 236 224 / 0.14);
+  font-size: calc(max(7px, 7.4cqi) * var(--fit));
+  line-height: 1.25;
+}
+
+.box p {
+  margin: 0;
 }
 
 .kind {
-  padding: 3cqi 6cqi 1cqi;
   font-family: var(--font-print);
-  font-size: 6cqi;
+  font-size: 0.78em;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--paper-ink-dim);
-}
-
-.text {
-  display: flex;
-  flex-direction: column;
-  gap: 2cqi;
-  padding: 1cqi 6cqi 5cqi;
-  overflow: hidden;
-  font-size: 6.4cqi;
-  line-height: 1.3;
-}
-
-.text p {
-  margin: 0;
-}
-
-/* over the text box of the source's printed card: about 62-92% of its height, inside the frame's side borders */
-.textBox {
-  --fit: 1;
-  position: absolute;
-  left: 7.5%;
-  right: 7.5%;
-  top: 62%;
-  bottom: 8%;
-  display: flex;
-  flex-direction: column;
-  gap: 1.5%;
-  padding: 2.5% 3.5%;
-  overflow: hidden;
-  border-radius: 1.5%;
-  background: linear-gradient(180deg, var(--paper), var(--paper-shade));
-  box-shadow: inset 0 0 0 1px rgb(var(--shade-rgb) / 0.35);
-  color: var(--paper-ink);
-  /* the text is sized by the box it sits in, whatever size the card is drawn at */
-  container-type: size;
-  line-height: 1.2;
-}
-
-.textBox p {
-  margin: 0;
-  font-size: calc(8.5cqi * var(--fit));
-}
-
-.textKind {
-  font-family: var(--font-print);
-  font-size: calc(6.5cqi * var(--fit));
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--paper-ink-dim);
+  color: var(--brass-ink);
 }

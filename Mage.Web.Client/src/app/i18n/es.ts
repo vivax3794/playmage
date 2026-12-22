@@ -2184,6 +2184,8 @@ const es: Catalog = {
   'match.trigger.label': 'Disparada',
   'match.zoom.mechanics': 'Mecánicas',
   'match.zoom.copyOf': 'La carta en sí',
+  'match.zoom.source': 'Su origen',
+  'match.zoom.printed': 'Como se imprimió',
   'match.room.doors': 'Puertas',
   'match.room.unlocked': '{name}: desbloqueada',
   'match.room.locked': '{name}: bloqueada',
