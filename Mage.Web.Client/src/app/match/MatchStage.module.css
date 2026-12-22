@@ -345,10 +345,10 @@
   padding-left: 4px;
 }
 
-/* prominent frame around the battlefield of the player whose turn it is */
+/* prominent frame around the battlefield of the player whose turn it is, under the rows so it never crosses a card */
 .activeBoard {
   position: absolute;
-  z-index: 6;
+  z-index: 4;
   border-radius: 20px;
   border: 2.5px solid rgb(var(--decision-rgb) / 0.85);
   box-shadow:
