@@ -399,8 +399,10 @@
   bottom: calc(3% + 29px * var(--badge, 1));
 }
 
+/* above the card's rings (its ::after), which would otherwise paint across the badge */
 .count {
   position: absolute;
+  z-index: 1;
   top: -10px;
   right: -10px;
   padding: 1px 7px;
