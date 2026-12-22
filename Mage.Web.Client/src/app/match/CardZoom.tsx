@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CardView, GameView, PermanentView } from '../../protocol/generated/views';
 import { isStackAbility } from '../../core/game/cards';
 import { explainCard, splitRules } from '../../core/game/glossary';
@@ -55,6 +55,15 @@ export function CardZoom({ large = false, big = false, view, attackTargets }: {
   const hovered = zoom && !dragging && settled === zoom ? zoom.card : null;
   // what the card's keywords and mechanics mean, beside it (an ability on the stack has no card types)
   const terms = useMemo(() => (hovered ? explainCard(isStackAbility(hovered) ? { ...hovered, cardTypes: [] } : hovered).terms : []), [hovered]);
+
+  // the card is placed inside the stage; its rules and notes underneath can still run past the bottom: lift it all
+  const zoomRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const element = zoomRef.current;
+    if (!element) return;
+    const overflow = element.offsetTop + element.offsetHeight - (stage.height - EDGE);
+    if (overflow > 0) element.style.top = `${Math.max(EDGE, element.offsetTop - overflow)}px`;
+  });
 
   useEffect(() => {
     if (!zoom || dragging) return;
@@ -127,7 +136,7 @@ export function CardZoom({ large = false, big = false, view, attackTargets }: {
     : Math.max(8, left - panelWidth - PANEL_GAP);
 
   return (
-    <div className={[styles.zoom, large ? styles.large : ''].join(' ')} style={{ left, top }} aria-hidden="true">
+    <div ref={zoomRef} className={[styles.zoom, large ? styles.large : ''].join(' ')} style={{ left, top }} aria-hidden="true">
       <div className={styles.faces}>
         {isStackAbility(card)
           ? <AbilityCard ability={card} sleeve={shown.sleeve} style={{ width }} />
