@@ -846,6 +846,7 @@ const es: Catalog = {
   'changes.board.faces': 'Los permanentes como su ilustración',
   'changes.board.faces.text': 'Un permanente muestra su ilustración, su nombre y su color en lugar de la carta entera en pequeño. La carta entera está en la vista ampliada.',
   'changes.board.faces.caption': 'Tres criaturas Saga y sus fichas de Caballero',
+  'changes.board.busy.caption': 'Un tablero lleno: criaturas, fichas creadas este turno, una copia en ficha, un planeswalker, una batalla y una Saga',
   'changes.board.boxes': 'Un número en la esquina',
   'changes.board.boxes.text': 'La lealtad de un planeswalker, la defensa de una batalla y el capítulo de una Saga tienen cada uno su propio recuadro. Un planeswalker que también es criatura muestra su lealtad sobre su fuerza y resistencia.',
   'changes.board.boxes.loyalty': 'Garruk Wildspeaker con 3 de lealtad',

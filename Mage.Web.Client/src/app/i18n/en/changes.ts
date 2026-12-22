@@ -15,6 +15,7 @@ export default {
   'changes.board.faces.text': 'A permanent shows its art, name and colour instead of the whole card shrunk down. The whole card is in the zoom.',
   'changes.board.boxes': 'One number in the corner',
   'changes.board.faces.caption': 'Three Saga creatures and their Knight tokens',
+  'changes.board.busy.caption': 'A busy board: creatures, tokens made this turn, a token copy, a walker, a battle and a Saga',
   'changes.board.boxes.text': 'A planeswalker\'s loyalty, a battle\'s defense and a Saga\'s chapter each have a box of their own. A walker that is also a creature shows its loyalty above its power and toughness.',
   'changes.board.boxes.loyalty': 'Garruk Wildspeaker with 3 loyalty',
   'changes.board.boxes.walker': 'Two Gideons that are creatures',

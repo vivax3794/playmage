@@ -27,7 +27,8 @@ const SECTIONS: Section[] = [
   {
     title: 'changes.board',
     changes: [
-      { title: 'changes.board.faces', text: 'changes.board.faces.text', picture: { name: 'board-faces', caption: 'changes.board.faces.caption' } },
+      { title: 'changes.board.faces', text: 'changes.board.faces.text', picture: { name: 'busy-board', caption: 'changes.board.busy.caption' } },
+      { picture: { name: 'board-faces', caption: 'changes.board.faces.caption' } },
       { title: 'changes.board.boxes', text: 'changes.board.boxes.text', picture: { name: 'walker-loyalty', caption: 'changes.board.boxes.loyalty' } },
       { picture: { name: 'walker-boxes', caption: 'changes.board.boxes.walker' } },
       { picture: { name: 'battle-defense', caption: 'changes.board.boxes.battle' } },
