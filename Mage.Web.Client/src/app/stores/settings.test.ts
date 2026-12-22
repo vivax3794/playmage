@@ -34,3 +34,9 @@ test('full control pauses floating mana payments and the preset disables them', 
   expect(toUserData(settings).manaPoolAutomatic).toBe(true);
   expect(toUserData({ ...settings, ...FULL_CONTROL })).toMatchObject({ manaPoolAutomatic: false, manaPoolAutomaticRestricted: true });
 });
+
+test('full control asks for the order of identical triggers too', async () => {
+  const { DEFAULT_SETTINGS, toUserData } = await import('./settings');
+  expect(toUserData(DEFAULT_SETTINGS).autoOrderTrigger).toBe(true);
+  expect(toUserData(DEFAULT_SETTINGS, true).autoOrderTrigger).toBe(false);
+});

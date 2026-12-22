@@ -269,7 +269,7 @@ export function toUserData(settings: PlaySettings, fullControl = false): UserDat
     manaPoolAutomaticRestricted: settings.autoPayRestricted,
     passPriorityCast: settings.passAfterCasting && !fullControl,
     passPriorityActivation: settings.passAfterCasting && !fullControl,
-    autoOrderTrigger: settings.autoOrderTriggers,
+    autoOrderTrigger: settings.autoOrderTriggers && !fullControl,
     autoTargetLevel: settings.autoTargetLevel,
     useSameSettingsForReplacementEffects: true,
     useFirstManaAbility: false,
