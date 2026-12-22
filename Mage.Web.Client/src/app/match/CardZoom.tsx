@@ -4,7 +4,10 @@ import { isStackAbility } from '../../core/game/cards';
 import { explainCard } from '../../core/game/glossary';
 import { stripMarkup } from '../../core/game/prompt';
 import { describeStackTargets } from '../../core/game/stackTargets';
+import { changedFrom } from '../../core/game/cardChanges';
 import { AbilityCard, ChosenModesText } from '../ui/AbilityCard';
+import { LiveCard } from '../ui/LiveCard';
+import { useLookedUpPrinting } from '../decks/cardInfo';
 import { showsBackFace } from '../../core/images/imageLinks';
 import { CardFace } from '../ui/CardFace';
 import { warmCards } from '../ui/imageCache';
@@ -72,6 +75,10 @@ export function CardZoom({ large = false, big = false, view, attackTargets }: {
   const fxMode = useCardStyleFxMode();
   const resolvedStyle = useResolvedCardStyle(shown && !isStackAbility(shown.card) ? shown.card as PermanentView : undefined);
   const styled = Boolean(resolvedStyle && !resolvedStyle.framed);
+  const shownPermanent = shown && !isStackAbility(shown.card) && shown.card.id && onBattlefield(view, shown.card.id)
+    ? shown.card as PermanentView
+    : null;
+  const lookedUp = useLookedUpPrinting(shownPermanent);
   const useHeroShader = Boolean(
     resolvedStyle
     && fxMode !== 'still'
@@ -87,15 +94,22 @@ export function CardZoom({ large = false, big = false, view, attackTargets }: {
   if (!shown || touch || detailOpen || !element || !element.isConnected || !element.matches(':hover')) return null;
   if (shown.peek && !hoverZoom && !peekHeld) return null;
   const card = shown.card as PermanentView;
-  const back = card.secondCardFace;
-  const extra = details(card, view, attackTargets);
+  // a permanent changed from its printing is drawn as it is now, its printing beside it; a Clone shows what it really is
+  const permanent = !isStackAbility(shown.card) && !useHeroShader && !card.faceDown && !!card.id && onBattlefield(view, card.id);
+  const base = permanent ? changedFrom(card, lookedUp) : null;
+  const live = base !== null;
+  // a token copy's own printing is the card it copies: only a Clone has something else to show
+  const itself = permanent && card.copy && card.original && card.original.name !== card.name ? card.original : null;
+  const printing = live ? base : itself;
+  const back = printing ? undefined : card.secondCardFace;
+  const extra = details(card, view, attackTargets, !live);
   const rules = styled ? (card.rules ?? []).map(stripMarkup).filter(Boolean) : [];
   const width = large ? LARGE_WIDTH : big ? BIG_WIDTH : ZOOM_WIDTH;
   const height = width * (88 / 63);
   const point = toStagePoint(stage, shown.x, shown.y);
   const pointerRight = point.x > stage.width / 2;
   // the second face sits beside the first: the panel is that much wider
-  const span = back && card.transformable ? width * 1.62 + 12 : width;
+  const span = (back && card.transformable) || printing ? width * 1.62 + 12 : width;
   const left = large
     ? (pointerRight ? EDGE : stage.width - span - EDGE)
     : pointerRight ? point.x - width - 60 : point.x + 60;
@@ -117,7 +131,15 @@ export function CardZoom({ large = false, big = false, view, attackTargets }: {
           ? <AbilityCard ability={card} sleeve={shown.sleeve} style={{ width }} />
           : useHeroShader && resolvedStyle
             ? <InteractiveCardStage cardStyle={resolvedStyle} name={shown.card.displayName ?? shown.card.name ?? ''} mode="auto" style={{ width }} />
-            : <CardFace card={card} size="large" priority="high" sleeve={shown.sleeve} style={{ width }} overlay={<ChosenModesText spell={card} />} />}
+            : live
+              ? <LiveCard card={card} base={base} style={{ width }} />
+              : <CardFace card={card} size="large" priority="high" sleeve={shown.sleeve} style={{ width }} overlay={<ChosenModesText spell={card} />} />}
+        {printing && (
+          <figure className={styles.printing} style={{ width: width * 0.62 }}>
+            <CardFace card={printing} size="normal" priority="high" printed />
+            <figcaption>{card.copy ? t('match.zoom.copyOf') : t('match.zoom.printed')}</figcaption>
+          </figure>
+        )}
         {back && card.transformable && (
           <CardFace card={back} face={showsBackFace(card) ? 'front' : 'back'} size="normal" priority="high" sleeve={shown.sleeve} style={{ width: width * 0.62 }} />
         )}
@@ -149,14 +171,19 @@ export function CardZoom({ large = false, big = false, view, attackTargets }: {
   );
 }
 
+function onBattlefield(view: GameView | null | undefined, id: string): boolean {
+  return (view?.players ?? []).some((player) => !!player.battlefield && id in player.battlefield);
+}
+
 /** What the picture can't show: changed stats, counters, damage, combat target, stack modes/targets, who controls it. */
-function details(card: PermanentView & CardView, view?: GameView | null, attackTargets?: ReadonlyMap<string, string>): string[] {
+/** `stats`: also its changed power and toughness, when the picture is its printing. */
+function details(card: PermanentView & CardView, view?: GameView | null, attackTargets?: ReadonlyMap<string, string>, stats = true): string[] {
   const lines: string[] = [];
   if (card.id) {
     const attacking = attackTargets?.get(card.id);
     if (attacking) lines.push(`Attacking ${attacking}`);
   }
-  if (card.power !== undefined && card.toughness !== undefined && (card.cardTypes ?? []).includes('CREATURE')) {
+  if (stats && card.power !== undefined && card.toughness !== undefined && (card.cardTypes ?? []).includes('CREATURE')) {
     const base = card.original;
     if (base && (base.power !== card.power || base.toughness !== card.toughness)) {
       lines.push(`Now ${card.power}/${card.toughness} (printed ${base.power}/${base.toughness})`);

@@ -229,6 +229,8 @@ export default {
   'match.trigger.label': 'Triggered',
   // the hovered card's keywords and mechanics, explained beside it
   'match.zoom.mechanics': 'Mechanics',
+  'match.zoom.printed': 'As printed',
+  'match.zoom.copyOf': 'The card itself',
   // a Room's doors on the board
   'match.room.doors': 'Doors',
   'match.room.unlocked': '{name}: unlocked',

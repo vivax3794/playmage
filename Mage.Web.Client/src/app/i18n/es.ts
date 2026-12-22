@@ -2139,6 +2139,8 @@ const es: Catalog = {
   'match.score.draw': 'La partida {game} fue empate · {wins}–{losses}',
   'match.trigger.label': 'Disparada',
   'match.zoom.mechanics': 'Mecánicas',
+  'match.zoom.printed': 'Impresa',
+  'match.zoom.copyOf': 'La carta en sí',
   'match.room.doors': 'Puertas',
   'match.room.unlocked': '{name}: desbloqueada',
   'match.room.locked': '{name}: bloqueada',
