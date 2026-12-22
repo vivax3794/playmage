@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { CardView, PermanentView } from '../../protocol/generated/views';
+import type { ScenarioCaptures } from '../headless/scenarioRunner';
+import battleCaptures from '../../app/dev/captures/battle.json';
 import { cardChanges, changedFrom, printedBase } from './cardChanges';
+
+/** Invasion of Zendikar as the Java server sent it (core/headless/boardScenarios.ts). */
+const battle = battleCaptures as unknown as ScenarioCaptures;
 
 const NIGHTHAWK = {
   name: 'Vampire Nighthawk',
@@ -78,6 +83,14 @@ describe('changedFrom', () => {
 
   it('leaves a planeswalker whose loyalty moved as printed', () => {
     expect(changedFrom({ ...GARRUK, loyalty: '5', counters: [{ name: 'loyalty', count: 5 }] } as unknown as PermanentView, GARRUK)).toBeNull();
+  });
+
+  it('leaves a battle as printed when the server says who protects it', () => {
+    const resolved = battle.captures.at(-1)!.view;
+    const siege = resolved.players!.flatMap((player) => Object.values(player.battlefield ?? {}))
+      .find((permanent) => (permanent.cardTypes ?? []).includes('BATTLE'))!;
+    expect(siege.rules!.some((line) => line.startsWith('Protected by'))).toBe(true);
+    expect(changedFrom(siege)).toBeNull();
   });
 
   it('gives the printing of a changed permanent', () => {

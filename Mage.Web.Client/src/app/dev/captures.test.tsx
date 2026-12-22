@@ -3,6 +3,7 @@ import { act, render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { CardView, GameView } from '../../protocol/generated/views';
+import { splitRules } from '../../core/game/glossary';
 import type { ScenarioCaptures } from '../../core/headless/scenarioRunner';
 import { loadTestCatalog } from '../../test/catalog';
 import { useMatchUi } from '../match/matchUi';
@@ -64,7 +65,10 @@ describe('captured boards', () => {
           const anchor = container.querySelector(`[data-object-id="${CSS.escape(card.id!)}"]`)!;
           act(() => useMatchUi.getState().setZoom({ card, x: 400, y: 300, anchor }));
           act(() => vi.advanceTimersByTime(400));
-          expect(container.querySelector('[class*="zoom"][aria-hidden="true"]'), `${scenario.id}: ${card.name} never zoomed`).toBeTruthy();
+          const zoom = container.querySelector('[class*="zoom"][aria-hidden="true"]');
+          expect(zoom, `${scenario.id}: ${card.name} never zoomed`).toBeTruthy();
+          // what the server says of its situation always reaches the player
+          for (const line of splitRules(card).state) expect(zoom!.textContent, `${card.name}: "${line}"`).toContain(line);
         }
         unmount();
       });

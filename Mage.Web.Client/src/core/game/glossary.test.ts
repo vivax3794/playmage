@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CardView } from '../../protocol/generated/views';
-import { explainCard, keywordsOf, termSpans } from './glossary';
+import { explainCard, isStateLine, keywordsOf, splitRules, termSpans } from './glossary';
 
 const creature = (rules: string[]): CardView => ({ name: 'Test', cardTypes: ['CREATURE'], rules });
 
@@ -58,6 +58,25 @@ describe('hints', () => {
     expect(lines[1].text).toContain('Test enters');
     expect(hints).toEqual([{ text: 'A permanent left the battlefield under your control this turn', tone: 'bad' }]);
     expect(terms.map((term) => term.name)).toEqual(['Deathtouch', 'Revolt']);
+  });
+});
+
+describe('state lines', () => {
+  it("keeps the server's lines about the permanent apart from its rules", () => {
+    const { rules, state } = splitRules(creature([
+      'Flying',
+      "Protected by <font color='#20B2AA'>Bob</font>",
+      "<font color = 'blue'>Chosen color: Red</font>",
+      'Paired with Wolfir Silverheart',
+      '<br/><hintstart/>ICON_GOOD<font color=#00ff00>Monstrous</font>',
+    ]));
+    expect(rules).toEqual(['Flying']);
+    expect(state).toEqual(['Protected by Bob', 'Chosen color: Red', 'Paired with Wolfir Silverheart']);
+  });
+
+  it('leaves rules that only use colour in places', () => {
+    expect(isStateLine("<font color='red'>Flying</font> and <font color='red'>haste</font>")).toBe(false);
+    expect(isStateLine('Protection from red')).toBe(false);
   });
 });
 

@@ -92,7 +92,8 @@ function splitCoordinatedTargets(sentence: string): string[] {
 
 /** The modes chosen for a modal spell or ability on the stack, as the server lists them in its rules ("Chosen mode: …"). */
 export function chosenModes(item: CardView): string[] {
-  return splitRules(item).rules.map(stripMarkup).map((line) => line.trim())
+  const { rules, state } = splitRules(item);
+  return [...rules.map(stripMarkup), ...state].map((line) => line.trim())
     .filter((line) => CHOSEN_MODE.test(line))
     .map((line) => line.replace(CHOSEN_MODE, '').trim())
     .filter(Boolean);

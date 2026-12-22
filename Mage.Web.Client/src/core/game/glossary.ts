@@ -243,6 +243,8 @@ export interface Hint {
 export interface CardExplanation {
   lines: RulesLine[];
   terms: Term[];
+  /** lines about the permanent's situation ("Protected by Bob", "Chosen color: Red"), see `isStateLine` */
+  state: string[];
   hints: Hint[];
 }
 
@@ -347,8 +349,25 @@ function named(text: string, card: CardView): string {
   return text.replace(/\{this\}/gi, card.displayName ?? card.name ?? 'This');
 }
 
-/** The rules lines of a card, and the live hints the server appended after them. */
-export function splitRules(card: CardView): { rules: string[]; hints: Hint[] } {
+/** Openings of the info lines XMage writes as plain text rather than in its blue info colour. */
+const STATE_OPENINGS = /^(Protected by|Paired with|Haunting|Haunted by)\s/;
+
+/**
+ * A line about the permanent's situation rather than its card: who protects a battle, what it's paired with, a colour
+ * chosen as it entered. XMage appends a permanent's info lines after its abilities in the same list
+ * (`PermanentImpl.getRules`); most come wrapped whole in a `<font>` tag (`CardUtil.addToolTipMarkTags`).
+ */
+export function isStateLine(line: string): boolean {
+  const trimmed = line.trim();
+  const wrapped = /^<font[^>]*>[\s\S]*<\/font>$/i.test(trimmed) && !/<\/font>[\s\S]*<font/i.test(trimmed);
+  return wrapped || STATE_OPENINGS.test(stripMarkup(trimmed));
+}
+
+/**
+ * The rules lines of a card; the lines about its situation (`state`, see `isStateLine`); and the live hints the
+ * server appended after them.
+ */
+export function splitRules(card: CardView): { rules: string[]; state: string[]; hints: Hint[] } {
   const rules: string[] = [];
   const hintLines: string[] = [];
   let inHints = false;
@@ -371,10 +390,15 @@ export function splitRules(card: CardView): { rules: string[]; hints: Hint[] } {
       tone: icon === 'GOOD' ? 'good' as const : icon === 'BAD' || icon === 'RESTRICT' ? 'bad' as const : 'neutral' as const,
     };
   }).filter((hint) => hint.text.length > 0);
-  return { rules: rules.filter((line) => plain(line).length > 0), hints };
+  const kept = rules.filter((line) => plain(line).length > 0);
+  return {
+    rules: kept.filter((line) => !isStateLine(line)),
+    state: kept.filter(isStateLine).map(stripMarkup),
+    hints,
+  };
 }
 
-/** Rules lines of a card, without the empty ones and the server's hints. */
+/** Rules lines of a card, without the empty ones, its situation and the server's hints. */
 export function rulesOf(card: CardView): string[] {
   return splitRules(card).rules;
 }
@@ -397,7 +421,7 @@ function ownNames(card: Pick<CardView, 'name' | 'displayName'>): string[] {
 
 /** Each line's kind, and every keyword, action and ability word the card mentions (in order of appearance). */
 export function explainCard(card: CardView): CardExplanation {
-  const { rules, hints } = splitRules(card);
+  const { rules, state, hints } = splitRules(card);
   const lines = rules.map((text) => ({ text, ...classify(text, card) }));
   const terms: Term[] = [];
   const seen = new Set<string>();
@@ -427,7 +451,7 @@ export function explainCard(card: CardView): CardExplanation {
     const entry = ACTIONS.find((candidate) => candidate.counter && candidate.counter === counter.name?.toLowerCase());
     if (entry && (counter.count ?? 0) > 0) add(entry);
   }
-  return { lines, terms, hints };
+  return { lines, terms, state, hints };
 }
 
 /** A piece of rules text, and the keyword, action or ability word it names (if it names one). */

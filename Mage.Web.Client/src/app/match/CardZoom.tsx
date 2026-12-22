@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { CardView, GameView, PermanentView } from '../../protocol/generated/views';
 import { isStackAbility, tokenKind } from '../../core/game/cards';
-import { explainCard } from '../../core/game/glossary';
-import { stripMarkup } from '../../core/game/prompt';
+import { explainCard, splitRules } from '../../core/game/glossary';
 import { describeStackTargets } from '../../core/game/stackTargets';
 import { changedFrom } from '../../core/game/cardChanges';
 import { AbilityCard, ChosenModesText } from '../ui/AbilityCard';
@@ -16,6 +15,7 @@ import { useResolvedCardStyle } from '../ui/cardStyles';
 import { InteractiveCardStage } from '../ui/cardTreatments/InteractiveCardStage';
 import { useCardStyleFxMode } from '../ui/cardTreatments/TableLightContext';
 import { PromptText } from '../ui/PromptText';
+import { RulesText } from '../ui/RulesText';
 import { useSettings } from '../stores/settings';
 import { useMatchUi } from './matchUi';
 import { toStagePoint, useStage } from './stageContext';
@@ -104,8 +104,10 @@ export function CardZoom({ large = false, big = false, view, attackTargets }: {
   const back = printing ? undefined : card.secondCardFace;
   const token = permanent ? tokenKind(card) : null;
   const kind = token ? t(token === 'tokenCopy' ? 'match.zoom.tokenCopy' : 'match.zoom.token') : null;
-  const extra = [...(kind ? [kind] : []), ...details(card, view, attackTargets, !live)];
-  const rules = styled ? (card.rules ?? []).map(stripMarkup).filter(Boolean) : [];
+  const { rules: cardRules, state } = splitRules(card);
+  // the server's lines about its situation always show: the board draws only some of them
+  const extra = [...(kind ? [kind] : []), ...state, ...details(card, view, attackTargets, !live)];
+  const rules = styled ? cardRules : [];
   const width = large ? LARGE_WIDTH : big ? BIG_WIDTH : ZOOM_WIDTH;
   const height = width * (88 / 63);
   const point = toStagePoint(stage, shown.x, shown.y);
@@ -146,11 +148,7 @@ export function CardZoom({ large = false, big = false, view, attackTargets }: {
           <CardFace card={back} face={showsBackFace(card) ? 'front' : 'back'} size="normal" priority="high" sleeve={shown.sleeve} style={{ width: width * 0.62 }} />
         )}
       </div>
-      {rules.length > 0 && (
-        <ul className={styles.rules}>
-          {rules.map((line) => <li key={line}><PromptText text={line} /></li>)}
-        </ul>
-      )}
+      {rules.length > 0 && <RulesText lines={rules} card={card} className={styles.rules} />}
       {extra.length > 0 && (
         <ul className={styles.details}>
           {extra.map((line) => <li key={line}>{line}</li>)}

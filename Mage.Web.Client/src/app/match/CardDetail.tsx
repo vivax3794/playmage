@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { isStackAbility } from '../../core/game/cards';
 import { keywordMarks } from '../../core/game/keywords';
 import { explainCard, LINE_KIND_HELP, LINE_KIND_LABEL, type LineKind, type Term } from '../../core/game/glossary';
-import { stripMarkup } from '../../core/game/prompt';
 import type { CardView, GameView, PermanentView } from '../../protocol/generated/views';
 import { AbilityCard } from '../ui/AbilityCard';
 import { showsBackFace } from '../../core/images/imageLinks';
@@ -14,7 +13,7 @@ import { InteractiveCardStage } from '../ui/cardTreatments/InteractiveCardStage'
 import { FINISH_LABELS, TREATMENT_LABELS } from '../ui/cardTreatments/types';
 import { ManaCost } from '../ui/ManaCost';
 import { PromptText } from '../ui/PromptText';
-import { TermText } from '../ui/TermText';
+import { RulesLine } from '../ui/RulesText';
 import { matchesActionKey, matchesActionMouse, type BindActionId } from '../../core/input/keybinds';
 import { BIND_ACTION_EVENT, getKeybinds, suppressMouseGesture } from '../stores/keybinds';
 import { isEditableEventTarget } from '../ui/keys';
@@ -336,7 +335,7 @@ export function CardDetail({ view, extra, sleeveOf, attacking, blocking }: {
               <p className={styles.type}>{ability ? (card.abilityType?.startsWith('TRIGGERED') ? 'Triggered ability' : 'Activated ability') : typeLine(card)}</p>
             </header>
 
-            {(stats || chips.length > 0 || notes.length > 0 || explanation.hints.length > 0) && (
+            {(stats || chips.length > 0 || notes.length > 0 || explanation.state.length > 0 || explanation.hints.length > 0) && (
               <section className={styles.state} aria-label="On the table">
                 {stats && (
                   <p className={styles.stats}>
@@ -350,7 +349,7 @@ export function CardDetail({ view, extra, sleeveOf, attacking, blocking }: {
                     {chips.map((chip) => <li key={chip.label} className={chip.tone === 'damage' ? styles.chipDamage : styles.chip}>{chip.label}</li>)}
                   </ul>
                 )}
-                {notes.map((note) => <p key={note} className={styles.note}>{note}</p>)}
+                {[...explanation.state, ...notes].map((note) => <p key={note} className={styles.note}>{note}</p>)}
                 {explanation.hints.length > 0 && (
                   <ul className={styles.hints}>
                     {explanation.hints.map((hint) => (
@@ -371,7 +370,7 @@ export function CardDetail({ view, extra, sleeveOf, attacking, blocking }: {
                   {explanation.lines.map((line, index) => (
                     <li key={index} className={styles.line}>
                       <span className={styles.kind}>{LINE_KIND_LABEL[line.kind]}</span>
-                      <span className={styles.lineText}><TermText text={stripMarkup(line.text)} card={card} /></span>
+                      <span className={styles.lineText}><RulesLine line={line.text} card={card} /></span>
                     </li>
                   ))}
                 </ol>
