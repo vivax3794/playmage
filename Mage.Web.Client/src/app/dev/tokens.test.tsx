@@ -73,6 +73,24 @@ describe('tokens on the board', () => {
     unmount();
   });
 
+  test('on a busy board, Knights and Soldiers pile only with their like, and every sick one is marked', async () => {
+    const { container, unmount } = await board(0, 'busy-board');
+    const named = (name: string) => [...container.querySelectorAll('[data-object-id][aria-label]')]
+      .filter((element) => element.getAttribute('aria-label')!.startsWith(name));
+    const badge = (element: Element) => element.textContent?.match(/×(\d+)/)?.[1];
+    // two Soldiers made this turn, one older, one older, tapped and with a +1/+1 counter: only the new two pile
+    expect(named('Soldier Token').map(badge).filter(Boolean)).toEqual(['2']);
+    // one Knight from chapter I, one from chapter II this turn
+    const knights = named('Knight Token');
+    expect(knights).toHaveLength(2);
+    expect(knights.map(badge).filter(Boolean)).toEqual([]);
+    expect(knights.filter((element) => element.querySelector('[title^="Summoning sick"]'))).toHaveLength(1);
+    // the practice tools' cards are never sick; the copy of Serra Angel made this turn is
+    const angels = named('Serra Angel');
+    expect(angels.map((element) => Boolean(element.querySelector('[title^="Summoning sick"]'))).sort()).toEqual([false, true]);
+    unmount();
+  });
+
   test('a turn later none of them is summoning sick, and the copy still looks copied', async () => {
     const { creatures, body, unmount } = await board(1);
     for (const creature of creatures) {
