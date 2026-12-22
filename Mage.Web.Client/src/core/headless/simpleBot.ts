@@ -52,8 +52,9 @@ export function chooseBotCommand(
     }
     case 'payMana': {
       // skip sources that already failed to pay this cost (the server can list a source it then ignores)
-      const source = [...interaction.clickable.keys()].find((id) => !skip.has(id));
-      if (source) return { type: 'uuid', id: source };
+      // a source is clicked with its own command: floating mana in the pool is a mana type, not an object
+      const source = [...interaction.clickable].find(([id]) => !skip.has(id));
+      if (source) return source[1];
       return interaction.secondaryButtons.find((button) => button.label === 'Cancel')?.command ?? null;
     }
     case 'question':
