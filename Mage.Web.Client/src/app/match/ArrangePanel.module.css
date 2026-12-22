@@ -64,9 +64,10 @@
   padding: 4px;
   overflow-x: auto;
   list-style: none;
-  /* the table blocks panning; a row that scrolls takes the finger back */
+  /* the table blocks panning; a row that scrolls takes the finger back. Only sideways: a wheel over the cards still
+     scrolls the dialog around them */
   touch-action: pan-x;
-  overscroll-behavior: contain;
+  overscroll-behavior-x: contain;
 }
 
 /* a pile left of what it goes onto keeps its cards against it */
