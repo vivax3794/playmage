@@ -44,9 +44,8 @@ export default {
   'match.cards': { one: '{label}, {count} card', other: '{label}, {count} cards' },
   'match.handEarlier': { one: 'Show {count} earlier card', other: 'Show {count} earlier cards' },
   'match.handLater': { one: 'Show {count} more card', other: 'Show {count} more cards' },
-  // the badge on a stack of lands or tokens; a land stack with any tapped counts the untapped ones
+  // the badge on a stack of identical permanents
   'match.stack.count': '×{count}',
-  'match.stack.open': '{open} / {count} open',
 
   // a school duel's tips
   'match.lesson.tip': 'School tip',

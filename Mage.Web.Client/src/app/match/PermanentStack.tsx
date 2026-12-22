@@ -114,7 +114,7 @@ export const PermanentStack = memo(function PermanentStack(props: PermanentStack
   const units = groupUnits(group, spreadStacks);
   const t = useT();
   const badge = stackBadge(group);
-  const count = badge && (badge.open === undefined ? t('match.stack.count', badge) : t('match.stack.open', badge));
+  const count = badge && t('match.stack.count', badge);
   const { clickable, selected, targeting, onBatchSelect } = props;
   const eligible = targeting && onBatchSelect && group.members.length > 1
     ? group.members.filter((member) => member.id && clickable.has(member.id))

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GameView, PermanentView, PlayerView } from '../../protocol/generated/views';
-import { buildBoard, buildPlayerBoard, cardKey, fitRow, ROW_FLOOR, splitOpenFirst, stackBadge, stackOffsetRatio, zoneKeys, type PermanentGroup, type RowFit } from './boardModel';
+import { buildBoard, buildPlayerBoard, cardKey, fitRow, ROW_FLOOR, stackBadge, stackOffsetRatio, zoneKeys, type PermanentGroup, type RowFit } from './boardModel';
 
 function permanent(id: string, overrides: Partial<PermanentView> = {}): PermanentView {
   return { id, name: 'Forest', expansionSetCode: 'M21', cardTypes: ['LAND'], ...overrides };
@@ -21,20 +21,13 @@ describe('buildPlayerBoard', () => {
     expect(board.back.map((group) => group.key)).toEqual(['land', 'relic']);
   });
 
-  it('stacks identical lands up to four, but never creatures or damaged permanents', () => {
+  it('stacks identical permanents up to four, creatures too, but never damaged ones', () => {
     const lands = Array.from({ length: 5 }, (_, i) => permanent(`f${i}`));
     const bears = [1, 2].map((i) => permanent(`b${i}`, { name: 'Bear', cardTypes: ['CREATURE'] }));
-    const board = buildPlayerBoard(player('me', [...lands, ...bears]), true);
+    const hurt = permanent('b3', { name: 'Bear', cardTypes: ['CREATURE'], damage: 1 });
+    const board = buildPlayerBoard(player('me', [...lands, ...bears, hurt]), true);
     expect(board.back.map((group) => group.members.length)).toEqual([4, 1]);
-    expect(board.front).toHaveLength(2);
-  });
-
-  it('keeps a stack together when one of its lands taps, in the same order', () => {
-    const untapped = buildPlayerBoard(player('me', [permanent('a'), permanent('b')]), true);
-    const tapped = buildPlayerBoard(player('me', [permanent('a'), permanent('b', { tapped: true })]), true);
-    expect(tapped.back).toHaveLength(1);
-    expect(tapped.back[0].key).toBe(untapped.back[0].key);
-    expect(tapped.back[0].members.map((p) => p.id)).toEqual(['a', 'b']);
+    expect(board.front.map((group) => group.members.length)).toEqual([2, 1]);
   });
 
   it('tucks attachments behind their host', () => {
@@ -155,22 +148,12 @@ describe('card identity across zones', () => {
   });
 });
 
-describe('land stacks: open first, and how many are open', () => {
-  it('puts untapped lands first and tapped after, keeping arrival order and the stack key', () => {
-    const board = buildPlayerBoard(player('me', [
-      permanent('a', { tapped: true }), permanent('b'), permanent('c', { tapped: true }), permanent('d'),
-    ]), true);
-    expect(board.back).toHaveLength(1);
-    expect(board.back[0].key).toBe('a');
-    expect(board.back[0].members.map((p) => p.id)).toEqual(['b', 'd', 'a', 'c']);
-    expect(stackBadge(board.back[0])).toEqual({ count: 4, open: 2 });
-  });
-
-  it('counts the stack when none is tapped, and 0 open when all are', () => {
+describe('stack badges', () => {
+  it('counts a stack, tapped or not', () => {
     const open = buildPlayerBoard(player('me', [permanent('a'), permanent('b'), permanent('c')]), true);
     expect(stackBadge(open.back[0])).toEqual({ count: 3 });
     const closed = buildPlayerBoard(player('me', [permanent('a', { tapped: true }), permanent('b', { tapped: true })]), true);
-    expect(stackBadge(closed.back[0])).toEqual({ count: 2, open: 0 });
+    expect(stackBadge(closed.back[0])).toEqual({ count: 2 });
   });
 
   it('has no badge for a single card, and leaves token stacks in arrival order with a plain count', () => {
@@ -198,15 +181,11 @@ describe('what stacks: only permanents a player could not tell apart', () => {
     expect(sizes([permanent('a', plus(1)), permanent('b', plus(1)), permanent('c', plus(2)), permanent('d', soldier)])).toEqual([2, 1, 1]);
   });
 
-  it('keeps a land stack together whatever is tapped, and stacks lands with the same counters', () => {
+  it('splits lands by tapped state and by counters', () => {
     const lands = (permanents: PermanentView[]) => buildPlayerBoard(player('me', permanents), true).back.map((group) => group.members.length);
-    expect(lands([permanent('a'), permanent('b', { tapped: true })])).toEqual([2]);
+    expect(lands([permanent('a'), permanent('b', { tapped: true }), permanent('c')])).toEqual([2, 1]);
     const charged = { counters: [{ name: 'charge', count: 1 }] };
     expect(lands([permanent('a', charged), permanent('b', charged), permanent('c')])).toEqual([2, 1]);
-  });
-
-  it('splitOpenFirst is stable within each half', () => {
-    expect(splitOpenFirst([permanent('x', { tapped: true }), permanent('y'), permanent('z')]).map((p) => p.id)).toEqual(['y', 'z', 'x']);
   });
 });
 

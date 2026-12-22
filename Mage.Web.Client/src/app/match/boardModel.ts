@@ -42,22 +42,18 @@ function isLand(permanent: PermanentView): boolean {
 }
 
 /**
- * Permanents stack only when they are the same in every way a player can see: the same counters in the same amounts,
- * and for tokens the same tapped state, summoning sickness and being a copy. A land stack keeps tapped and untapped
- * lands together: tapping one turns it in place, and the stack's badge counts what's open.
+ * Permanents stack only when they are the same in every way a player can see: the same card or token, tapped or not,
+ * summoning sick or not, a copy or not, and the same counters in the same amounts. Anything damaged or with something
+ * attached stays on its own.
  */
 function stackSignature(permanent: PermanentView): string | null {
   const attached = (permanent.attachments ?? []).length;
   if (attached > 0 || (permanent.damage ?? 0) > 0) return null;
-  // only lands and tokens stack; creatures stay individually visible
-  const land = isLand(permanent);
-  if (!land && !permanent.isToken) return null;
   const counters = (permanent.counters ?? [])
     .filter((counter) => (counter.count ?? 0) > 0)
     .map((counter) => `${counter.name}:${counter.count}`)
     .sort()
     .join(',');
-  const state = land ? [] : [permanent.tapped ? 'tapped' : 'untapped', permanent.summoningSickness ? 'sick' : 'ready', permanent.copy ? 'copy' : ''];
   return [
     permanent.name,
     permanent.expansionSetCode,
@@ -65,7 +61,9 @@ function stackSignature(permanent: PermanentView): string | null {
     permanent.power ?? '',
     permanent.toughness ?? '',
     counters,
-    ...state,
+    permanent.tapped ? 'tapped' : 'untapped',
+    permanent.summoningSickness ? 'sick' : 'ready',
+    permanent.copy ? 'copy' : '',
   ].join('|');
 }
 
@@ -99,24 +97,13 @@ function groupRow(permanents: PermanentView[], attachmentsByHost: Map<string, Pe
     groups.push(group);
     if (signature) bySignature.set(signature, group);
   }
-  // a land stack shows its untapped lands first and the tapped ones after, so what's open is easy to count
-  for (const group of groups) {
-    if (group.members.length > 1 && isLand(group.lead)) group.members = splitOpenFirst(group.members);
-  }
   return groups;
 }
 
-/** Untapped first, then tapped, each in arrival order. */
-export function splitOpenFirst(members: PermanentView[]): PermanentView[] {
-  return [...members.filter((member) => !member.tapped), ...members.filter((member) => member.tapped)];
-}
-
-/** What a stack's badge counts: its cards, and for a land stack with any tapped, the untapped ones; null for a single card. */
-export function stackBadge(group: PermanentGroup): { count: number; open?: number } | null {
+/** How many cards a stack's badge counts; null for a single card. */
+export function stackBadge(group: PermanentGroup): { count: number } | null {
   const count = group.members.length;
-  if (count < 2) return null;
-  const open = group.members.filter((member) => !member.tapped).length;
-  return isLand(group.lead) && open < count ? { count, open } : { count };
+  return count < 2 ? null : { count };
 }
 
 /**

@@ -2011,7 +2011,6 @@ const es: Catalog = {
   'match.handEarlier': { one: 'Mostrar {count} carta anterior', other: 'Mostrar {count} cartas anteriores' },
   'match.handLater': { one: 'Mostrar {count} carta más', other: 'Mostrar {count} cartas más' },
   'match.stack.count': '×{count}',
-  'match.stack.open': '{open} / {count} sin girar',
   'match.turn': 'Turno {turn}',
   'match.turn.yours': 'Tuyo',
   'match.turn.theirs': 'Rival',
