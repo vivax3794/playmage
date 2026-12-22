@@ -1,4 +1,5 @@
 import type { CardView, GameView, PermanentView, PlayerView } from '../../protocol/generated/views';
+import { landscape } from '../../core/game/cardShape';
 
 /**
  * Pure layout model of the board: which permanents go in which row, how lands and tokens stack,
@@ -220,11 +221,14 @@ export const ROW_FLOOR = 36;
 /** the most lines one row wraps into */
 const MAX_LINES = 4;
 
-/** A group's footprint in card widths: tapped cards take their height in width; stacks and attachments fan out. */
+/**
+ * A group's footprint in card widths: tapped cards and sideways ones (battles, Rooms) take their height in width;
+ * stacks and attachments fan out.
+ */
 export function groupUnits(group: PermanentGroup, spread = false): { width: number; height: number } {
-  const anyTapped = group.members.some((member) => member.tapped);
+  const wide = group.members.some((member) => member.tapped || landscape(member));
   return {
-    width: (anyTapped ? CARD_RATIO : 1) + (spread ? group.members.length - 1 : fanSteps(group)) * stackOffsetRatio(group, spread) + group.attachments.length * ATTACHMENT_OFFSET_RATIO,
+    width: (wide ? CARD_RATIO : 1) + (spread ? group.members.length - 1 : fanSteps(group)) * stackOffsetRatio(group, spread) + group.attachments.length * ATTACHMENT_OFFSET_RATIO,
     height: CARD_RATIO + (group.attachments.length > 0 ? ATTACHMENT_OFFSET_RATIO : 0),
   };
 }

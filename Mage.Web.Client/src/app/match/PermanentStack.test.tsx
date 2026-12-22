@@ -71,3 +71,24 @@ it('drops the block line when its card leaves mid-drag or loses the pointer', ()
   expect(useMatchUi.getState().blockDrag).toBeNull();
   second.unmount();
 });
+
+it('lays a battle and a Room on their side across a wide slot, and stands a tapped battle up in it', () => {
+  const draw = (card: PermanentView) => {
+    const group: PermanentGroup = { key: card.id!, lead: card, members: [card], attachments: [] };
+    const { container, unmount } = render(<PermanentStack group={group} width={100} sleeve="default" clickable={new Set()} selected={new Set()} attacking={new Set()} blocking={new Set()} forward={1} onClick={() => undefined} />);
+    const slot = container.firstElementChild as HTMLElement;
+    const face = container.querySelector<HTMLElement>(`[data-object-id="${card.id}"]`)!;
+    const shape = { slot: parseFloat(slot.style.width), width: parseFloat(face.style.width), height: parseFloat(face.style.height), turned: face.style.transform.includes('rotate(90deg)') };
+    unmount();
+    return shape;
+  };
+  const battle = draw({ id: 'battle', name: 'Invasion of Zendikar', cardTypes: ['BATTLE'] });
+  expect(battle.width).toBeGreaterThan(battle.height);
+  expect(battle.slot).toBeCloseTo(battle.width);
+  expect(battle.turned).toBe(false);
+  expect(draw({ id: 'battle', name: 'Invasion of Zendikar', cardTypes: ['BATTLE'], tapped: true }).turned).toBe(true);
+  const room = draw({ id: 'room', name: 'Bottomless Pool // Locker Room', cardTypes: ['ENCHANTMENT'], subTypes: ['ROOM'], roomLeftDoor: 'Bottomless Pool', roomRightDoor: 'Locker Room', roomLeftUnlocked: true });
+  expect(room.width).toBeGreaterThan(room.height);
+  const creature = draw({ id: 'bear', name: 'Grizzly Bears', cardTypes: ['CREATURE'] });
+  expect(creature.height).toBeGreaterThan(creature.width);
+});

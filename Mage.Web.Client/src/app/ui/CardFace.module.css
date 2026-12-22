@@ -86,6 +86,17 @@
   object-position: 50% 30%;
 }
 
+/* a flip card's art holds both halves, the upright one on the left: show the half in play, the flipped one turned
+   the right way up */
+[data-compact][data-flip='up'] .image {
+  object-position: 0% 30%;
+}
+
+[data-compact][data-flip='flipped'] .image {
+  object-position: 100% 30%;
+  transform: rotate(180deg);
+}
+
 [data-compact] .card::after {
   content: '';
   position: absolute;

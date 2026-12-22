@@ -2193,6 +2193,7 @@ const es: Catalog = {
   'match.room.locked': '{name}: bloqueada',
   'match.permanent.loyalty': 'Lealtad',
   'match.permanent.sick': 'Mareo de invocación: no puede atacar ni girarse para una habilidad hasta tu próximo turno',
+  'match.permanent.flipped': 'Volteada',
   'match.permanent.defense': 'Defensa',
   'match.permanent.chapter': 'Capítulo {current} de {last}',
   'match.counter.list': 'Contadores',

@@ -1,10 +1,11 @@
 import {
-  Anvil, ArrowUpToLine, Castle, Crosshair, Eye, EyeOff, Feather, FlaskConical, Footprints, HeartPulse, Lock, LockOpen, Moon, Shield, ShieldCheck,
+  Anvil, ArrowUpToLine, Castle, Crosshair, Eye, EyeOff, Feather, FlaskConical, FlipVertical2, Footprints, HeartPulse, Lock, LockOpen, Moon, Shield, ShieldCheck,
   ShieldHalf, Skull, Sword, Swords, Users, Zap, type LucideIcon,
 } from 'lucide-react';
 import { memo, useEffect, useMemo, useRef, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import { roomDoors } from '../../core/game/rooms';
 import { printedBase } from '../../core/game/cardChanges';
+import { landscape } from '../../core/game/cardShape';
 import { ownNumber, sagaChapter, toRoman } from '../../core/game/counters';
 import { keywordEffects, keywordMarks, type KeywordEffect, type MarkedKeyword } from '../../core/game/keywords';
 import type { CardView, PermanentView } from '../../protocol/generated/views';
@@ -90,6 +91,9 @@ const KEYWORD_ICONS: Record<MarkedKeyword, LucideIcon> = {
   Protection: ShieldCheck,
   'Must be blocked': Crosshair,
 };
+
+/** A sideways card's face: the card's proportions turned on their side. */
+const LANDSCAPE = { '--card-ratio': '88 / 63' } as CSSProperties;
 
 /** The layer each keyword effect draws (PermanentStack.module.css); float moves the card itself. */
 const FX_CLASS: Record<KeywordEffect, string> = {
@@ -322,12 +326,14 @@ function PlacedCard({ permanent, width, sleeve, clickable, selected, attacking, 
   const flying = effects.includes('float');
   const advance = isAttacking ? forward * height * 0.16 : isBlocking ? forward * height * 0.1 : 0;
 
+  // a battle or Room lies sideways: a landscape card across its wide slot, standing up when tapped
+  const sideways = landscape(permanent);
   const style: CSSProperties = {
-    width,
-    height,
-    left: left + (tapped ? (height - width) / 2 : 0),
+    width: sideways ? height : width,
+    height: sideways ? width : height,
     // turned in place around its centre, which stays at the slot middle
-    top,
+    left: left + (tapped && !sideways ? (height - width) / 2 : 0),
+    top: top + (sideways ? (height - width) / 2 : 0),
     zIndex: depth + 1,
     transform: `translateY(${advance}px) rotate(${tapped ? 90 : 0}deg)`,
     // how high a flier hovers grows with the card, so it reads at every board size
@@ -413,6 +419,8 @@ function PlacedCard({ permanent, width, sleeve, clickable, selected, attacking, 
                 tapped={tapped}
                 entering
                 compact
+                style={sideways ? LANDSCAPE : undefined}
+                nameless={sideways && !!doors}
               />
             </div>
           </div>
@@ -424,12 +432,21 @@ function PlacedCard({ permanent, width, sleeve, clickable, selected, attacking, 
             tapped={tapped}
             hidden={permanent.faceDown && !permanent.name}
             compact
+            style={sideways ? LANDSCAPE : undefined}
+                nameless={sideways && !!doors}
           />
+        )}
+        {sideways && doors && (
+          // each door over its half of the art: a locked one under a veil
+          <div className={styles.rooms} aria-hidden="true">
+            {doors.map((door) => <span key={door.name} className={door.unlocked ? undefined : styles.roomLocked} />)}
+          </div>
         )}
       </div>
 
       <div className={styles.marks} style={{ transform: tapped ? 'rotate(-90deg)' : undefined }}>
         {asleep && <span className={[styles.mark, styles.markAsleep].join(' ')} title={t('match.permanent.sick')}><Moon size={13} aria-hidden="true" /></span>}
+        {permanent.flipped && <span className={styles.mark} title={t('match.permanent.flipped')}><FlipVertical2 size={13} aria-hidden="true" /></span>}
         {isAttacking && <span className={[styles.mark, styles.markAttack].join(' ')} title="Attacking"><Swords size={13} aria-hidden="true" /></span>}
         {isBlocking && <span className={styles.mark} title="Blocking"><Shield size={13} aria-hidden="true" /></span>}
       </div>
@@ -451,7 +468,7 @@ function PlacedCard({ permanent, width, sleeve, clickable, selected, attacking, 
       <CounterBadges permanent={permanent} className={styles.counters} />
 
       {doors && (
-        <ul className={styles.doors} style={{ transform: tapped ? 'rotate(-90deg)' : undefined }} aria-label={t('match.room.doors')}>
+        <ul className={styles.doors} data-sideways={sideways || undefined} style={{ transform: tapped ? 'rotate(-90deg)' : undefined }} aria-label={t('match.room.doors')}>
           {doors.map((door) => {
             const Icon = door.unlocked ? LockOpen : Lock;
             return (

@@ -4,7 +4,7 @@ import { ownNumber } from '../../core/game/counters';
 import { useCardImage } from '../../core/images/useCardImage';
 import { decodeImageNow, isDecoded, markDecoded, resolveDecodedFallback, warmStyleLayers } from './imageCache';
 import { showsBackFace, type CardFace as Face, type ImageSize } from '../../core/images/imageLinks';
-import type { CardType, CardView, SubType } from '../../protocol/generated/views';
+import type { CardType, CardView, PermanentView, SubType } from '../../protocol/generated/views';
 import { frameOf } from './cardFrame';
 import { useT } from '../i18n';
 import { ManaCost } from './ManaCost';
@@ -242,6 +242,7 @@ export function CardFace({
       className={[styles.sleeve, activeStyle?.layers.fg ? 'popout-hover' : '', className ?? ''].join(' ')}
       style={{ ...(sleeve ? { '--sleeve': sleeve } : {}), ...(cropped ? { '--frame': frameOf(card as CardView) } : {}), ...style } as CSSProperties}
       data-compact={cropped || undefined}
+      data-flip={cropped && (card as Partial<PermanentView>).flipCard ? ((card as Partial<PermanentView>).flipped ? 'flipped' : 'up') : undefined}
       data-loaded={loaded || undefined}
       data-fade={(loaded && fadedSrc === displaySrc) || undefined}
       data-back={hidden || undefined}

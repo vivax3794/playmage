@@ -305,6 +305,32 @@
   pointer-events: none;
 }
 
+/* a sideways Room's doors side by side, each under its own half */
+.doors[data-sideways] {
+  flex-direction: row;
+  gap: 8%;
+}
+
+.doors[data-sideways] li {
+  flex: 1;
+}
+
+/* a sideways Room's halves: the locked one under a veil */
+.rooms {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-radius: var(--card-radius);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.roomLocked {
+  background: rgb(var(--shade-rgb) / 0.55);
+  backdrop-filter: saturate(0.4);
+}
+
 .doors li {
   display: flex;
   align-items: center;

@@ -239,6 +239,7 @@ export default {
   'match.room.locked': '{name}: locked',
   'match.permanent.loyalty': 'Loyalty',
   'match.permanent.sick': "Summoning sick: it can't attack or tap for an ability until your next turn",
+  'match.permanent.flipped': 'Flipped',
   'match.permanent.defense': 'Defense',
   'match.permanent.chapter': 'Chapter {current} of {last}',
   // counters on a permanent, as badges on the board
