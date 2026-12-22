@@ -502,7 +502,7 @@ const es: Catalog = {
   'settings.bigZoom': "Ampliación de carta más grande",
   'settings.bigZoom.detail': "La carta que señalas se abre más grande, para leer el texto de reglas en una pantalla pequeña.",
   'settings.hoverZoom': "Ampliar cartas al pasar el puntero",
-  'settings.hoverZoom.detail': "Desactivado: las cartas de la mano y del campo de batalla solo se amplían mientras mantienes {key}, y la carta de la mano bajo el puntero sube menos, para que la mesa siga a la vista. Las cartas de la pila se siguen ampliando al pasar el puntero.",
+  'settings.hoverZoom.detail': "Desactivado: las cartas de la mano, del campo de batalla y de la pila solo se amplían mientras mantienes {key}, y la carta de la mano bajo el puntero sube menos, para que la mesa siga a la vista.",
   'settings.matchSize': "Tamaño de la partida",
   'settings.matchSize.detail': "La partida se ajusta a tu ventana, así que en una partida las teclas de zoom del navegador (Ctrl o Cmd con + y -) y pellizcar en el trackpad cambian esto. En una laptop, dibuja las criaturas y tu mano más grandes.",
   'settings.matchSize.fit': "Ajustar a la ventana",

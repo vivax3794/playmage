@@ -103,7 +103,7 @@ function StackItem({ item, index, total, clickable, selected, sleeve, onClick, o
       className={[styles.item, index === 0 ? styles.top : '', clickable ? styles.clickable : '', selected ? styles.selected : ''].join(' ')}
       style={{ zIndex: total - index, ['--i' as string]: index }}
       onPointerEnter={(event) => {
-        setZoom({ card: item, x: event.clientX, y: event.clientY, sleeve });
+        setZoom({ card: item, x: event.clientX, y: event.clientY, sleeve, peek: true });
         // an ability marks the permanent it comes from: which of two Guiding Hydras it belongs to (#227)
         setSourceHover(stackSourceId(item));
         setHoveredStackId(item.id ?? null);

@@ -119,7 +119,7 @@ export default {
   'settings.bigZoom': "Bigger card zoom",
   'settings.bigZoom.detail': "The card you point at opens larger, for reading rules text on a small screen.",
   'settings.hoverZoom': "Zoom cards on hover",
-  'settings.hoverZoom.detail': "Off: hand and battlefield cards zoom only while you hold {key}, and the hand card you point at rises less, so the table stays in view. Stack cards still zoom on hover.",
+  'settings.hoverZoom.detail': "Off: cards in the hand, on the battlefield and on the stack zoom only while you hold {key}, and the hand card you point at rises less, so the table stays in view.",
   'settings.matchSize': "Match size",
   'settings.matchSize.detail': "The match fits your window, so in a match the browser's zoom keys (Ctrl or Cmd with + and -) and a trackpad pinch change this instead. On a laptop screen, draw creatures and your hand bigger.",
   'settings.matchSize.fit': "Fit window",
