@@ -10,6 +10,16 @@
   rules engine. A hobby project, not affiliated with Wizards of the Coast.
 </p>
 
+> [!NOTE]
+> **This is a fork of [Playmat](https://github.com/arcanite24/playmat) that changes only its web client**
+> (`Mage.Web.Client/`). It has a redesigned battlefield and stack, and plays more of the game for you: auto-pay that
+> plans each payment the way Arena does, and trigger order and other answers saved per deck. It plays on Playmat's
+> servers; the server code here is upstream's, unchanged. In the app, *What this client changes* in the menu compares
+> the two clients with pictures.
+>
+> Every line of the fork was written by an AI (Claude). Its maintainer plays it, checks what it does and spot-checks
+> some design choices, but doesn't review the code line by line.
+
 <p align="center">
   <a href="https://playmat.deimos.studio"><img alt="Play in your browser" src="https://img.shields.io/badge/Play-in%20your%20browser-f0b13d?style=for-the-badge&labelColor=f0b13d&color=ffc65a"></a>
   <a href="https://github.com/arcanite24/playmat/releases/latest/download/Playmat-Setup-Windows-x64.exe"><img alt="Download for Windows" src="https://img.shields.io/badge/Download-Windows-f0b13d?style=for-the-badge&logo=windows&logoColor=1d1406&labelColor=f0b13d&color=ffc65a"></a>

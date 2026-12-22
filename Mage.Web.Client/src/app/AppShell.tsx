@@ -1,6 +1,6 @@
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { useQuery } from '@tanstack/react-query';
-import { BookOpen, Heart, IdCard, Info, LogOut, Megaphone, MessageSquare, Settings, ShieldCheck, WifiOff, Wrench } from 'lucide-react';
+import { BookOpen, GitFork, Heart, IdCard, Info, LogOut, Megaphone, MessageSquare, Settings, ShieldCheck, WifiOff, Wrench } from 'lucide-react';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { NavLink, Outlet, useMatch, useNavigate } from 'react-router-dom';
 import { APP_NAME, DISCORD_URL } from './brand';
@@ -231,6 +231,9 @@ export function AppShell() {
                   </DropdownMenu.Item>
                   <DropdownMenu.Item className={styles.menuItem} onSelect={() => navigate('/guide')}>
                     <BookOpen size={16} aria-hidden="true" /> {t('shell.guide')}
+                  </DropdownMenu.Item>
+                  <DropdownMenu.Item className={styles.menuItem} onSelect={() => navigate('/changes')}>
+                    <GitFork size={16} aria-hidden="true" /> {t('shell.changes')}
                   </DropdownMenu.Item>
                   <DropdownMenu.Item className={styles.menuItem} onSelect={() => navigate('/about')}>
                     <Info size={16} aria-hidden="true" /> {t('shell.about')}

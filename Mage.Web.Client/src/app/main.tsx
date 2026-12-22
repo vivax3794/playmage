@@ -111,6 +111,7 @@ const router = createBrowserRouter([
   { path: '/auth/oidc', element: <LoginScreen /> },
   // credits and legal notices, readable before signing in
   { path: '/about', lazy: () => import('./screens/AboutScreen').then((m) => ({ Component: m.AboutScreen })) },
+  { path: '/changes', lazy: () => import('./screens/ChangesScreen').then((m) => ({ Component: m.ChangesScreen })) },
   { path: '/updates', lazy: () => import('./screens/UpdatesScreen').then((m) => ({ Component: m.UpdatesScreen })) },
   { path: '/updates/:slug', lazy: () => import('./screens/UpdatesScreen').then((m) => ({ Component: m.UpdatesScreen })) },
   { path: '/privacy', lazy: () => import('./screens/LegalScreen').then((m) => ({ Component: m.PrivacyScreen })) },
