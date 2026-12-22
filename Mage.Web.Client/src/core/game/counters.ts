@@ -35,9 +35,19 @@ export function isImpending(permanent: Pick<PermanentView, 'counters' | 'cardTyp
     && (permanent.rules ?? []).some((line) => /\bimpending\b/i.test(line));
 }
 
-export function counterBadges(permanent: Pick<PermanentView, 'counters' | 'cardTypes' | 'rules'>): CounterBadge[] {
+/**
+ * The loyalty or defense counters a noncreature walker or battle shows in its corner box: as a badge too they'd
+ * read twice. A walker that is a creature shows its power and toughness there, so its loyalty stays a badge.
+ */
+function inCornerBox(permanent: Pick<PermanentView, 'cardTypes' | 'loyalty' | 'defense'>, name: string): boolean {
+  if ((permanent.cardTypes ?? []).includes('CREATURE')) return false;
+  const key = name.toLowerCase();
+  return (key === 'loyalty' && !!permanent.loyalty) || (key === 'defense' && !!permanent.defense);
+}
+
+export function counterBadges(permanent: Pick<PermanentView, 'counters' | 'cardTypes' | 'rules' | 'loyalty' | 'defense'>): CounterBadge[] {
   const impending = isImpending(permanent);
-  return (permanent.counters ?? []).filter((counter) => (counter.count ?? 0) > 0).map((counter) => {
+  return (permanent.counters ?? []).filter((counter) => (counter.count ?? 0) > 0 && !inCornerBox(permanent, counter.name ?? '')).map((counter) => {
     const name = counter.name ?? '';
     const count = counter.count ?? 0;
     if (/^[+-]\d+\/[+-]\d+$/.test(name)) {

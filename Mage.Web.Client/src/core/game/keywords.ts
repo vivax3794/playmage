@@ -53,7 +53,8 @@ interface ServerIcon {
   cardIconType?: string;
 }
 
-export function keywordMarks(card: CardView): KeywordMark[] {
+/** `printing`: the card as printed, for a permanent the server sends without its `original` (opponents' cards). */
+export function keywordMarks(card: CardView, printing?: CardView | null): KeywordMark[] {
   const now = new Set<string>();
   for (const icon of (card.cardIcons ?? []) as ServerIcon[]) {
     const name = icon.cardIconType ? ICON_KEYWORDS[icon.cardIconType] : undefined;
@@ -62,7 +63,7 @@ export function keywordMarks(card: CardView): KeywordMark[] {
   // the server has no icon for these; its current rules text lists them, granted ones included
   for (const name of keywordsOf(card)) now.add(name);
   if (mustBeBlocked(card)) now.add('Must be blocked');
-  const original = (card as PermanentView).original;
+  const original = (card as PermanentView).original ?? printing ?? undefined;
   const printed = original ? new Set<string>(keywordsOf(original)) : null;
   if (printed && mustBeBlocked(original)) printed.add('Must be blocked');
   return MARKED_KEYWORDS

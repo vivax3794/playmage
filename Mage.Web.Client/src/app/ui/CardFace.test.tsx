@@ -105,3 +105,22 @@ describe('zero-flash card picture fallbacks and priorities', () => {
     expect(img?.getAttribute('fetchpriority')).toBe('high');
   });
 });
+
+describe('compact face (the battlefield)', () => {
+  it('shows the art in a rim of the card\'s colour, with its name', () => {
+    const bears = { name: 'Grizzly Bears', expansionSetCode: '10E', cardNumber: '268', color: { green: true }, power: '2', toughness: '2', cardTypes: ['CREATURE' as const] };
+    markDecoded(urlFor(bears, 'front', 'art_crop'));
+    const { container } = render(<CardFace card={bears} size="small" compact />);
+    const root = container.firstElementChild as HTMLElement;
+    expect(container.querySelector('img')?.getAttribute('src')).toBe(urlFor(bears, 'front', 'art_crop'));
+    expect(root.hasAttribute('data-compact')).toBe(true);
+    expect(root.style.getPropertyValue('--frame')).toBe('var(--mana-g)');
+    expect(container.textContent).toContain('Grizzly Bears');
+  });
+
+  it('shows a face-down card\'s back', () => {
+    const { container } = render(<CardFace card={{ name: '' }} hidden compact />);
+    expect(container.firstElementChild?.hasAttribute('data-compact')).toBe(false);
+    expect(container.firstElementChild?.hasAttribute('data-back')).toBe(true);
+  });
+});

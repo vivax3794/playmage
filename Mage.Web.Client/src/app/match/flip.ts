@@ -20,6 +20,9 @@ const placements = new Map<string, Placement>();
 const origins = new Map<string, Placement>();
 /** flights under way, by card: a combat hit can hold one at its start (holdFlight) */
 const flights = new Map<string, Animation>();
+/** copies of battlefield cards as they looked when they left, kept briefly for standIn */
+const afterimages = new Map<string, { node: HTMLElement; placement: Placement }>();
+const AFTERIMAGE_MS = 1500;
 let motionEnabled = true;
 
 /**
@@ -104,6 +107,41 @@ export function holdFlight(cardId: string): { element: Element; release: (ms: nu
 }
 
 /**
+ * Put a battlefield card that just left back where it stood, as it looked there: a creature killed in combat stays to
+ * swing and take its hit (#413) in its battlefield face, which its card in the graveyard doesn't have. Returns the
+ * copy and a function that takes it away, or null when the card left too long ago or wasn't on the battlefield.
+ * `stood`: the centre of the card on the last view. Measured as it leaves, a card can already have shifted: the cards
+ * leaving its row before it close up the row.
+ */
+export function standIn(cardId: string, stageElement: HTMLElement | null, stood?: { x: number; y: number } | null): { element: HTMLElement; remove: (ms: number) => void } | null {
+  const image = afterimages.get(cardId);
+  afterimages.delete(cardId);
+  if (!image || !stageElement || performance.now() - image.placement.at > AFTERIMAGE_MS) return null;
+  const { node } = image;
+  const placement = stood
+    ? { ...image.placement, x: stood.x - image.placement.width / 2, y: stood.y - image.placement.height / 2 }
+    : image.placement;
+  for (const marked of [node, ...node.querySelectorAll('[data-object-id]')]) marked.removeAttribute('data-object-id');
+  node.setAttribute('aria-hidden', 'true');
+  node.inert = true;
+  node.dataset.standIn = '';
+  Object.assign(node.style, {
+    position: 'absolute', left: `${placement.x}px`, top: `${placement.y}px`, width: `${placement.width}px`,
+    height: `${placement.height}px`, margin: '0', pointerEvents: 'none', zIndex: '45',
+  });
+  stageElement.appendChild(node);
+  let removed = false;
+  const remove = (ms: number) => {
+    if (removed) return;
+    removed = true;
+    setTimeout(() => node.remove(), Math.max(0, ms));
+  };
+  // never left standing for good, whatever happens to the effect that placed it
+  setTimeout(() => remove(0), 4000);
+  return { element: node, remove };
+}
+
+/**
  * Animate a card element from wherever that card was last seen.
  * `fallbackOrigin` names a zone to fly from when the card was never on screen (a draw, an opponent's cast).
  * `shift` is how far the card's zone has scrolled it (a big hand): when it changes, the card's new place is noted
@@ -111,9 +149,10 @@ export function holdFlight(cardId: string): { element: Element; release: (ms: nu
  * `posed` is a pose of the card's own (a hand card lifted under the pointer): while it holds, the card isn't measured,
  * so its place stays the resting one and the lift (a CSS transition) is never taken for a move and flown (#248).
  */
-export function useFlip(cardId: string | undefined, ref: RefObject<HTMLElement | null>, options: { rotation?: number; fallbackOrigin?: string; shift?: number; posed?: boolean } = {}) {
+export function useFlip(cardId: string | undefined, ref: RefObject<HTMLElement | null>, options: { rotation?: number; fallbackOrigin?: string; shift?: number; posed?: boolean; afterimage?: boolean } = {}) {
   const stage = useStage();
   const rotation = options.rotation ?? 0;
+  const afterimage = options.afterimage ?? false;
   const shift = options.shift ?? 0;
   const posed = options.posed ?? false;
   // the element's first layout: it may have come from another zone at another angle (the fanned hand)
@@ -181,7 +220,9 @@ export function useFlip(cardId: string | undefined, ref: RefObject<HTMLElement |
     return () => {
       if (!element || !cardId || !stage.element) return;
       const last = measure(element, stage.element, stage.scale, rotation);
-      if (last) placements.set(cardId, last);
+      if (!last) return;
+      placements.set(cardId, last);
+      if (afterimage) afterimages.set(cardId, { node: element.cloneNode(true) as HTMLElement, placement: last });
     };
-  }, [cardId, ref, stage, rotation]);
+  }, [cardId, ref, stage, rotation, afterimage]);
 }

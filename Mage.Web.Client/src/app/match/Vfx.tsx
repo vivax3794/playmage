@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { CardView, CombatGroupView, GameView, PermanentView } from '../../protocol/generated/views';
 import { useSettings } from '../stores/settings';
 import { resolvedCasts } from './cardVfx';
-import { holdFlight, landingIn, lastPlacement, motionAllowed } from './flip';
+import { holdFlight, landingIn, lastPlacement, motionAllowed, standIn } from './flip';
 import { BLOCKING, BOLT_MS, noteBeats, signatureImpact } from './beats';
 import { cardKey } from './boardModel';
 import { SignatureVfx } from './SignatureVfx';
@@ -285,16 +285,21 @@ export function Vfx({ view, myPlayerId, sparks }: {
     const strikes: Strike[] = view.events
       ? strikesFromEvents(view.events, combatEither, lookup)
       : strikesFromCombat(combatNow, now.step, before.step, lookup, (attacker) => stableDefender(attacker, combatNow, combatBefore, now.players, new Set(now.permanents.keys())));
-    // a creature that died in this combat damage stays in its place, swings and takes its hit, then goes to its
-    // graveyard: its flight there is held until then (when it flies: a graveyard pile shows its top card)
+    // a creature that died in this combat damage stays in its place as it looked there, swings and takes its hit, then
+    // goes to its graveyard: its flight there is held until then (when it flies: a graveyard pile shows its top card)
     const held = new Map<string, { element: Element; release: (ms: number) => void }>();
+    const standing = new Map<string, { element: HTMLElement; remove: (ms: number) => void }>();
     const involved = new Set(strikes.flatMap((item) => [item.from, item.to]));
     for (const [id, permanent] of before.permanents) {
       if (now.permanents.has(id) || !involved.has(id)) continue;
+      const copy = motionAllowed() ? standIn(cardKey(permanent), stage.element, boardSpots.current.get(id)) : null;
+      if (copy) standing.set(id, copy);
       const hold = holdFlight(cardKey(permanent));
-      if (hold) held.set(id, hold);
+      if (!hold) continue;
+      held.set(id, hold);
+      if (copy && hold.element instanceof HTMLElement) hold.element.style.visibility = 'hidden';
     }
-    const bodyOf = (id: string) => elementOf(id) ?? held.get(id)?.element ?? null;
+    const bodyOf = (id: string) => elementOf(id) ?? standing.get(id)?.element ?? held.get(id)?.element ?? null;
     // when each held card is done: its swing over and its last hit landed
     const doneAt = new Map<string, number>();
     const done = (id: string, ms: number) => doneAt.set(id, Math.max(doneAt.get(id) ?? 0, ms));
@@ -384,7 +389,14 @@ export function Vfx({ view, myPlayerId, sparks }: {
       }
       phaseStart = phaseEnd + PHASE_GAP;
     }
-    for (const [id, hold] of held) hold.release((doneAt.get(id) ?? 0) + 120);
+    for (const [id, hold] of held) {
+      const at = (doneAt.get(id) ?? 0) + 120;
+      hold.release(at);
+      // a plain timer: the card must show again even when the next view cancels this one's effects
+      const flying = hold.element;
+      if (flying instanceof HTMLElement && standing.has(id)) setTimeout(() => { flying.style.visibility = ''; }, at);
+    }
+    for (const [id, copy] of standing) copy.remove((doneAt.get(id) ?? 0) + 120);
     if (fancy && biggest && TABLE_SHAKE[biggest.weight] > 0) {
       const { weight, at } = biggest;
       after(at, () => shake(stage.element, TABLE_SHAKE[weight], 0, true));

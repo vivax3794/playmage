@@ -2141,6 +2141,8 @@ const es: Catalog = {
   'match.zoom.mechanics': 'Mecánicas',
   'match.zoom.printed': 'Impresa',
   'match.zoom.copyOf': 'La carta en sí',
+  'match.zoom.token': 'Ficha: desaparece si deja el campo de batalla',
+  'match.zoom.tokenCopy': 'Ficha que copia esta carta: desaparece si deja el campo de batalla',
   'match.room.doors': 'Puertas',
   'match.room.unlocked': '{name}: desbloqueada',
   'match.room.locked': '{name}: bloqueada',

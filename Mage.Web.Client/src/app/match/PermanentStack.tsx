@@ -5,7 +5,8 @@ import {
 import { memo, useEffect, useMemo, useRef, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import { roomDoors } from '../../core/game/rooms';
 import { keywordEffects, keywordMarks, type KeywordEffect, type MarkedKeyword } from '../../core/game/keywords';
-import type { PermanentView } from '../../protocol/generated/views';
+import type { CardView, PermanentView } from '../../protocol/generated/views';
+import { useLookedUpPrinting } from '../decks/cardInfo';
 import { useT } from '../i18n';
 import { useSettings } from '../stores/settings';
 import { CardFace } from '../ui/CardFace';
@@ -225,7 +226,9 @@ function PlacedCard({ permanent, width, sleeve, clickable, selected, attacking, 
   // the source of a hovered stack ability, or of the question being asked (#227)
   const isSource = useMatchUi((state) => (state.sourceHover ?? state.promptSource) === id);
   const willTap = useMatchUi((state) => state.tapPreview?.[id] ?? null);
-  const keywords = useMemo(() => keywordMarks(permanent), [permanent]);
+  const lookedUp = useLookedUpPrinting(permanent);
+  const printing = permanent.original ?? lookedUp;
+  const keywords = useMemo(() => keywordMarks(permanent, printing), [permanent, printing]);
   const effects = useMemo(() => keywordEffects(keywords), [keywords]);
   const motion = useSettings((state) => state.settings.animations);
   const fxMode = useCardStyleFxMode();
@@ -234,7 +237,7 @@ function PlacedCard({ permanent, width, sleeve, clickable, selected, attacking, 
   const swaySeed = useMemo(() => hashSeed(cardKey(permanent)), [permanent]);
   // fancy combat effects (#413): taps snap with a small overshoot, attackers lift off the mat
   const fancy = useSettings((state) => state.settings.combatFx) !== 'simple' && motion;
-  useFlip(cardKey(permanent), ref, { rotation: tapped ? 90 : 0 });
+  useFlip(cardKey(permanent), ref, { rotation: tapped ? 90 : 0, afterimage: true });
   const stage = useStage();
   const setBlockDrag = useMatchUi((state) => state.setBlockDrag);
   // drag a creature onto an attacker to block it; a press without moving stays a click
@@ -383,7 +386,7 @@ function PlacedCard({ permanent, width, sleeve, clickable, selected, attacking, 
       {/* the card's swing moves this layer (combatMotion.ts); its flights move the card, its hits the body */}
       <div className={styles.lunge} data-swing-body="">
       {flying && <span className={styles.flightShadow} data-still={motion ? undefined : ''} aria-hidden="true" />}
-      <div className={[styles.body, flying ? styles.floating : '', asleep ? styles.asleep : '', tapped ? styles.tapped : ''].join(' ')} data-still={motion ? undefined : ''} data-hit-body="">
+      <div className={[styles.body, flying ? styles.floating : '', asleep ? styles.asleep : '', tapped ? styles.tapped : '', permanent.copy && permanent.isToken ? styles.copied : ''].join(' ')} data-still={motion ? undefined : ''} data-hit-body="">
         {effects.map((effect) => <span key={effect} className={[styles.fx, styles[FX_CLASS[effect]]].join(' ')} aria-hidden="true" />)}
         {isTreatedShowcase && fxMode !== 'still' ? (
           <div
@@ -406,6 +409,7 @@ function PlacedCard({ permanent, width, sleeve, clickable, selected, attacking, 
                 size={width > 140 ? 'normal' : 'small'}
                 tapped={tapped}
                 entering
+                compact
               />
             </div>
           </div>
@@ -415,6 +419,8 @@ function PlacedCard({ permanent, width, sleeve, clickable, selected, attacking, 
             sleeve={sleeve}
             size={width > 140 ? 'normal' : 'small'}
             tapped={tapped}
+            hidden={permanent.faceDown && !permanent.name}
+            compact
           />
         )}
       </div>
@@ -423,12 +429,6 @@ function PlacedCard({ permanent, width, sleeve, clickable, selected, attacking, 
         {isAttacking && <span className={[styles.mark, styles.markAttack].join(' ')} title="Attacking"><Swords size={13} aria-hidden="true" /></span>}
         {isBlocking && <span className={styles.mark} title="Blocking"><Shield size={13} aria-hidden="true" /></span>}
       </div>
-
-      {asleep && (
-        <span className={styles.sleep} style={{ transform: tapped ? 'rotate(-90deg)' : undefined }} data-still={motion ? undefined : ''} title="Summoning sick: it can't attack or tap until your next turn" aria-hidden="true">
-          <span>z</span><span>z</span><span>Z</span>
-        </span>
-      )}
 
       {keywords.length > 0 && (
         // what it can do in combat, readable without the picture; granted keywords print solid
@@ -461,7 +461,7 @@ function PlacedCard({ permanent, width, sleeve, clickable, selected, attacking, 
       )}
 
       {isCreature && permanent.power !== undefined && (
-        <span className={[styles.pt, ptTone(permanent)].join(' ')}>
+        <span className={[styles.pt, ptTone(permanent, printing)].join(' ')}>
           {permanent.power}/{permanent.toughness}
           {damage > 0 && <span className={styles.damage}>−{damage}</span>}
         </span>
@@ -473,8 +473,7 @@ function PlacedCard({ permanent, width, sleeve, clickable, selected, attacking, 
   );
 }
 
-function ptTone(permanent: PermanentView): string {
-  const base = permanent.original;
+function ptTone(permanent: PermanentView, base: CardView | null | undefined): string {
   const power = Number(permanent.power);
   const toughness = Number(permanent.toughness);
   const basePower = Number(base?.power ?? permanent.power);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isStackAbility, printsPowerToughness } from './cards';
+import { isStackAbility, printsPowerToughness, tokenKind } from './cards';
 import { roomDoors } from './rooms';
 
 describe('isStackAbility', () => {
@@ -39,5 +39,14 @@ describe('roomDoors', () => {
   });
   it('is null for anything that is not a face-up Room', () => {
     expect(roomDoors({})).toBeNull();
+  });
+});
+
+describe('tokenKind', () => {
+  it('tells a token, a token copy of a card and a card apart', () => {
+    expect(tokenKind({ isToken: true })).toBe('token');
+    expect(tokenKind({ isToken: true, copy: true })).toBe('tokenCopy');
+    expect(tokenKind({ copy: true })).toBeNull();
+    expect(tokenKind({})).toBeNull();
   });
 });

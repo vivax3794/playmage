@@ -246,10 +246,10 @@ async function load(src: string, priority: WarmPriority): Promise<void> {
 const STORED_SIZES: ImageSize[] = ['small', 'normal', 'large', 'art_crop'];
 
 /**
- * The sizes a match shows a card at, in the order they are warmed: `small` for narrow permanents, piles and reveals,
- * `normal` for the hand, wide permanents and the stack, `large` for zoom and card detail.
+ * The sizes a match shows a card at, in the order they are warmed: `art_crop` for permanents, `small` for piles and
+ * reveals, `normal` for the hand and the stack, `large` for zoom and card detail.
  */
-export const MATCH_SIZES: ImageSize[] = ['small', 'normal', 'large'];
+export const MATCH_SIZES: ImageSize[] = ['art_crop', 'small', 'normal', 'large'];
 
 /**
  * Warms all art and layer assets of an Atelier card style (base art, foreground pop-out, diorama planes, foil mask,

@@ -43,9 +43,9 @@ afterEach(() => {
 });
 
 describe('warmCards', () => {
-  it('warms every size the match shows, smallest first for every card before the next size', async () => {
+  it('warms every size the match shows, the board\'s first, for every card before the next size', async () => {
     const cache = await freshCache();
-    expect(cache.MATCH_SIZES).toEqual(['small', 'normal', 'large']);
+    expect(cache.MATCH_SIZES).toEqual(['art_crop', 'small', 'normal', 'large']);
     cache.warmCards([{ name: 'A' }, { name: 'B' }]);
     await settle();
     // at most MAX_WARMING at once; finish them as they come
@@ -58,6 +58,7 @@ describe('warmCards', () => {
       await settle();
     }
     expect(seen).toEqual([
+      '/img/A-front-art_crop.jpg', '/img/B-front-art_crop.jpg',
       '/img/A-front-small.jpg', '/img/B-front-small.jpg',
       '/img/A-front-normal.jpg', '/img/B-front-normal.jpg',
       '/img/A-front-large.jpg', '/img/B-front-large.jpg',
@@ -79,6 +80,8 @@ describe('warmCards', () => {
       await settle();
     }
     expect(seen).toEqual([
+      '/img/Delver-front-art_crop.jpg',
+      '/img/Delver-back-art_crop.jpg',
       '/img/Delver-back-small.jpg',
       '/img/Delver-back-normal.jpg',
       '/img/Delver-front-large.jpg',
@@ -152,12 +155,12 @@ describe('deckPictures', () => {
     cache.warmDeck({ cards: [{ cardName: 'Forest' }], sideboard: [{ cardName: 'Duress' }] });
     await settle();
     expect(loads.map((load) => load.src)).toEqual([
+      '/img/Forest-front-art_crop.jpg',
+      '/img/Duress-front-art_crop.jpg',
       '/img/Forest-front-small.jpg',
       '/img/Duress-front-small.jpg',
       '/img/Forest-front-normal.jpg',
       '/img/Duress-front-normal.jpg',
-      '/img/Forest-front-large.jpg',
-      '/img/Duress-front-large.jpg',
     ]);
     expect(loads.every((load) => load.fetchPriority === 'low')).toBe(true);
   });

@@ -77,6 +77,50 @@
   opacity: 1;
 }
 
+/* the battlefield's face: the art in a rim of the card's colour, its name along the foot */
+[data-compact] .card {
+  container-type: inline-size;
+}
+
+[data-compact] .image {
+  object-position: 50% 30%;
+}
+
+[data-compact] .card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 max(2px, 3.5cqi) var(--frame), inset 0 0 0 max(3px, 5cqi) rgb(0 0 0 / 0.55);
+  pointer-events: none;
+}
+
+.compactName {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 22cqi 7cqi 7cqi;
+  overflow: hidden;
+  background: linear-gradient(180deg, transparent, rgb(0 0 0 / 0.55) 45%, rgb(0 0 0 / 0.8));
+  color: #f1ece0;
+  font-family: var(--font-print);
+  font-size: max(8px, 10.5cqi);
+  font-weight: 700;
+  line-height: 1.1;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* clear of the battlefield's power/toughness or loyalty badge in the corner */
+.compactName[data-stats] {
+  padding-right: calc(5cqi + 46px);
+}
+
+[data-loaded] .compactName {
+  opacity: 1;
+}
+
 /* text frame shown until the picture arrives */
 .frame {
   position: absolute;

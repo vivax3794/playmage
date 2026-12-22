@@ -22,6 +22,12 @@ describe('counterBadges', () => {
     expect(counterBadges(permanent([{ name: 'incarnation', count: 3 }]))[0]).toMatchObject({ label: 'incarnati…', showCount: true });
   });
 
+  it('leaves loyalty and defense to the corner box, unless the walker is a creature', () => {
+    expect(counterBadges(permanent([{ name: 'loyalty', count: 3 }], { cardTypes: ['PLANESWALKER'], loyalty: '3' }))).toEqual([]);
+    expect(counterBadges(permanent([{ name: 'defense', count: 5 }], { cardTypes: ['BATTLE'], defense: '5' }))).toEqual([]);
+    expect(counterBadges(permanent([{ name: 'loyalty', count: 4 }], { cardTypes: ['PLANESWALKER', 'CREATURE'], loyalty: '4' }))).toHaveLength(1);
+  });
+
   it('says how long an impending Overlord has left before it is a creature', () => {
     const overlord = permanent([{ name: 'time', count: 4 }], {
       cardTypes: ['ENCHANTMENT'],

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { CardView, GameView, PermanentView } from '../../protocol/generated/views';
-import { isStackAbility } from '../../core/game/cards';
+import { isStackAbility, tokenKind } from '../../core/game/cards';
 import { explainCard } from '../../core/game/glossary';
 import { stripMarkup } from '../../core/game/prompt';
 import { describeStackTargets } from '../../core/game/stackTargets';
@@ -102,7 +102,9 @@ export function CardZoom({ large = false, big = false, view, attackTargets }: {
   const itself = permanent && card.copy && card.original && card.original.name !== card.name ? card.original : null;
   const printing = live ? base : itself;
   const back = printing ? undefined : card.secondCardFace;
-  const extra = details(card, view, attackTargets, !live);
+  const token = permanent ? tokenKind(card) : null;
+  const kind = token ? t(token === 'tokenCopy' ? 'match.zoom.tokenCopy' : 'match.zoom.token') : null;
+  const extra = [...(kind ? [kind] : []), ...details(card, view, attackTargets, !live)];
   const rules = styled ? (card.rules ?? []).map(stripMarkup).filter(Boolean) : [];
   const width = large ? LARGE_WIDTH : big ? BIG_WIDTH : ZOOM_WIDTH;
   const height = width * (88 / 63);

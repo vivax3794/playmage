@@ -3,7 +3,8 @@ import { printsPowerToughness } from '../../core/game/cards';
 import { useCardImage } from '../../core/images/useCardImage';
 import { decodeImageNow, isDecoded, markDecoded, resolveDecodedFallback, warmStyleLayers } from './imageCache';
 import { showsBackFace, type CardFace as Face, type ImageSize } from '../../core/images/imageLinks';
-import type { CardType, SubType } from '../../protocol/generated/views';
+import type { CardType, CardView, SubType } from '../../protocol/generated/views';
+import { frameOf } from './cardFrame';
 import { useT } from '../i18n';
 import { ManaCost } from './ManaCost';
 import { cardBackOf } from './cardBack';
@@ -64,6 +65,11 @@ export interface CardFaceProps {
   entering?: boolean;
   /** drawn over the card, inside its rounded edge (an ability's text over its source's text box) */
   overlay?: ReactNode;
+  /**
+   * The battlefield's face: the card's art and name in a rim of its current colour, its rules left to the zoom. A card
+   * style or painted land its player wears shows as usual.
+   */
+  compact?: boolean;
   className?: string;
   style?: CSSProperties;
 }
@@ -84,6 +90,7 @@ export function CardFace({
   tapped,
   entering,
   overlay,
+  compact,
   className,
   style,
 }: CardFaceProps) {
@@ -107,19 +114,21 @@ export function CardFace({
   const styled = activeStyle?.art;
   const isTapped = tapped ?? Boolean(printed.tapped);
   const resolvedFace: Face = face === 'back' || showsBackFace(card) ? 'back' : 'front';
-  const printing = useCardImage(hidden || painted || styled ? null : card, resolvedFace, size);
+  const cropped = Boolean(compact && !hidden && !painted && !activeStyle);
+  const pictureSize: ImageSize = cropped ? 'art_crop' : size;
+  const printing = useCardImage(hidden || painted || styled ? null : card, resolvedFace, pictureSize);
   const targetSrc = styled ?? painted ?? printing;
 
   // Identity of this card+face so a mounted CardFace changing sizes (e.g., permanent resizing across 140px, or
   // toggling a card style) retains its previous decoded image while the new one decodes, without ever keeping a
   // stale image from a different card.
-  const cardIdentity = `${card.expansionSetCode ?? card.setCode ?? ''}:${card.cardNumber ?? ''}:${card.name ?? ''}:${resolvedFace}`;
+  const cardIdentity = `${card.expansionSetCode ?? card.setCode ?? ''}:${card.cardNumber ?? ''}:${card.name ?? ''}:${resolvedFace}${cropped ? ':crop' : ''}`;
 
   // Synchronous check for another already-decoded resolution of this exact card+face:
   // - equal/higher res (e.g. hand `normal` for battlefield `small`) satisfies immediately at zero network cost
   // - lower res (e.g. binder `normal` for hover `large`) paints immediately on frame 0 while `targetSrc` decodes
   const fallbackMatch = !hidden && !painted && !styled
-    ? resolveDecodedFallback(card, resolvedFace, size)
+    ? resolveDecodedFallback(card, resolvedFace, pictureSize)
     : null;
 
   const [loadedEntry, setLoadedEntry] = useState<{ identity: string; src: string } | null>(null);
@@ -227,7 +236,8 @@ export function CardFace({
   return (
     <div
       className={[styles.sleeve, activeStyle?.layers.fg ? 'popout-hover' : '', className ?? ''].join(' ')}
-      style={{ ...(sleeve ? { '--sleeve': sleeve } : {}), ...style } as CSSProperties}
+      style={{ ...(sleeve ? { '--sleeve': sleeve } : {}), ...(cropped ? { '--frame': frameOf(card as CardView) } : {}), ...style } as CSSProperties}
+      data-compact={cropped || undefined}
       data-loaded={loaded || undefined}
       data-fade={(loaded && fadedSrc === displaySrc) || undefined}
       data-back={hidden || undefined}
@@ -287,6 +297,9 @@ export function CardFace({
               />
             )}
             {showImage && painted && <span className={styles.landBand} aria-hidden="true"><span>{name}</span></span>}
+            {showImage && cropped && (
+              <span className={styles.compactName} data-stats={printsPowerToughness(card) || (card as CardView).loyalty || (card as CardView).defense || undefined} aria-hidden="true">{name}</span>
+            )}
             {showImage && activeStyle && !activeStyle.framed && (
               <span className={styles.styleOverlay} aria-hidden="true">
                 <span className={styles.stylePlate}>
