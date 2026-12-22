@@ -142,7 +142,9 @@
   accent-color: var(--brass);
 }
 
+/* takes the pictures' width, and wraps within it, rather than widening a narrow picture's figure */
 .sides {
+  contain: inline-size;
   display: flex;
   justify-content: space-between;
   gap: var(--space-3);

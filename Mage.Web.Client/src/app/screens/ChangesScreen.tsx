@@ -41,6 +41,8 @@ const SECTIONS: Section[] = [
     title: 'changes.stack',
     changes: [
       { text: 'changes.stack.column.text', picture: { name: 'busy-stack', caption: 'changes.stack.column.caption' } },
+      { picture: { name: 'stack-ability', caption: 'changes.stack.ability.caption' } },
+      { picture: { name: 'stack-modes', caption: 'changes.stack.modes.caption' } },
       { text: 'changes.stack.pile.text', picture: { name: 'target-in-pile', caption: 'changes.stack.pile.caption' } },
       { text: 'changes.stack.resolve.text' },
     ],
