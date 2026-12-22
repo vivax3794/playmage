@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { Fragment, useMemo } from 'react';
 import { formatRule, type RulesPart } from '../../core/game/rulesText';
 import type { CardView } from '../../protocol/generated/views';
 import { TermText } from './TermText';
@@ -7,9 +7,12 @@ import styles from './RulesText.module.css';
 function Parts({ parts, card }: { parts: RulesPart[]; card?: Pick<CardView, 'name' | 'displayName'> }) {
   return (
     <>
-      {parts.map((part, index) => (part.reminder
-        ? <i key={index} className={styles.reminder}>{part.text}</i>
-        : <TermText key={index} text={part.text} card={card} />))}
+      {parts.map((part, index) => (
+        <Fragment key={index}>
+          {index > 0 && ' '}
+          {part.reminder ? <i className={styles.reminder}>{part.text.trim()}</i> : <TermText text={part.text} card={card} />}
+        </Fragment>
+      ))}
     </>
   );
 }

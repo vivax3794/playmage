@@ -346,9 +346,14 @@ function classify(line: string, card: CardView): Omit<RulesLine, 'text'> {
   return { kind: 'static', abilityWord };
 }
 
+/** `name` in place of "{this}". */
+export function withName(text: string, name: string): string {
+  return text.replace(/\{this\}/gi, name);
+}
+
 /** The card's own name in place of "{this}". */
 function named(text: string, card: CardView): string {
-  return text.replace(/\{this\}/gi, card.displayName ?? card.name ?? 'This');
+  return withName(text, card.displayName ?? card.name ?? 'This');
 }
 
 /** Openings of the info lines XMage writes as plain text rather than in its blue info colour. */

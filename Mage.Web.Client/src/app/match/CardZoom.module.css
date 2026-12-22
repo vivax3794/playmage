@@ -43,6 +43,56 @@
   position: relative;
 }
 
+/* a sideways or flipped card, turned about its middle to read the right way up */
+.scan[data-read-turn] .turned {
+  position: absolute;
+  transform-origin: center;
+}
+
+/* the card's name, cost and type line over its rules; a split card's, Room's or Adventure card's for each half */
+.head,
+.half {
+  display: grid;
+  gap: 4px;
+}
+
+.half + .half {
+  padding-top: 10px;
+  border-top: 1px solid color-mix(in srgb, var(--ink-soft) 35%, transparent);
+}
+
+.title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  font-family: var(--font-print);
+  font-size: 18px;
+  letter-spacing: 0.02em;
+  color: var(--ink-strong);
+}
+
+.cost {
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.lockLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 8px;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.locked .title,
+.locked .lines {
+  color: var(--ink-dim);
+}
+
 .stickers {
   position: absolute;
   right: -10px;

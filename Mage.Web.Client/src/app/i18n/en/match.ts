@@ -231,6 +231,8 @@ export default {
   'match.zoom.copyOf': 'The card itself',
   'match.zoom.source': 'Its source',
   'match.zoom.printed': 'As printed',
+  'match.zoom.locked': 'Locked',
+  'match.zoom.flippedFrom': 'Flipped from {name}',
   // a Room's doors on the board
   'match.room.doors': 'Doors',
   'match.room.unlocked': '{name}: unlocked',

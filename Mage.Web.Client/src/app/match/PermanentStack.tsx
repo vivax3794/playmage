@@ -4,6 +4,7 @@ import {
 } from 'lucide-react';
 import { memo, useEffect, useMemo, useRef, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import { roomDoors } from '../../core/game/rooms';
+import { printedBase } from '../../core/game/cardChanges';
 import { ownNumber, sagaChapter, toRoman } from '../../core/game/counters';
 import { keywordEffects, keywordMarks, type KeywordEffect, type MarkedKeyword } from '../../core/game/keywords';
 import type { CardView, PermanentView } from '../../protocol/generated/views';
@@ -228,7 +229,7 @@ function PlacedCard({ permanent, width, sleeve, clickable, selected, attacking, 
   const isSource = useMatchUi((state) => (state.sourceHover ?? state.promptSource) === id);
   const willTap = useMatchUi((state) => state.tapPreview?.[id] ?? null);
   const lookedUp = useLookedUpPrinting(permanent);
-  const printing = permanent.original ?? lookedUp;
+  const printing = printedBase(permanent, lookedUp);
   const keywords = useMemo(() => keywordMarks(permanent, printing), [permanent, printing]);
   const effects = useMemo(() => keywordEffects(keywords), [keywords]);
   const motion = useSettings((state) => state.settings.animations);

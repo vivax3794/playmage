@@ -118,6 +118,68 @@ describe('captured boards', () => {
     unmount();
   });
 
+  test('a split card in hand reads sideways, its rules half by half, each naming itself', async () => {
+    const { zoom, unmount } = await zoomed('split-and-battle', 0, 'Fire // Ice');
+    expect(zoom.querySelector('[data-read-turn="90"]')).toBeTruthy();
+    const halves = [...zoom.querySelectorAll('[data-half]')];
+    expect(halves.map((half) => half.getAttribute('data-half'))).toEqual(['Fire', 'Ice']);
+    expect(halves[0].textContent).toContain('Fire deals 2 damage');
+    unmount();
+  });
+
+  test("an aftermath card's reminder keeps its space from the keyword", async () => {
+    const { zoom, unmount } = await zoomed('aftermath', 0, 'Cut // Ribbons');
+    expect(zoom.querySelector('[data-read-turn]')).toBeNull();
+    expect(zoom.querySelector('[data-half="Ribbons"]')?.textContent).toContain('Aftermath (Cast this spell');
+    unmount();
+  });
+
+  test("a Room's locked door shows its rules, marked locked, with the ability that unlocks it", async () => {
+    const { zoom, unmount } = await zoomed('room', 2, 'Bottomless Pool');
+    const locked = zoom.querySelector('[data-half="Locker Room"]')!;
+    expect(locked.hasAttribute('data-locked')).toBe(true);
+    expect(locked.textContent).toContain('Whenever a creature you control deals combat damage');
+    expect(locked.textContent).toContain('Unlock the right half');
+    expect(zoom.querySelector('[data-half="Bottomless Pool"]')!.hasAttribute('data-locked')).toBe(false);
+    unmount();
+  });
+
+  test('an Adventure card in hand shows its Adventure too', async () => {
+    const { zoom, unmount } = await zoomed('adventure', 0, 'Bonecrusher Giant');
+    expect(zoom.querySelector('[data-half="Stomp"]')?.textContent).toContain('Stomp deals 2 damage to any target');
+    unmount();
+  });
+
+  test('a flipped card reads upside down, as itself rather than changed from its other half', async () => {
+    const { zoom, container, unmount } = await zoomed('flip', 1, 'Tobita, Master of Winds');
+    expect(zoom.querySelector('[data-read-turn="180"]')).toBeTruthy();
+    expect(zoom.querySelector('[data-change]')).toBeNull();
+    expect(zoom.textContent).toContain('Flipped from Student of Elements');
+    // its power and toughness aren't raised: 3/3 is what Tobita prints
+    expect(container.querySelector('[class*="pt"][class*="up"]')).toBeNull();
+    unmount();
+  });
+
+  test("a cast half zooms turned the way its own text reads: Ice one way, aftermath's Ribbons the other, Cut upright", async () => {
+    const ice = await zoomed('split-and-battle', 1, 'Ice');
+    expect(ice.zoom.querySelector('[data-read-turn="90"]')).toBeTruthy();
+    ice.unmount();
+    const cut = await zoomed('aftermath', 1, 'Cut');
+    expect(cut.zoom.querySelector('[data-read-turn]')).toBeNull();
+    cut.unmount();
+    const ribbons = await zoomed('aftermath', 3, 'Ribbons');
+    expect(ribbons.zoom.querySelector('[data-read-turn="-90"]')).toBeTruthy();
+    ribbons.unmount();
+  });
+
+  test('the rules panel always opens with the card name, cost and type line', async () => {
+    const { zoom, unmount } = await zoomed('condition-hints', 0, 'Tide Shaper');
+    const rules = zoom.querySelector('[data-zoom-rules]')!;
+    expect(rules.querySelector('h3')?.textContent).toContain('Tide Shaper');
+    expect(rules.textContent).toContain('Creature — Merfolk Wizard');
+    unmount();
+  });
+
   for (const [file, scenario] of Object.entries(FILES)) {
     scenario.captures.forEach((capture, step) => {
       test(`${scenario.id}: ${capture.label}`, async () => {

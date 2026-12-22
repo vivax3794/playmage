@@ -22,10 +22,11 @@ export interface CardChanges {
 
 /**
  * The card a permanent is compared with: the printing the server sends with it (`original`, mine and tokens only),
- * else one looked up for it. A copy is compared with nothing: its printing is the card it copies, not what it is.
+ * else one looked up for it. A copy is compared with nothing: its printing is the card it copies, not what it is. A
+ * flipped card neither: its printing is its other half.
  */
 export function printedBase(card: PermanentView, lookedUp?: CardView | null): CardView | null {
-  if (card.copy || card.faceDown) return null;
+  if (card.copy || card.faceDown || card.flipped) return null;
   return card.original ?? lookedUp ?? null;
 }
 

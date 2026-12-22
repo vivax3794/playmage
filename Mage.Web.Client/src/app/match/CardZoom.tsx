@@ -1,10 +1,12 @@
-import { Check, X } from 'lucide-react';
+import { Check, Lock, X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CardView, GameView, PermanentView } from '../../protocol/generated/views';
 import { isStackAbility, printsPowerToughness } from '../../core/game/cards';
 import { explainCard, splitRules } from '../../core/game/glossary';
 import { chosenModes, describeStackTargets } from '../../core/game/stackTargets';
 import { cardChanges, changedFrom, type ChangedLine } from '../../core/game/cardChanges';
+import { halvesOf } from '../../core/game/cardHalves';
+import { readableTurn } from '../../core/game/cardShape';
 import { AbilityCard, ModesCard } from '../ui/AbilityCard';
 import { useLookedUpPrinting } from '../decks/cardInfo';
 import { showsBackFace } from '../../core/images/imageLinks';
@@ -108,34 +110,46 @@ export function CardZoom({ large = false, big = false, view, attackTargets }: {
   if (shown.peek && !hoverZoom && !peekHeld) return null;
   const card = shown.card as PermanentView;
   const ability = isStackAbility(shown.card);
-  // a permanent changed from its printing: the scan stays as printed, the column marks what changed
   const permanent = !ability && !card.faceDown && !!card.id && onBattlefield(view, card.id);
-  const base = permanent ? changedFrom(card, lookedUp) : null;
+  // a modal spell as cast shows only its chosen modes; the card as printed goes beside it
+  const modal = !ability && chosenModes(card).length > 0;
+  // a face-down permanent the player may not look at comes without a name
+  const unseen = Boolean(card.faceDown && !card.name);
+  // a split card, Room or Adventure card: its rules half by half
+  const halves = ability || modal || unseen ? null : halvesOf(card, permanent ? card.original ?? lookedUp : null);
+  // a permanent changed from its printing: the scan stays as printed, the column marks what changed (a Room isn't
+  // compared: its printing holds both doors)
+  const base = permanent && !halves ? changedFrom(card, lookedUp) : null;
   const changes = base ? cardChanges(card, base) : null;
   // a Clone is drawn as what it copies; the card it really is goes beside it (a token copy has no card of its own)
   const itself = permanent && card.copy && card.original && card.original.name !== card.name ? card.original : null;
   // an ability's source, as printed, beside the ability
   const source = isStackAbility(shown.card) && shown.card.sourceCard?.expansionSetCode ? shown.card.sourceCard : null;
-  // a modal spell as cast shows only its chosen modes; the card as printed goes beside it
-  const modal = !ability && chosenModes(card).length > 0;
   const back = card.secondCardFace;
-  // a face-down permanent the player may not look at comes without a name
-  const unseen = Boolean(card.faceDown && !card.name);
   const { rules: cardRules, state, hints } = splitRules(card);
   const stickers = permanent ? stickersOf(card, base) : [];
-  const facts = [...state, ...details(card, view, attackTargets)];
+  const facts = [
+    ...(card.flipped && card.alternateName ? [t('match.zoom.flippedFrom', { name: card.alternateName })] : []),
+    ...state,
+    ...details(card, view, attackTargets),
+  ];
   const width = large ? LARGE_WIDTH : big ? BIG_WIDTH : ZOOM_WIDTH;
   const height = width * (88 / 63);
+  // the scan turned so its text reads the right way up: a sideways card takes a landscape box
+  const turn = ability || modal ? 0 : readableTurn(card);
+  const sideways = turn === 90 || turn === -90;
+  const boxWidth = sideways ? height : width;
+  const boxHeight = sideways ? width : height;
   const point = toStagePoint(stage, shown.x, shown.y);
   const pointerRight = point.x > stage.width / 2;
   // a second face sits beside the first: the zoom is that much wider
-  const span = (back && card.transformable) || itself || source || modal ? width * 1.62 + 12 : width;
+  const span = (back && card.transformable) || itself || source || modal ? boxWidth + width * 0.62 + 12 : boxWidth;
   const left = large
     ? (pointerRight ? EDGE : stage.width - span - EDGE)
     : pointerRight ? point.x - span - 60 : point.x + 60;
   const top = large
-    ? Math.max(EDGE, (stage.height - height) / 2 - 40)
-    : Math.max(EDGE, Math.min(stage.height - height - EDGE, point.y - height / 2));
+    ? Math.max(EDGE, (stage.height - boxHeight) / 2 - 40)
+    : Math.max(EDGE, Math.min(stage.height - boxHeight - EDGE, point.y - boxHeight / 2));
 
   // the column goes on the side of the card away from the pointer (toward the middle of the table when large)
   const panelWidth = large ? LARGE_PANEL_WIDTH : PANEL_WIDTH;
@@ -143,8 +157,10 @@ export function CardZoom({ large = false, big = false, view, attackTargets }: {
   const panelLeft = panelRight
     ? Math.min(left + span + PANEL_GAP, stage.width - panelWidth - 8)
     : Math.max(8, left - panelWidth - PANEL_GAP);
-  const rulesShown = !ability && !unseen && (cardRules.length > 0 || changes !== null);
-  const typesChanged = changes ? [...changes.types.left, ...changes.types.right].some((word) => word.change !== 'same') : false;
+  const rulesShown = !ability && !unseen && !!card.name;
+  // the type line as it is now, what an effect changed marked
+  const types = (changes ?? cardChanges(card, null)).types;
+  const cost = (card.manaCostLeftStr ?? []).join('');
 
   return (
     <div ref={zoomRef} className={[styles.zoom, large ? styles.large : ''].join(' ')} style={{ left, top }} aria-hidden="true">
@@ -152,12 +168,17 @@ export function CardZoom({ large = false, big = false, view, attackTargets }: {
         {ability
           ? <AbilityCard ability={card} sleeve={shown.sleeve} style={{ width }} />
           : (
-            <div className={styles.scan} style={{ width }}>
-              {modal
-                ? <ModesCard spell={card} sleeve={shown.sleeve} style={{ width }} />
-                : useHeroShader && resolvedStyle
-                  ? <InteractiveCardStage cardStyle={resolvedStyle} name={shown.card.displayName ?? shown.card.name ?? ''} mode="auto" style={{ width }} />
-                  : <CardFace card={card} size="large" priority="high" sleeve={shown.sleeve} style={{ width }} hidden={unseen} />}
+            <div className={styles.scan} style={{ width: boxWidth, height: boxHeight }} data-read-turn={turn || undefined}>
+              <div
+                className={styles.turned}
+                style={turn ? { width, height, left: (boxWidth - width) / 2, top: (boxHeight - height) / 2, transform: `rotate(${turn}deg)` } : undefined}
+              >
+                {modal
+                  ? <ModesCard spell={card} sleeve={shown.sleeve} style={{ width }} />
+                  : useHeroShader && resolvedStyle
+                    ? <InteractiveCardStage cardStyle={resolvedStyle} name={shown.card.displayName ?? shown.card.name ?? ''} mode="auto" style={{ width }} />
+                    : <CardFace card={card} size="large" priority="high" sleeve={shown.sleeve} style={{ width }} hidden={unseen} />}
+              </div>
               {stickers.length > 0 && (
                 <div className={styles.stickers}>
                   {stickers.map((sticker) => (
@@ -195,21 +216,54 @@ export function CardZoom({ large = false, big = false, view, attackTargets }: {
         <aside ref={columnRef} className={styles.column} style={{ left: panelLeft - left, width: panelWidth }}>
           {rulesShown && (
             <section className={styles.rules} data-zoom-rules="">
-              {typesChanged && changes && (
-                <p className={styles.types}>
-                  <Words words={changes.types.left} />
-                  {changes.types.right.length > 0 && <> — <Words words={changes.types.right} /></>}
-                </p>
+              {!halves && (
+                <div className={styles.head}>
+                  <h3 className={styles.title}>
+                    <span>{card.displayName ?? card.name}</span>
+                    {cost && <span className={styles.cost}><PromptText text={cost} /></span>}
+                  </h3>
+                  <p className={styles.types}>
+                    <Words words={types.left} />
+                    {types.right.length > 0 && <> — <Words words={types.right} /></>}
+                  </p>
+                </div>
               )}
-              <ul className={styles.lines}>
-                {changes
-                  ? changes.lines.map((line, index) => (
-                    <li key={index} className={styles[line.change]} data-change={line.change === 'same' ? undefined : line.change}>
-                      <RulesLine line={line.text} card={card} />
-                    </li>
-                  ))
-                  : cardRules.map((line, index) => <li key={index}><RulesLine line={line} card={card} /></li>)}
-              </ul>
+              {halves
+                ? (
+                  <>
+                    {halves.shared.length > 0 && (
+                      <ul className={styles.lines}>
+                        {halves.shared.map((line, index) => <li key={index}><RulesLine line={line} card={card} /></li>)}
+                      </ul>
+                    )}
+                    {halves.halves.map((half) => (
+                      <section key={half.name} className={[styles.half, half.locked ? styles.locked : ''].join(' ')} data-half={half.name} data-locked={half.locked ? '' : undefined}>
+                        <h3 className={styles.title}>
+                          <span>{half.name}</span>
+                          {half.cost && <span className={styles.cost}><PromptText text={half.cost} /></span>}
+                        </h3>
+                        <p className={styles.types}>
+                          {half.typeLine}
+                          {half.locked && <span className={styles.lockLabel}><Lock size={13} aria-hidden="true" /> {t('match.zoom.locked')}</span>}
+                        </p>
+                        <ul className={styles.lines}>
+                          {half.rules.map((line, index) => <li key={index}><RulesLine line={line} card={card} /></li>)}
+                        </ul>
+                      </section>
+                    ))}
+                  </>
+                )
+                : (changes ? changes.lines.length : cardRules.length) > 0 && (
+                  <ul className={styles.lines}>
+                    {changes
+                      ? changes.lines.map((line, index) => (
+                        <li key={index} className={styles[line.change]} data-change={line.change === 'same' ? undefined : line.change}>
+                          <RulesLine line={line.text} card={card} />
+                        </li>
+                      ))
+                      : cardRules.map((line, index) => <li key={index}><RulesLine line={line} card={card} /></li>)}
+                  </ul>
+                )}
             </section>
           )}
           {(facts.length > 0 || hints.length > 0) && (
