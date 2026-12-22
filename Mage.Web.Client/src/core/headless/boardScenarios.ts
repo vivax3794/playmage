@@ -8,10 +8,11 @@ export type ScenarioStep =
   /** the practice tools: cards onto the player's battlefield or into their hand (at most 10 at a time) */
   | { add: 'BATTLEFIELD' | 'HAND'; card: string; amount?: number }
   /**
-   * cast a card from hand; `targets` names what to choose when asked, in order ("opponent" for the other player).
-   * `until`: stop at the first question whose headline holds this text, unanswered.
+   * cast a card from hand, or else from the graveyard; `ability` picks a half or an Adventure by a piece of its text;
+   * `targets` names what to choose when asked, in order ("opponent" for the other player). `until`: stop at the first
+   * question whose headline holds this text, unanswered.
    */
-  | { cast: string; targets?: string[]; until?: string }
+  | { cast: string; ability?: string; targets?: string[]; until?: string }
   /** activate an ability of a permanent, picked by a piece of its text */
   | { activate: string; ability: string; targets?: string[]; until?: string }
   /** pass priority: the top of the stack resolves (`'all'`: until the stack is empty) */
@@ -359,12 +360,89 @@ export const BOARD_SCENARIOS: BoardScenario[] = [
       { capture: "Gideon's turn condition met, Tide Shaper's Island condition not" },
     ],
   },
+  {
+    id: 'split-and-battle',
+    title: 'A split card cast as one half, tapping a battle (Fire // Ice, Invasion of Zendikar)',
+    steps: [
+      lands('Forest', 4),
+      { add: 'HAND', card: 'Invasion of Zendikar' },
+      { cast: 'Invasion of Zendikar' },
+      { resolve: 'all' },
+      lands('Island', 2),
+      { add: 'HAND', card: 'Fire // Ice' },
+      { capture: 'The battle on the battlefield, Fire // Ice in hand' },
+      { cast: 'Fire // Ice', ability: 'Ice', targets: ['Invasion of Zendikar'] },
+      { capture: 'Ice on the stack, aimed at the battle' },
+      { resolve: true },
+      { capture: 'The battle tapped, Fire // Ice in the graveyard' },
+    ],
+  },
+  {
+    id: 'room',
+    title: 'A Room, one door unlocked and then both (Bottomless Pool // Locker Room)',
+    steps: [
+      lands('Island', 6),
+      { add: 'HAND', card: 'Bottomless Pool // Locker Room' },
+      { capture: 'In hand' },
+      { cast: 'Bottomless Pool // Locker Room', ability: 'Bottomless Pool' },
+      { capture: 'One door on the stack' },
+      { resolve: 'all' },
+      { capture: 'Bottomless Pool unlocked, Locker Room locked' },
+      { activate: 'Bottomless Pool', ability: 'Locker Room' },
+      { resolve: 'all' },
+      { capture: 'Both doors unlocked' },
+    ],
+  },
+  {
+    id: 'aftermath',
+    title: 'An aftermath card, each half cast (Cut // Ribbons)',
+    steps: [
+      { add: 'BATTLEFIELD', card: 'Grizzly Bears' },
+      lands('Mountain', 2),
+      { add: 'HAND', card: 'Cut // Ribbons' },
+      { capture: 'In hand' },
+      { cast: 'Cut // Ribbons', ability: 'Cut', targets: ['Grizzly Bears'] },
+      { capture: 'Cut on the stack' },
+      { resolve: true },
+      lands('Swamp', 3),
+      { capture: 'In the graveyard' },
+      { cast: 'Cut // Ribbons', ability: 'Ribbons', until: 'X' },
+      { capture: 'Ribbons cast from the graveyard, choosing X', question: true },
+    ],
+  },
+  {
+    id: 'adventure',
+    title: 'An Adventure cast, then on its adventure (Bonecrusher Giant)',
+    steps: [
+      lands('Mountain', 3),
+      { add: 'HAND', card: 'Bonecrusher Giant' },
+      { capture: 'In hand' },
+      { cast: 'Bonecrusher Giant', ability: 'Stomp', targets: ['opponent'] },
+      { capture: 'Stomp on the stack' },
+      { resolve: true },
+      { capture: 'On an adventure in exile' },
+    ],
+  },
+  {
+    id: 'flip',
+    title: 'A flip card, flipped (Student of Elements given flying by Jump)',
+    steps: [
+      { add: 'BATTLEFIELD', card: 'Student of Elements' },
+      lands('Island', 1),
+      { add: 'HAND', card: 'Jump' },
+      { capture: 'Unflipped' },
+      { cast: 'Jump', targets: ['Student of Elements'] },
+      { resolve: 'all' },
+      { capture: 'Flipped: Tobita, Master of Winds' },
+    ],
+  },
 ];
 
 /** The scenarios by what they show, in the order /dev lists them. Every scenario is in exactly one. */
 export const SCENARIO_TOPICS: { title: string; ids: string[] }[] = [
   { title: 'Walkers, battles and Sagas', ids: ['planeswalker', 'granted-loyalty', 'walker-creature', 'battle', 'saga', 'saga-creatures', 'transformed-saga'] },
   { title: 'Card faces', ids: ['animated', 'full-art', 'textless', 'changed-dfc', 'condition-hints'] },
+  { title: 'Card shapes', ids: ['split-and-battle', 'room', 'aftermath', 'adventure', 'flip'] },
   { title: 'Tokens and piles', ids: ['busy-board', 'tokens', 'token-piles', 'target-in-pile'] },
   { title: 'Stack and choices', ids: ['busy-stack', 'trigger-order', 'scry', 'pay-preview'] },
 ];

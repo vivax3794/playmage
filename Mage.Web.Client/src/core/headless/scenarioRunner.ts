@@ -106,10 +106,11 @@ async function play(
     return;
   }
   if ('cast' in step) {
-    const card = handCards(game.getState().view).find((each) => each.name === step.cast);
-    if (!card?.id) throw new Error(`${step.cast} is not in hand`);
+    const view = game.getState().view;
+    const card = [...handCards(view), ...graveyardCards(view)].find((each) => each.name === step.cast);
+    if (!card?.id) throw new Error(`${step.cast} is not in hand or the graveyard`);
     await answer(game, { type: 'uuid', id: card.id });
-    await settle(game, [...(step.targets ?? [])], { until: step.until });
+    await settle(game, [...(step.targets ?? [])], { ability: step.ability, until: step.until });
     return;
   }
   if ('activate' in step) {
@@ -295,6 +296,11 @@ function myPermanents(view: GameView | null | undefined): PermanentView[] {
 
 function handCards(view: GameView | null | undefined) {
   return Object.values(view?.myHand ?? {});
+}
+
+function graveyardCards(view: GameView | null | undefined) {
+  const me = view?.players?.find((player) => player.playerId === view.myPlayerId);
+  return Object.values(me?.graveyard ?? {});
 }
 
 /** What a scenario calls an object or player: its name, or "opponent" for the other player. */
