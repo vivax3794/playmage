@@ -196,6 +196,8 @@ const ACTIONS: Entry[] = [
 
 const ROOM = ACTIONS.find((entry) => entry.name === 'Room')!;
 const FACE_DOWN = ACTIONS.find((entry) => entry.name === 'Face-down')!;
+/** for a token itself, not for text that creates tokens */
+const TOKEN: Entry = { name: 'Token', text: "A token isn't a card. If it leaves the battlefield, it stops existing." };
 
 /** Ability words name a group of abilities but have no rules meaning of their own; the text after the dash says it. */
 const ABILITY_WORDS: Entry[] = [
@@ -434,6 +436,7 @@ export function explainCard(card: CardView): CardExplanation {
   if ((card.subTypes ?? []).some((type) => String(type).toUpperCase() === 'ROOM')) add(ROOM);
   // a face-down permanent has no text of its own to say what it is
   if (card.faceDown) add(FACE_DOWN);
+  if (card.isToken) add(TOKEN);
   const names = ownNames(card);
   for (const line of lines) {
     // the card's own name says nothing ("Betrayer's Bargain deals 5 damage" isn't bargain)

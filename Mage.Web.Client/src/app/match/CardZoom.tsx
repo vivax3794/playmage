@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { CardView, GameView, PermanentView } from '../../protocol/generated/views';
-import { isStackAbility, tokenKind } from '../../core/game/cards';
+import { isStackAbility } from '../../core/game/cards';
 import { explainCard, splitRules } from '../../core/game/glossary';
 import { describeStackTargets } from '../../core/game/stackTargets';
 import { changedFrom } from '../../core/game/cardChanges';
@@ -102,11 +102,9 @@ export function CardZoom({ large = false, big = false, view, attackTargets }: {
   const itself = permanent && card.copy && card.original && card.original.name !== card.name ? card.original : null;
   const printing = live ? base : itself;
   const back = printing ? undefined : card.secondCardFace;
-  const token = permanent ? tokenKind(card) : null;
-  const kind = token ? t(token === 'tokenCopy' ? 'match.zoom.tokenCopy' : 'match.zoom.token') : null;
   const { rules: cardRules, state } = splitRules(card);
   // the server's lines about its situation always show: the board draws only some of them
-  const extra = [...(kind ? [kind] : []), ...state, ...details(card, view, attackTargets, !live)];
+  const extra = [...state, ...details(card, view, attackTargets, !live)];
   const rules = styled ? cardRules : [];
   const width = large ? LARGE_WIDTH : big ? BIG_WIDTH : ZOOM_WIDTH;
   const height = width * (88 / 63);

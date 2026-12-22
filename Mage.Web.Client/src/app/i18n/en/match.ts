@@ -231,8 +231,6 @@ export default {
   'match.zoom.mechanics': 'Mechanics',
   'match.zoom.printed': 'As printed',
   'match.zoom.copyOf': 'The card itself',
-  'match.zoom.token': 'Token: gone for good if it leaves the battlefield',
-  'match.zoom.tokenCopy': 'Token copy of this card: gone for good if it leaves the battlefield',
   // a Room's doors on the board
   'match.room.doors': 'Doors',
   'match.room.unlocked': '{name}: unlocked',

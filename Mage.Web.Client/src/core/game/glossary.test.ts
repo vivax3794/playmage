@@ -152,6 +152,12 @@ describe('Duskmourn', () => {
     expect(names({ name: 'Manifest', faceDown: true, cardTypes: ['CREATURE'], rules: [] })).toEqual(['Face-down']);
   });
 
+  it('explains a token, copy or not, but not text that creates tokens', () => {
+    expect(names({ name: 'Soldier', isToken: true, cardTypes: ['CREATURE'], rules: [] })).toEqual(['Token']);
+    expect(names({ name: 'Grizzly Bears', isToken: true, copy: true, cardTypes: ['CREATURE'], rules: [] } as CardView)).toEqual(['Token']);
+    expect(names(creature(['When this enters, create a 1/1 white Soldier creature token.']))).not.toContain('Token');
+  });
+
   it('explains a counter the permanent has even when its text never mentions it', () => {
     const stunned = { ...creature(['Flying']), counters: [{ name: 'stun', count: 1 }] } as unknown as CardView;
     expect(names(stunned)).toEqual(['Flying', 'Stun counter']);

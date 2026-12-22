@@ -22,8 +22,6 @@ export default {
   'changes.board.boxes.saga': 'History of Benalia on its second chapter',
   'changes.board.text': 'Rules text as printed',
   'changes.board.text.text': 'Saga chapters and loyalty costs sit in the margin, reminder text is in italics and a modal spell\'s modes are bullets. What the server says about a permanent\'s situation ("Protected by …", "Chosen color: …") is listed apart from its rules.',
-  'changes.board.tokens': 'Tokens say so',
-  'changes.board.tokens.text': 'The zoom of a token says it\'s a token, and a token copy that it\'s a copy.',
 
   'changes.stack': 'The stack',
   'changes.stack.column.text': 'The stack is a column of name bars, newest on top. An ability is drawn on its source card, a modal spell shows only the modes chosen, and arrows point at each object\'s targets.',

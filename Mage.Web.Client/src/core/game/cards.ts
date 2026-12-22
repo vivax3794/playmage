@@ -10,12 +10,6 @@ export function isStackAbility(card: CardView): card is StackAbilityView {
     || (card.mageObjectType ?? '').startsWith('ABILITY');
 }
 
-/** A token, a token that copies a card (the picture is that card's), or null for a card. */
-export function tokenKind(card: Pick<CardView, 'isToken'> & { copy?: boolean }): 'token' | 'tokenCopy' | null {
-  if (!card.isToken) return null;
-  return card.copy ? 'tokenCopy' : 'token';
-}
-
 /**
  * Whether a card's text frame prints a power/toughness box. The server sends "0" for every card, so the type
  * decides: creatures and vehicles (by card type, else by the type line); with neither known, a box that isn't 0/0.
