@@ -5,21 +5,27 @@
  */
 
 export type ScenarioStep =
-  /** the practice tools: cards onto the player's battlefield or into their hand */
+  /** the practice tools: cards onto the player's battlefield or into their hand (at most 10 at a time) */
   | { add: 'BATTLEFIELD' | 'HAND'; card: string; amount?: number }
-  /** cast a card from hand; `targets` names what to choose when asked, in order */
-  | { cast: string; targets?: string[] }
+  /**
+   * cast a card from hand; `targets` names what to choose when asked, in order ("opponent" for the other player).
+   * `until`: stop at the first question whose headline holds this text, unanswered.
+   */
+  | { cast: string; targets?: string[]; until?: string }
   /** activate an ability of a permanent, picked by a piece of its text */
-  | { activate: string; ability: string; targets?: string[] }
+  | { activate: string; ability: string; targets?: string[]; until?: string }
   /** pass priority: the top of the stack resolves (`'all'`: until the stack is empty) */
-  | { resolve: true | 'all' }
+  | { resolve: true | 'all'; until?: string }
   /**
    * pass until the player's next turn, at its first main phase (`'stack'`: stop there with what went on the stack as it
    * began, a Saga's chapter)
    */
   | { nextTurn: true | 'stack' }
-  /** save the board as it is now, under this label */
-  | { capture: string };
+  /**
+   * save the board as it is now, under this label (`question`: with the question the server is asking, so
+   * /dev/capture shows it as a game in play, with its dialog and what can be played)
+   */
+  | { capture: string; question?: boolean };
 
 export interface BoardScenario {
   id: string;
@@ -156,6 +162,64 @@ export const BOARD_SCENARIOS: BoardScenario[] = [
       { capture: 'A full-art Plains on the battlefield' },
       { cast: 'Kozilek\'s Command' },
       { capture: 'On the stack' },
+    ],
+  },
+  {
+    id: 'busy-stack',
+    title: 'A spell and two triggers on the stack (Lightning Bolt and two Guttersnipes)',
+    steps: [
+      { add: 'BATTLEFIELD', card: 'Guttersnipe', amount: 2 },
+      lands('Mountain', 1),
+      { add: 'HAND', card: 'Lightning Bolt' },
+      { cast: 'Lightning Bolt', targets: ['opponent'] },
+      { capture: 'Bolt and both triggers on the stack' },
+    ],
+  },
+  {
+    id: 'trigger-order',
+    title: 'Ordering three triggers, two of them alike (two Guttersnipes and a Young Pyromancer)',
+    steps: [
+      { add: 'BATTLEFIELD', card: 'Guttersnipe', amount: 2 },
+      { add: 'BATTLEFIELD', card: 'Young Pyromancer' },
+      lands('Mountain', 1),
+      { add: 'HAND', card: 'Lightning Bolt' },
+      { cast: 'Lightning Bolt', targets: ['opponent'], until: 'Pick triggered ability' },
+      { capture: 'Asked which trigger goes on the stack first', question: true },
+    ],
+  },
+  {
+    id: 'scry',
+    title: 'Scrying 2 (Preordain)',
+    deck: [[10, 'Counterspell', '', ''], [10, 'Lightning Bolt', '', ''], [10, 'Llanowar Elves', '', ''], [10, 'Serra Angel', '', '']],
+    steps: [
+      lands('Island', 1),
+      { add: 'HAND', card: 'Preordain' },
+      { cast: 'Preordain' },
+      { resolve: true, until: 'Scry' },
+      { capture: 'Asked what to put on the bottom', question: true },
+    ],
+  },
+  {
+    id: 'target-in-pile',
+    title: 'A spell targeting one land of a pile (Stone Rain on one of four Forests)',
+    steps: [
+      lands('Forest', 4),
+      lands('Mountain', 3),
+      { add: 'HAND', card: 'Stone Rain' },
+      { cast: 'Stone Rain', targets: ['Forest'] },
+      { capture: 'Stone Rain on the stack' },
+    ],
+  },
+  {
+    id: 'pay-preview',
+    title: 'A spell to cast with lands of four colours (Izzet Charm)',
+    steps: [
+      lands('Island', 1),
+      lands('Mountain', 1),
+      lands('Forest', 1),
+      lands('Plains', 1),
+      { add: 'HAND', card: 'Izzet Charm' },
+      { capture: 'Izzet Charm castable', question: true },
     ],
   },
   {

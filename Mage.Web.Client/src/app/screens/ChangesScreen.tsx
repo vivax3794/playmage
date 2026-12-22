@@ -28,7 +28,8 @@ const SECTIONS: Section[] = [
     title: 'changes.board',
     changes: [
       { title: 'changes.board.faces', text: 'changes.board.faces.text', picture: { name: 'board-faces', caption: 'changes.board.faces.caption' } },
-      { title: 'changes.board.boxes', text: 'changes.board.boxes.text', picture: { name: 'walker-boxes', caption: 'changes.board.boxes.walker' } },
+      { title: 'changes.board.boxes', text: 'changes.board.boxes.text', picture: { name: 'walker-loyalty', caption: 'changes.board.boxes.loyalty' } },
+      { picture: { name: 'walker-boxes', caption: 'changes.board.boxes.walker' } },
       { picture: { name: 'battle-defense', caption: 'changes.board.boxes.battle' } },
       { picture: { name: 'saga-chapter', caption: 'changes.board.boxes.saga' } },
       { title: 'changes.board.text', text: 'changes.board.text.text' },
@@ -37,17 +38,26 @@ const SECTIONS: Section[] = [
   },
   {
     title: 'changes.stack',
-    changes: [{ text: 'changes.stack.column.text' }, { text: 'changes.stack.resolve.text' }],
+    changes: [
+      { text: 'changes.stack.column.text', picture: { name: 'busy-stack', caption: 'changes.stack.column.caption' } },
+      { text: 'changes.stack.pile.text', picture: { name: 'target-in-pile', caption: 'changes.stack.pile.caption' } },
+      { text: 'changes.stack.resolve.text' },
+    ],
   },
   {
     title: 'changes.mana',
-    changes: [{ text: 'changes.mana.plan.text' }, { text: 'changes.mana.restricted.text' }, { text: 'changes.mana.preview.text' }],
+    changes: [
+      { text: 'changes.mana.plan.text' },
+      { text: 'changes.mana.restricted.text' },
+      { text: 'changes.mana.preview.text', picture: { name: 'pay-preview', caption: 'changes.mana.preview.caption' } },
+    ],
   },
   {
     title: 'changes.choices',
     changes: [
+      { text: 'changes.choices.triggers.text', picture: { name: 'trigger-order', caption: 'changes.choices.triggers.caption' } },
       { text: 'changes.choices.order.text' },
-      { text: 'changes.choices.library.text' },
+      { text: 'changes.choices.library.text', picture: { name: 'scry', caption: 'changes.choices.scry.caption' } },
       { text: 'changes.choices.remember.text' },
       { text: 'changes.choices.control.text' },
     ],

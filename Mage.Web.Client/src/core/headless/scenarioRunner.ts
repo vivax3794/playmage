@@ -2,6 +2,7 @@ import { createApi } from '../../protocol/generated/api';
 import type { GameView, PermanentView } from '../../protocol/generated/views';
 import { GameSession, type GameSessionState } from '../game/gameSession';
 import type { Command } from '../game/interaction';
+import { isPromptEvent, type PromptEventName } from '../game/prompt';
 import { EventBus } from '../rpc/EventBus';
 import { RpcClient } from '../rpc/RpcClient';
 import { deck } from './botGame';
@@ -11,6 +12,8 @@ import { chooseBotCommand } from './simpleBot';
 export interface BoardCapture {
   label: string;
   view: GameView;
+  /** the server's latest question, as it sent it */
+  question?: { method: PromptEventName; data: unknown };
 }
 
 export interface ScenarioCaptures {
@@ -59,11 +62,15 @@ export async function playScenario(serverUrl: string, scenario: BoardScenario, u
     session = game;
     await api.gameJoin(gameId);
 
+    let question: BoardCapture['question'];
+    bus.onAny((event) => {
+      if (event.objectId === gameId && isPromptEvent(event.method)) question = JSON.parse(JSON.stringify({ method: event.method, data: event.data })) as BoardCapture['question'];
+    });
     const captures: BoardCapture[] = [];
     await toMyMain(game, false);
     for (const step of scenario.steps) {
       log(`${scenario.id}: ${JSON.stringify(step)}`);
-      await play(game, step, captures, (tool, card, amount) => api.gamePractice(gameId, tool, card, amount).then(() => undefined));
+      await play(game, step, captures, () => question, (tool, card, amount) => api.gamePractice(gameId, tool, card, amount).then(() => undefined));
     }
     await game.respond({ type: 'action', action: 'CONCEDE' }).catch(() => undefined);
     return { id: scenario.id, title: scenario.title, captures };
@@ -78,12 +85,15 @@ async function play(
   game: GameSession,
   step: ScenarioStep,
   captures: BoardCapture[],
+  question: () => BoardCapture['question'],
   practice: (tool: string, card: string, amount: number) => Promise<void>,
 ): Promise<void> {
   if ('capture' in step) {
     const view = game.getState().view;
     if (!view) throw new Error('no board to capture');
-    captures.push({ label: step.capture, view: JSON.parse(JSON.stringify(view)) as GameView });
+    const asked = step.question ? question() : undefined;
+    if (step.question && !asked) throw new Error('no question to capture');
+    captures.push({ label: step.capture, view: JSON.parse(JSON.stringify(view)) as GameView, ...(asked ? { question: asked } : {}) });
     return;
   }
   if ('add' in step) {
@@ -99,14 +109,14 @@ async function play(
     const card = handCards(game.getState().view).find((each) => each.name === step.cast);
     if (!card?.id) throw new Error(`${step.cast} is not in hand`);
     await answer(game, { type: 'uuid', id: card.id });
-    await settle(game, [...(step.targets ?? [])]);
+    await settle(game, [...(step.targets ?? [])], { until: step.until });
     return;
   }
   if ('activate' in step) {
     const permanent = myPermanents(game.getState().view).find((each) => each.name === step.activate);
     if (!permanent?.id) throw new Error(`${step.activate} is not on the battlefield`);
     await answer(game, { type: 'uuid', id: permanent.id });
-    await settle(game, [...(step.targets ?? [])], step.ability, permanent.id);
+    await settle(game, [...(step.targets ?? [])], { ability: step.ability, paying: permanent.id, until: step.until });
     return;
   }
   if ('resolve' in step) {
@@ -122,15 +132,27 @@ async function play(
       if (!pass) throw new Error('no way to pass priority');
       await answer(game, pass);
       await until(game, (now) => stackSize(now) < stack || (now.interaction.mode !== 'priority' && now.interaction.mode !== 'waiting'), 'the stack never resolved');
-      await settle(game, []);
+      if (await settle(game, [], { until: step.until }) === 'stopped') return;
     } while (step.resolve === 'all' && stackSize(game.getState()) > 0);
     return;
   }
   await toMyMain(game, true, step.nextTurn === 'stack');
 }
 
-/** Answers whatever the game asks until the player has priority again: targets by name, an ability by its text. */
-async function settle(game: GameSession, targets: string[], ability?: string, paying?: string): Promise<void> {
+interface Settling {
+  /** the ability to pick when asked which one, by a piece of its text */
+  ability?: string;
+  /** the permanent being activated, never tapped for mana */
+  paying?: string;
+  /** stop, unanswered, at a question whose headline holds this text */
+  until?: string;
+}
+
+/**
+ * Answers whatever the game asks until the player has priority again (or a question matches `until`): targets by
+ * name, an ability by its text.
+ */
+async function settle(game: GameSession, targets: string[], { ability, paying, until: stopAt }: Settling = {}): Promise<'priority' | 'stopped'> {
   const deadline = Date.now() + STEP_MS;
   // mana sources tapped for this step: a source the server lists but won't take isn't clicked again
   const tried = new Set<string>(paying ? [paying] : []);
@@ -139,7 +161,11 @@ async function settle(game: GameSession, targets: string[], ability?: string, pa
     const state = await quiet(game);
     if (state.gameOver) throw new Error(`the game ended: ${state.gameOver}`);
     const { interaction, view } = state;
-    if (interaction.mode === 'priority') return;
+    if (stopAt && interaction.headline.toLowerCase().includes(stopAt.toLowerCase())) return 'stopped';
+    if (interaction.mode === 'priority') {
+      if (stopAt) throw new Error(`no question with "${stopAt}" came`);
+      return 'priority';
+    }
     let command: Command | null = null;
     const prompt = interaction.prompt;
     if (interaction.mode === 'payMana') {
@@ -262,9 +288,10 @@ function handCards(view: GameView | null | undefined) {
   return Object.values(view?.myHand ?? {});
 }
 
+/** What a scenario calls an object or player: its name, or "opponent" for the other player. */
 function nameOf(view: GameView | null | undefined, id: string): string | undefined {
   for (const player of view?.players ?? []) {
-    if (player.playerId === id) return player.name;
+    if (player.playerId === id) return player.playerId === view?.myPlayerId ? player.name : 'opponent';
     const permanent = player.battlefield?.[id];
     if (permanent) return permanent.name;
   }

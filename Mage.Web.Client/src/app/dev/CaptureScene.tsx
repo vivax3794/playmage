@@ -2,32 +2,59 @@ import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useStore } from 'zustand';
 import { GameSession } from '../../core/game/gameSession';
-import type { ScenarioCaptures } from '../../core/headless/scenarioRunner';
+import type { BoardCapture, ScenarioCaptures } from '../../core/headless/scenarioRunner';
 import { EventBus } from '../../core/rpc/EventBus';
+import type { ServerEvent } from '../../core/rpc/RpcClient';
 import { api } from '../connection';
 import { MatchStage } from '../match/MatchStage';
 
 /**
  * Dev builds only (/dev/capture?id=<scenario>&step=<n>): a board a real server sent, saved by the board scenarios
- * (core/headless/boardScenarios.ts), on the match stage. The bar steps through the scenario's saved boards.
+ * (core/headless/boardScenarios.ts), on the match stage. The bar steps through the scenario's saved boards. A board
+ * saved with the server's question is a game in play, asking it; answers go nowhere.
  */
 
-const NO_EVENTS = {
-  onEvent: () => () => undefined,
-  onSessionStart: () => () => undefined,
-  onStatus: () => () => undefined,
-};
+const GAME_ID = 'dev-capture';
 
 const CAPTURES = import.meta.glob<ScenarioCaptures>('./captures/*.json', { import: 'default' });
+
+/** a session fed only the saved board, and its question if it has one */
+function sessionFor(capture: BoardCapture): GameSession {
+  let deliver: (event: ServerEvent) => void = () => undefined;
+  const bus = new EventBus({
+    onEvent: (listener) => {
+      deliver = listener;
+      return () => undefined;
+    },
+    onSessionStart: () => () => undefined,
+    onStatus: () => () => undefined,
+  });
+  const question = capture.question;
+  const session = new GameSession(api, bus, { gameId: GAME_ID, playerId: capture.view.myPlayerId ?? null, mode: question ? 'play' : 'replay' });
+  if (question) {
+    deliver({ method: 'GAME_INIT', objectId: GAME_ID, messageId: 0, data: capture.view });
+    deliver({ method: question.method, objectId: GAME_ID, messageId: 1, data: question.data } as ServerEvent);
+    // the question can be older than the board (cards added since it was asked): the saved board goes last
+    deliver({ method: 'GAME_UPDATE', objectId: GAME_ID, messageId: 2, data: capture.view });
+  } else {
+    session.setPerspective(capture.view.myPlayerId ?? 'me');
+    session.showFrame(capture.view);
+  }
+  return session;
+}
+
+function CaptureStage({ capture }: { capture: BoardCapture }) {
+  const session = useMemo(() => sessionFor(capture), [capture]);
+  useEffect(() => () => session.dispose(), [session]);
+  const state = useStore(session.store);
+  return state.view ? <MatchStage session={session} state={state} onLeave={() => undefined} /> : null;
+}
 
 export function CaptureScene() {
   const [params, setParams] = useSearchParams();
   const id = params.get('id') ?? '';
   const step = Number(params.get('step') ?? 0) || 0;
   const [loaded, setLoaded] = useState<ScenarioCaptures | null>(null);
-  const session = useMemo(() => new GameSession(api, new EventBus(NO_EVENTS), { gameId: 'dev-capture', playerId: null, mode: 'replay' }), []);
-  useEffect(() => () => session.dispose(), [session]);
-  const state = useStore(session.store);
 
   useEffect(() => {
     const load = CAPTURES[`./captures/${id}.json`];
@@ -43,11 +70,6 @@ export function CaptureScene() {
 
   const captures = loaded?.id === id ? loaded : null;
   const capture = captures?.captures[Math.min(step, captures.captures.length - 1)];
-  useEffect(() => {
-    if (!capture) return;
-    session.setPerspective(capture.view.myPlayerId ?? 'me');
-    session.showFrame(capture.view);
-  }, [session, capture]);
 
   if (!CAPTURES[`./captures/${id}.json`]) {
     return <p style={{ padding: 24, color: '#eee' }}>No saved boards for “{id}”. The list is on /dev.</p>;
@@ -62,7 +84,7 @@ export function CaptureScene() {
         ))}
       </div>
       <div style={{ position: 'relative', flex: 1, minHeight: 0 }}>
-        {state.view && capture && <MatchStage session={session} state={state} onLeave={() => undefined} />}
+        {capture && <CaptureStage key={`${id}/${step}`} capture={capture} />}
       </div>
     </div>
   );
