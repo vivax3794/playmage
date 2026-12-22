@@ -169,9 +169,15 @@ async function settle(game: GameSession, targets: string[], { ability, paying, u
     let command: Command | null = null;
     const prompt = interaction.prompt;
     if (interaction.mode === 'payMana') {
+      // mana already floating goes first: a source the server took but couldn't spend left its mana in the pool
+      // (tried once per cost still owed: a colour can pay again once the cost has gone down)
+      const floating = [...interaction.clickable].find(([id]) => id.startsWith('pool:') && !tried.has(`${id} ${interaction.headline}`));
       const lands = myPermanents(view).filter((each) => each.id && !tried.has(each.id) && interaction.clickable.has(each.id));
       const source = lands.find((each) => (each.cardTypes ?? []).includes('LAND') && !(each.cardTypes ?? []).includes('CREATURE')) ?? lands[0];
-      if (source?.id) {
+      if (floating) {
+        tried.add(`${floating[0]} ${interaction.headline}`);
+        command = floating[1];
+      } else if (source?.id) {
         tried.add(source.id);
         command = { type: 'uuid', id: source.id };
       }
@@ -213,9 +219,12 @@ async function toMyMain(game: GameSession, next: boolean, withStack = false): Pr
     const mine = view?.activePlayerId === view?.myPlayerId;
     const empty = Object.keys(view?.stack ?? {}).length === 0;
     if (interaction.mode === 'priority' && mine && view?.step === 'PRECOMBAT_MAIN' && (empty || withStack) && (!next || (view?.turn ?? 0) > turn)) return;
-    const command = interaction.mode === 'priority'
-      ? interaction.mainButton?.command ?? { type: 'boolean', value: false }
-      : chooseBotCommand(view, interaction);
+    // passing by, nobody attacks (confirming no attackers is `true`), so the board changes only through the steps
+    const command: Command | null = interaction.mode === 'declareAttackers'
+      ? { type: 'boolean', value: true }
+      : interaction.mode === 'priority'
+        ? interaction.mainButton?.command ?? { type: 'boolean', value: false }
+        : chooseBotCommand(view, interaction);
     if (!command) throw new Error(`nothing to answer "${interaction.headline}" (${interaction.mode})`);
     await answer(game, command);
   }
