@@ -11,8 +11,6 @@ const PAGES: Page[] = [
     about: 'A still board on the match stage: permanents changed from their printing, copies, face-down cards. Hover a card for the zoom.',
     links: [
       { label: 'Changed permanents', to: '/dev/board?scene=changed' },
-      { label: 'Gallery of generated cards', to: '/dev/board?gallery=260' },
-      { label: 'Gallery, small', to: '/dev/board?gallery=160' },
     ],
   },
   {

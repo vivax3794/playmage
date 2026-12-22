@@ -6,10 +6,7 @@ import { EventBus } from '../../core/rpc/EventBus';
 import type { CardView, GameView, PermanentView } from '../../protocol/generated/views';
 import { api } from '../connection';
 import { MatchStage } from '../match/MatchStage';
-import { LiveCard } from '../ui/LiveCard';
-import { printedBase } from '../../core/game/cardChanges';
 import { useCardInfoStore } from '../decks/cardInfo';
-import { entryKey, printingOf } from '../decks/deckModel';
 
 /**
  * Dev builds only (/dev/board): a still board of permanents changed from their printing (granted and lost abilities,
@@ -97,26 +94,12 @@ export function BoardScene() {
   useEffect(() => () => session.dispose(), [session]);
   const state = useStore(session.store);
   const remember = useCardInfoStore((store) => store.remember);
-  const database = useCardInfoStore((store) => store.info);
   useEffect(() => remember(DATABASE), [remember]);
 
   useEffect(() => {
     session.setPerspective('me');
     session.showFrame(view(SCENES[scene] ? scene : 'changed'));
   }, [session, scene]);
-
-  if (params.has('gallery')) {
-    const { mine, theirs } = SCENES[SCENES[scene] ? scene : 'changed'];
-    return (
-      <div style={{ position: 'fixed', inset: 0, background: '#0d1716', display: 'flex', flexWrap: 'wrap', gap: 16, padding: 16, alignContent: 'flex-start' }}>
-        {[...mine, ...theirs].map((each) => (
-          <div key={each.id} style={{ width: Number(params.get('gallery')) || 260 }}>
-            <LiveCard card={each} base={printedBase(each, each.isToken ? null : database.get(entryKey(printingOf(each))))} />
-          </div>
-        ))}
-      </div>
-    );
-  }
 
   return (
     <div style={{ position: 'fixed', inset: 0, background: '#0d1716' }}>

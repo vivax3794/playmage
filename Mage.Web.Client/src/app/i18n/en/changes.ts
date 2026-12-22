@@ -21,8 +21,10 @@ export default {
   'changes.board.boxes.walker': 'Two Gideons that are creatures',
   'changes.board.boxes.battle': 'A battle with 3 defense',
   'changes.board.boxes.saga': 'History of Benalia on its second chapter',
-  'changes.board.text': 'Rules text as printed',
-  'changes.board.text.text': 'Saga chapters and loyalty costs sit in the margin, reminder text is in italics and a modal spell\'s modes are bullets. What the server says about a permanent\'s situation ("Protected by …", "Chosen color: …") is listed apart from its rules.',
+  'changes.board.text': 'The zoom: the card, and its rules beside it',
+  'changes.board.text.text': 'The zoom shows the card\'s scan untouched, with its rules text always beside it, readable whatever the printing. What effects gave a permanent is marked and what they took is struck through; a changed power and toughness, loyalty or defense is stuck over the corner of the scan. Saga chapters and loyalty costs sit in the margin, reminder text is in italics and a modal spell\'s modes are bullets. What the server says about a permanent\'s situation ("Protected by …", "Chosen color: …") is listed apart from its rules.',
+  'changes.board.text.textless': 'A textless printing: its rules are only in the panel',
+  'changes.board.text.caption': 'Darksteel Citadel made a 5/5 creature: the scan as printed, the new type marked beside it',
 
   'changes.stack': 'The stack',
   'changes.stack.column.text': 'The stack is a column of name bars, newest on top. An ability is drawn on its source card, a modal spell shows only the modes chosen, and arrows point at each object\'s targets.',

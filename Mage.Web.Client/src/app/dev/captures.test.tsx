@@ -3,6 +3,7 @@ import { act, render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { CardView, GameView } from '../../protocol/generated/views';
+import { isStackAbility } from '../../core/game/cards';
 import { splitRules } from '../../core/game/glossary';
 import type { ScenarioCaptures } from '../../core/headless/scenarioRunner';
 import { loadTestCatalog } from '../../test/catalog';
@@ -65,6 +66,39 @@ describe('captured boards', () => {
     unmount();
   });
 
+  async function zoomed(id: string, step: number, name: string) {
+    const view = render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={[`/dev/capture?id=${id}&step=${step}`]}><CaptureScene /></MemoryRouter>
+      </QueryClientProvider>,
+    );
+    await act(async () => {
+      await vi.dynamicImportSettled();
+      await vi.advanceTimersByTimeAsync(500);
+    });
+    const card = objects(FILES[`./captures/${id}.json`].captures[step].view).find((each) => each.name === name)!;
+    const anchor = view.container.querySelector(`[data-object-id="${CSS.escape(card.id!)}"]`)!;
+    act(() => useMatchUi.getState().setZoom({ card, x: 400, y: 300, anchor }));
+    act(() => vi.advanceTimersByTime(400));
+    return { ...view, zoom: view.container.querySelector('[class*="zoom"][aria-hidden="true"]')! };
+  }
+
+  test('a pumped creature keeps its scan, with its power and toughness now stuck on, marked as up', async () => {
+    const { zoom, unmount } = await zoomed('changed-dfc', 0, 'Delver of Secrets');
+    const sticker = zoom.querySelector('[class*="sticker"][class*="up"]');
+    expect(sticker?.textContent).toBe('2/2');
+    expect(zoom.querySelector('[data-zoom-rules]')).toBeTruthy();
+    unmount();
+  });
+
+  test('an artifact land made a creature gets a power and toughness sticker, and its new type marked', async () => {
+    const { zoom, unmount } = await zoomed('animated', 1, 'Darksteel Citadel');
+    expect(zoom.querySelector('[class*="sticker"]')?.textContent).toBe('5/5');
+    const gained = [...zoom.querySelectorAll('[data-zoom-rules] [class*="gained"]')].map((element) => element.textContent?.trim());
+    expect(gained).toContain('Creature');
+    unmount();
+  });
+
   for (const [file, scenario] of Object.entries(FILES)) {
     scenario.captures.forEach((capture, step) => {
       test(`${scenario.id}: ${capture.label}`, async () => {
@@ -86,7 +120,13 @@ describe('captured boards', () => {
           const zoom = container.querySelector('[class*="zoom"][aria-hidden="true"]');
           expect(zoom, `${scenario.id}: ${card.name} never zoomed`).toBeTruthy();
           // what the server says of its situation always reaches the player
-          for (const line of splitRules(card).state) expect(zoom!.textContent, `${card.name}: "${line}"`).toContain(line);
+          const { rules, state, hints } = splitRules(card);
+          for (const line of state) expect(zoom!.textContent, `${card.name}: "${line}"`).toContain(line);
+          for (const hint of hints) expect(zoom!.textContent, `${card.name}: "${hint.text}"`).toContain(hint.text);
+          // a card's rules always show beside its scan, the fallback for a printing that's hard to read
+          if (rules.length > 0 && !isStackAbility(card) && card.name) {
+            expect(zoom!.querySelector('[data-zoom-rules]'), `${card.name}: no rules panel`).toBeTruthy();
+          }
         }
         unmount();
       });

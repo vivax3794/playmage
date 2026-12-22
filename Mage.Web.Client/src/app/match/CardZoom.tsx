@@ -1,11 +1,10 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CardView, GameView, PermanentView } from '../../protocol/generated/views';
-import { isStackAbility } from '../../core/game/cards';
+import { isStackAbility, printsPowerToughness } from '../../core/game/cards';
 import { explainCard, splitRules } from '../../core/game/glossary';
 import { describeStackTargets } from '../../core/game/stackTargets';
-import { changedFrom } from '../../core/game/cardChanges';
+import { cardChanges, changedFrom, type ChangedLine } from '../../core/game/cardChanges';
 import { AbilityCard, ChosenModesText } from '../ui/AbilityCard';
-import { LiveCard } from '../ui/LiveCard';
 import { useLookedUpPrinting } from '../decks/cardInfo';
 import { showsBackFace } from '../../core/images/imageLinks';
 import { CardFace } from '../ui/CardFace';
@@ -15,7 +14,7 @@ import { useResolvedCardStyle } from '../ui/cardStyles';
 import { InteractiveCardStage } from '../ui/cardTreatments/InteractiveCardStage';
 import { useCardStyleFxMode } from '../ui/cardTreatments/TableLightContext';
 import { PromptText } from '../ui/PromptText';
-import { RulesText } from '../ui/RulesText';
+import { RulesLine } from '../ui/RulesText';
 import { useSettings } from '../stores/settings';
 import { useMatchUi } from './matchUi';
 import { toStagePoint, useStage } from './stageContext';
@@ -56,13 +55,19 @@ export function CardZoom({ large = false, big = false, view, attackTargets }: {
   // what the card's keywords and mechanics mean, beside it (an ability on the stack has no card types)
   const terms = useMemo(() => (hovered ? explainCard(isStackAbility(hovered) ? { ...hovered, cardTypes: [] } : hovered).terms : []), [hovered]);
 
-  // the card is placed inside the stage; its rules and notes underneath can still run past the bottom: lift it all
+  // the card is placed inside the stage; the column beside it can be taller: lift the column until it fits
   const zoomRef = useRef<HTMLDivElement>(null);
+  const columnRef = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     const element = zoomRef.current;
     if (!element) return;
     const overflow = element.offsetTop + element.offsetHeight - (stage.height - EDGE);
     if (overflow > 0) element.style.top = `${Math.max(EDGE, element.offsetTop - overflow)}px`;
+    const column = columnRef.current;
+    if (!column) return;
+    column.style.top = '0px';
+    const below = element.offsetTop + column.offsetHeight - (stage.height - EDGE);
+    if (below > 0) column.style.top = `${-Math.min(below, element.offsetTop - EDGE)}px`;
   });
 
   useEffect(() => {
@@ -80,10 +85,8 @@ export function CardZoom({ large = false, big = false, view, attackTargets }: {
 
   // show the hovered card only once the pointer has rested on it
   const shown = zoom && !dragging && settled === zoom ? zoom : null;
-  // a frameless full-art style puts rules text under the zoomed card; framed styles already print rules on the card
   const fxMode = useCardStyleFxMode();
   const resolvedStyle = useResolvedCardStyle(shown && !isStackAbility(shown.card) ? shown.card as PermanentView : undefined);
-  const styled = Boolean(resolvedStyle && !resolvedStyle.framed);
   const shownPermanent = shown && !isStackAbility(shown.card) && shown.card.id && onBattlefield(view, shown.card.id)
     ? shown.card as PermanentView
     : null;
@@ -103,26 +106,25 @@ export function CardZoom({ large = false, big = false, view, attackTargets }: {
   if (!shown || touch || detailOpen || !element || !element.isConnected || !element.matches(':hover')) return null;
   if (shown.peek && !hoverZoom && !peekHeld) return null;
   const card = shown.card as PermanentView;
-  // a permanent changed from its printing is drawn as it is now, its printing beside it; a Clone shows what it really is
-  const permanent = !isStackAbility(shown.card) && !useHeroShader && !card.faceDown && !!card.id && onBattlefield(view, card.id);
+  const ability = isStackAbility(shown.card);
+  // a permanent changed from its printing: the scan stays as printed, the column marks what changed
+  const permanent = !ability && !card.faceDown && !!card.id && onBattlefield(view, card.id);
   const base = permanent ? changedFrom(card, lookedUp) : null;
-  const live = base !== null;
-  // a token copy's own printing is the card it copies: only a Clone has something else to show
+  const changes = base ? cardChanges(card, base) : null;
+  // a Clone is drawn as what it copies; the card it really is goes beside it (a token copy has no card of its own)
   const itself = permanent && card.copy && card.original && card.original.name !== card.name ? card.original : null;
-  const printing = live ? base : itself;
-  const back = printing ? undefined : card.secondCardFace;
+  const back = card.secondCardFace;
   // a face-down permanent the player may not look at comes without a name
   const unseen = Boolean(card.faceDown && !card.name);
-  const { rules: cardRules, state } = splitRules(card);
-  // the server's lines about its situation always show: the board draws only some of them
-  const extra = [...state, ...details(card, view, attackTargets, !live)];
-  const rules = styled ? cardRules : [];
+  const { rules: cardRules, state, hints } = splitRules(card);
+  const stickers = permanent ? stickersOf(card, base) : [];
+  const facts = [...state, ...details(card, view, attackTargets)];
   const width = large ? LARGE_WIDTH : big ? BIG_WIDTH : ZOOM_WIDTH;
   const height = width * (88 / 63);
   const point = toStagePoint(stage, shown.x, shown.y);
   const pointerRight = point.x > stage.width / 2;
-  // the second face sits beside the first: the panel is that much wider
-  const span = (back && card.transformable) || printing ? width * 1.62 + 12 : width;
+  // a second face sits beside the first: the zoom is that much wider
+  const span = (back && card.transformable) || itself ? width * 1.62 + 12 : width;
   const left = large
     ? (pointerRight ? EDGE : stage.width - span - EDGE)
     : pointerRight ? point.x - width - 60 : point.x + 60;
@@ -130,73 +132,144 @@ export function CardZoom({ large = false, big = false, view, attackTargets }: {
     ? Math.max(EDGE, (stage.height - height) / 2 - 40)
     : Math.max(EDGE, Math.min(stage.height - height - EDGE, point.y - height / 2));
 
-  // the panel goes on the side of the card away from the pointer (toward the middle of the table when large)
+  // the column goes on the side of the card away from the pointer (toward the middle of the table when large)
   const panelWidth = large ? LARGE_PANEL_WIDTH : PANEL_WIDTH;
   const panelRight = large ? pointerRight : !pointerRight;
   const panelLeft = panelRight
     ? Math.min(left + span + PANEL_GAP, stage.width - panelWidth - 8)
     : Math.max(8, left - panelWidth - PANEL_GAP);
+  const rulesShown = !ability && !unseen && (cardRules.length > 0 || changes !== null);
+  const typesChanged = changes ? [...changes.types.left, ...changes.types.right].some((word) => word.change !== 'same') : false;
 
   return (
     <div ref={zoomRef} className={[styles.zoom, large ? styles.large : ''].join(' ')} style={{ left, top }} aria-hidden="true">
       <div className={styles.faces}>
-        {isStackAbility(card)
+        {ability
           ? <AbilityCard ability={card} sleeve={shown.sleeve} style={{ width }} />
-          : useHeroShader && resolvedStyle
-            ? <InteractiveCardStage cardStyle={resolvedStyle} name={shown.card.displayName ?? shown.card.name ?? ''} mode="auto" style={{ width }} />
-            : live
-              ? <LiveCard card={card} base={base} style={{ width }} />
-              : <CardFace card={card} size="large" priority="high" sleeve={shown.sleeve} style={{ width }} hidden={unseen} overlay={<ChosenModesText spell={card} />} />}
-        {printing && (
+          : (
+            <div className={styles.scan} style={{ width }}>
+              {useHeroShader && resolvedStyle
+                ? <InteractiveCardStage cardStyle={resolvedStyle} name={shown.card.displayName ?? shown.card.name ?? ''} mode="auto" style={{ width }} />
+                : <CardFace card={card} size="large" priority="high" sleeve={shown.sleeve} style={{ width }} hidden={unseen} overlay={<ChosenModesText spell={card} />} />}
+              {stickers.length > 0 && (
+                <div className={styles.stickers}>
+                  {stickers.map((sticker) => (
+                    <span key={sticker.kind} className={[styles.sticker, styles[sticker.kind], sticker.trend ? styles[sticker.trend] : ''].join(' ')}>
+                      {sticker.text}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        {itself && (
           <figure className={styles.printing} style={{ width: width * 0.62 }}>
-            <CardFace card={printing} size="normal" priority="high" printed />
-            <figcaption>{card.copy ? t('match.zoom.copyOf') : t('match.zoom.printed')}</figcaption>
+            <CardFace card={itself} size="normal" priority="high" printed />
+            <figcaption>{t('match.zoom.copyOf')}</figcaption>
           </figure>
         )}
         {back && card.transformable && (
           <CardFace card={back} face={showsBackFace(card) ? 'front' : 'back'} size="normal" priority="high" sleeve={shown.sleeve} style={{ width: width * 0.62 }} />
         )}
       </div>
-      {rules.length > 0 && <RulesText lines={rules} card={card} className={styles.rules} />}
-      {extra.length > 0 && (
-        <ul className={styles.details}>
-          {extra.map((line) => <li key={line}>{line}</li>)}
-        </ul>
-      )}
-      {terms.length > 0 && (
-        <aside className={styles.mechanics} style={{ left: panelLeft - left, width: panelWidth, maxHeight: stage.height - top - EDGE }}>
-          <h3 className={styles.mechanicsTitle}>{t('match.zoom.mechanics')}</h3>
-          <dl className={styles.terms}>
-            {terms.map((term) => (
-              <div key={term.name} className={styles.term}>
-                <dt>{term.name}</dt>
-                <dd><PromptText text={term.text} /></dd>
-              </div>
-            ))}
-          </dl>
+      {(rulesShown || facts.length > 0 || hints.length > 0 || terms.length > 0) && (
+        <aside ref={columnRef} className={styles.column} style={{ left: panelLeft - left, width: panelWidth }}>
+          {rulesShown && (
+            <section className={styles.rules} data-zoom-rules="">
+              {typesChanged && changes && (
+                <p className={styles.types}>
+                  <Words words={changes.types.left} />
+                  {changes.types.right.length > 0 && <> — <Words words={changes.types.right} /></>}
+                </p>
+              )}
+              <ul className={styles.lines}>
+                {changes
+                  ? changes.lines.map((line, index) => (
+                    <li key={index} className={styles[line.change]} data-change={line.change === 'same' ? undefined : line.change}>
+                      <RulesLine line={line.text} card={card} />
+                    </li>
+                  ))
+                  : cardRules.map((line, index) => <li key={index}><RulesLine line={line} card={card} /></li>)}
+              </ul>
+            </section>
+          )}
+          {(facts.length > 0 || hints.length > 0) && (
+            <ul className={styles.details}>
+              {facts.map((line) => <li key={line}>{line}</li>)}
+              {hints.map((hint) => <li key={hint.text} className={styles[hint.tone]}>{hint.text}</li>)}
+            </ul>
+          )}
+          {terms.length > 0 && (
+            <section className={styles.mechanics}>
+              <h3 className={styles.mechanicsTitle}>{t('match.zoom.mechanics')}</h3>
+              <dl className={styles.terms}>
+                {terms.map((term) => (
+                  <div key={term.name} className={styles.term}>
+                    <dt>{term.name}</dt>
+                    <dd><PromptText text={term.text} /></dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          )}
         </aside>
       )}
     </div>
   );
 }
 
+function Words({ words }: { words: ChangedLine[] }) {
+  return words.map((word, index) => (
+    <span key={`${word.text}-${index}`} className={styles[word.change]}>{index > 0 ? ' ' : ''}{word.text}</span>
+  ));
+}
+
+interface Sticker {
+  kind: 'pt' | 'loyalty' | 'defense';
+  text: string;
+  trend: 'up' | 'down' | null;
+}
+
+function trendOf(now: string | undefined, printed: string | undefined): 'up' | 'down' | null {
+  const a = Number(now);
+  const b = Number(printed);
+  if (!Number.isFinite(a) || !Number.isFinite(b) || a === b) return null;
+  return a > b ? 'up' : 'down';
+}
+
+/**
+ * Numbers on the permanent that differ from what its scan prints: its power and toughness (also when the printing has
+ * none, an animated land), its loyalty and its defense.
+ */
+function stickersOf(card: PermanentView, base: CardView | null): Sticker[] {
+  const stickers: Sticker[] = [];
+  if (base && printsPowerToughness(card)) {
+    const printed = printsPowerToughness(base);
+    if (!printed || base.power !== card.power || base.toughness !== card.toughness) {
+      const power = printed ? trendOf(card.power, base.power) : null;
+      const toughness = printed ? trendOf(card.toughness, base.toughness) : null;
+      stickers.push({ kind: 'pt', text: `${card.power}/${card.toughness}`, trend: power === 'down' || toughness === 'down' ? 'down' : power ?? toughness });
+    }
+  }
+  if (card.loyalty && card.startingLoyalty && card.loyalty !== card.startingLoyalty) {
+    stickers.push({ kind: 'loyalty', text: card.loyalty, trend: trendOf(card.loyalty, card.startingLoyalty) });
+  }
+  if (card.defense && card.startingDefense && card.defense !== card.startingDefense) {
+    stickers.push({ kind: 'defense', text: card.defense, trend: trendOf(card.defense, card.startingDefense) });
+  }
+  return stickers;
+}
+
 function onBattlefield(view: GameView | null | undefined, id: string): boolean {
   return (view?.players ?? []).some((player) => !!player.battlefield && id in player.battlefield);
 }
 
-/** What the picture can't show: changed stats, counters, damage, combat target, stack modes/targets, who controls it. */
-/** `stats`: also its changed power and toughness, when the picture is its printing. */
-function details(card: PermanentView & CardView, view?: GameView | null, attackTargets?: ReadonlyMap<string, string>, stats = true): string[] {
+/** What the picture can't show: counters, damage, combat target, stack modes/targets, who controls it. */
+function details(card: PermanentView & CardView, view?: GameView | null, attackTargets?: ReadonlyMap<string, string>): string[] {
   const lines: string[] = [];
   if (card.id) {
     const attacking = attackTargets?.get(card.id);
     if (attacking) lines.push(`Attacking ${attacking}`);
-  }
-  if (stats && card.power !== undefined && card.toughness !== undefined && (card.cardTypes ?? []).includes('CREATURE')) {
-    const base = card.original;
-    if (base && (base.power !== card.power || base.toughness !== card.toughness)) {
-      lines.push(`Now ${card.power}/${card.toughness} (printed ${base.power}/${base.toughness})`);
-    }
   }
   if ((card.damage ?? 0) > 0) lines.push(`${card.damage} damage marked`);
   for (const counter of card.counters ?? []) {
