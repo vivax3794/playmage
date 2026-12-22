@@ -176,6 +176,13 @@ describe('what stacks: only permanents a player could not tell apart', () => {
     expect(sizes([permanent('a', { ...soldier, summoningSickness: true }), permanent('b', { ...soldier, summoningSickness: true })])).toEqual([2]);
   });
 
+  it('stacks different printings of a card, and tokens made by cards of different sets', () => {
+    const spawn: Partial<PermanentView> = { name: 'Eldrazi Spawn', cardTypes: ['CREATURE'], isToken: true, power: '0', toughness: '1' };
+    expect(sizes([permanent('a', { ...spawn, expansionSetCode: 'ROE' }), permanent('b', { ...spawn, expansionSetCode: 'BFZ' })])).toEqual([2]);
+    const bears: Partial<PermanentView> = { name: 'Grizzly Bears', cardTypes: ['CREATURE'], power: '2', toughness: '2' };
+    expect(sizes([permanent('a', { ...bears, expansionSetCode: 'M10' }), permanent('b', { ...bears, expansionSetCode: 'LEA' })])).toEqual([2]);
+  });
+
   it('stacks tokens with the same counters in the same amounts, and only those', () => {
     const plus = (count: number) => ({ ...soldier, counters: [{ name: 'p1p1', count }] });
     expect(sizes([permanent('a', plus(1)), permanent('b', plus(1)), permanent('c', plus(2)), permanent('d', soldier)])).toEqual([2, 1, 1]);

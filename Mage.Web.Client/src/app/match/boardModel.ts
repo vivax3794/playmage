@@ -42,9 +42,10 @@ function isLand(permanent: PermanentView): boolean {
 }
 
 /**
- * Permanents stack only when they are the same in every way a player can see: the same card or token, tapped or not,
- * summoning sick or not, a copy or not, and the same counters in the same amounts. Anything damaged or with something
- * attached stays on its own.
+ * Permanents stack only when they are the same in every way that matters to the game: the same card or token, tapped
+ * or not, summoning sick or not, a copy or not, and the same counters in the same amounts. Anything damaged or with
+ * something attached stays on its own. The printing doesn't count: different printings of a card pile together, as do
+ * tokens made by cards from different sets.
  */
 function stackSignature(permanent: PermanentView): string | null {
   const attached = (permanent.attachments ?? []).length;
@@ -56,7 +57,6 @@ function stackSignature(permanent: PermanentView): string | null {
     .join(',');
   return [
     permanent.name,
-    permanent.expansionSetCode,
     permanent.isToken ? 'token' : 'card',
     permanent.power ?? '',
     permanent.toughness ?? '',
