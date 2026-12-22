@@ -186,6 +186,8 @@ const router = createBrowserRouter([
           { path: '/train/:tool', lazy: () => import('./train/TrainScreen').then((m) => ({ Component: m.TrainScreen })) },
           { path: '/guide', lazy: () => import('./screens/GuideScreen').then((m) => ({ Component: m.GuideScreen })) },
           { path: '/history', lazy: () => import('./history/HistoryScreen').then((m) => ({ Component: m.HistoryScreen })) },
+          // dev builds only: a list of the dev scenes
+          ...(import.meta.env.DEV ? [{ path: '/dev', lazy: () => import('./dev/DevScreen').then((m) => ({ Component: m.DevScreen })) }] : []),
         ],
       },
     ],

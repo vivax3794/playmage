@@ -33,6 +33,7 @@ const NAV: { to: string; label: MessageKey; end?: boolean }[] = [
   { to: '/career', label: 'shell.nav.career' },
   { to: '/train', label: 'shell.nav.train' },
   { to: '/history', label: 'shell.nav.history' },
+  ...(import.meta.env.DEV ? [{ to: '/dev', label: 'shell.nav.dev' as const }] : []),
 ];
 
 // the import sheet loads the first time it opens, then stays mounted so it can animate out

@@ -1,0 +1,79 @@
+/* the shell's main area clips: the page scrolls itself */
+.page {
+  height: 100%;
+  overflow-y: auto;
+  color: var(--ink);
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 28px 16px 56px;
+}
+
+.head h1 {
+  margin: 0 0 4px;
+  color: var(--ink-strong);
+}
+
+.head p {
+  margin: 0;
+  color: var(--ink-dim);
+}
+
+.pages {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.entry {
+  padding: 16px;
+  border: 1px solid rgb(var(--ink-rgb) / 0.16);
+  border-radius: 10px;
+  background: rgb(var(--ink-rgb) / 0.03);
+}
+
+.entry h2 {
+  margin: 0 0 6px;
+  font-size: 1.1rem;
+}
+
+.entry h2 a {
+  color: var(--ink-strong);
+}
+
+.entry p {
+  margin: 0;
+  color: var(--ink-dim);
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.link {
+  display: inline-block;
+  padding: 5px 11px;
+  border: 1px solid rgb(var(--ink-rgb) / 0.16);
+  border-radius: 999px;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+
+.link:hover {
+  color: var(--ink-strong);
+  border-color: var(--decision);
+}

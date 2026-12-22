@@ -52,6 +52,7 @@ const es: Catalog = {
   'shell.nav.train': 'Entrenar',
   'shell.nav.history': 'Historial',
   'shell.nav.career': 'Carrera',
+  'shell.nav.dev': 'Desarrollo',
   'shell.reconnecting': 'Reconectando…',
   'shell.offline': 'Sin conexión',
   'shell.maintenance': 'Mantenimiento a las {time}',

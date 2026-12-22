@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useStore } from 'zustand';
 import { GameSession } from '../../core/game/gameSession';
 import { EventBus } from '../../core/rpc/EventBus';
@@ -25,11 +26,16 @@ type Fixture = Partial<PermanentView> & { id: string; name: string; set: string;
 
 let seq = 1;
 
+/**
+ * A fixture is as printed: it carries itself as its printing, so it is never compared with the full card the card
+ * database would give for it (a fixture leaves out the types and rules combat doesn't need).
+ */
 function permanent({ set, number, ...card }: Fixture, controllerId: string): PermanentView {
-  return {
+  const printing = {
     cardId: card.id, expansionSetCode: set, cardNumber: number, controllerId, ownerId: controllerId,
     cardTypes: ['CREATURE'], rules: [], ...card,
   } as PermanentView;
+  return { ...printing, original: printing };
 }
 
 const BEARS = (id: string): Fixture => ({ id, name: 'Grizzly Bears', set: '10E', number: '268', power: '2', toughness: '2', manaValue: 2 });
@@ -73,7 +79,7 @@ function view(frame: Frame): GameView {
   const theirs = new Map(frame.board.theirs.map((card) => [card.id, permanent(card, 'them')]));
   const all = new Map([...mine, ...theirs]);
   const combat: CombatGroupView[] = (frame.combat ?? []).map((group) => ({
-    attackers: { [group.attacker]: all.get(group.attacker)! },
+    attackers: all.has(group.attacker) ? { [group.attacker]: all.get(group.attacker)! } : {},
     blockers: Object.fromEntries((group.blockers ?? []).filter((id) => all.has(id)).map((id) => [id, all.get(id)!])),
     defenderId: group.defender,
     isBlocked: (group.blockers ?? []).length > 0,
@@ -248,11 +254,17 @@ export function CombatScene() {
   const state = useStore(session.store);
   const combatFx = useSettings((store) => store.settings.combatFx);
   const update = useSettings((store) => store.update);
-  const [scene, setScene] = useState(Object.keys(SCENES)[0]);
+  const [params] = useSearchParams();
+  const asked = params.get('scene');
+  const [scene, setScene] = useState(asked && SCENES[asked] ? asked : Object.keys(SCENES)[0]);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
   const play = (name: string) => {
     setScene(name);
+    schedule(name);
+  };
+
+  const schedule = (name: string) => {
     for (const timer of timers.current) clearTimeout(timer);
     timers.current = [];
     const frames = SCENES[name]();
@@ -268,7 +280,9 @@ export function CombatScene() {
   useEffect(() => {
     session.setPerspective('me');
     session.showFrame(view({ board: { mine: [], theirs: [] }, step: 'PRECOMBAT_MAIN' }));
+    if (asked && SCENES[asked]) schedule(asked);
     return () => timers.current.forEach(clearTimeout);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a linked scene plays once, when the page opens
   }, [session]);
 
   return (
