@@ -1,0 +1,29 @@
+.half {
+  position: relative;
+  width: 100%;
+  aspect-ratio: var(--card-ratio);
+  overflow: hidden;
+  border-radius: var(--card-radius) / calc(var(--card-radius) * 63 / 88);
+  background: #0b0b0c;
+  box-shadow: var(--shadow-placed);
+  container-type: size;
+  user-select: none;
+}
+
+.window {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  overflow: hidden;
+  transform: translateX(-50%);
+}
+
+.scan {
+  position: absolute;
+  top: 50%;
+}
+
+.scan > * {
+  box-shadow: none;
+}

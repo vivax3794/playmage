@@ -378,6 +378,18 @@ export const BOARD_SCENARIOS: BoardScenario[] = [
     ],
   },
   {
+    id: 'battle-cast',
+    title: 'A battle cast, then its enters trigger on the stack (Invasion of Zendikar)',
+    steps: [
+      lands('Forest', 4),
+      { add: 'HAND', card: 'Invasion of Zendikar' },
+      { cast: 'Invasion of Zendikar' },
+      { capture: 'The battle on the stack' },
+      { resolve: true },
+      { capture: 'Its enters trigger on the stack' },
+    ],
+  },
+  {
     id: 'room',
     title: 'A Room, one door unlocked and then both (Bottomless Pool // Locker Room)',
     steps: [
@@ -391,6 +403,20 @@ export const BOARD_SCENARIOS: BoardScenario[] = [
       { activate: 'Bottomless Pool', ability: 'Locker Room' },
       { resolve: 'all' },
       { capture: 'Both doors unlocked' },
+    ],
+  },
+  {
+    id: 'room-unlock',
+    title: "A Room's second door unlocked, its trigger on the stack (Unholy Annex // Ritual Chamber)",
+    steps: [
+      lands('Swamp', 8),
+      { add: 'HAND', card: 'Unholy Annex // Ritual Chamber' },
+      { cast: 'Unholy Annex // Ritual Chamber', ability: 'Unholy Annex' },
+      { resolve: 'all' },
+      { activate: 'Unholy Annex', ability: 'Ritual Chamber' },
+      { capture: "Ritual Chamber's unlock trigger on the stack" },
+      { resolve: 'all' },
+      { capture: 'Both doors unlocked, the Demon made' },
     ],
   },
   {
@@ -427,11 +453,16 @@ export const BOARD_SCENARIOS: BoardScenario[] = [
     id: 'flip',
     title: 'A flip card, flipped (Student of Elements given flying by Jump)',
     steps: [
-      { add: 'BATTLEFIELD', card: 'Student of Elements' },
-      lands('Island', 1),
+      lands('Island', 3),
+      { add: 'HAND', card: 'Student of Elements' },
       { add: 'HAND', card: 'Jump' },
+      { cast: 'Student of Elements' },
+      { capture: 'Cast, on the stack' },
+      { resolve: true },
       { capture: 'Unflipped' },
       { cast: 'Jump', targets: ['Student of Elements'] },
+      { resolve: true },
+      { capture: 'The flip trigger on the stack' },
       { resolve: 'all' },
       { capture: 'Flipped: Tobita, Master of Winds' },
     ],
@@ -442,7 +473,7 @@ export const BOARD_SCENARIOS: BoardScenario[] = [
 export const SCENARIO_TOPICS: { title: string; ids: string[] }[] = [
   { title: 'Walkers, battles and Sagas', ids: ['planeswalker', 'granted-loyalty', 'walker-creature', 'battle', 'saga', 'saga-creatures', 'transformed-saga'] },
   { title: 'Card faces', ids: ['animated', 'full-art', 'textless', 'changed-dfc', 'condition-hints'] },
-  { title: 'Card shapes', ids: ['split-and-battle', 'room', 'aftermath', 'adventure', 'flip'] },
+  { title: 'Card shapes', ids: ['split-and-battle', 'battle-cast', 'room', 'room-unlock', 'aftermath', 'adventure', 'flip'] },
   { title: 'Tokens and piles', ids: ['busy-board', 'tokens', 'token-piles', 'target-in-pile'] },
   { title: 'Stack and choices', ids: ['busy-stack', 'trigger-order', 'scry', 'pay-preview'] },
 ];

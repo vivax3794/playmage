@@ -56,7 +56,7 @@ describe('halvesOf', () => {
   });
 
   it('leaves one-face cards and cast halves alone', () => {
-    expect(halvesOf(permanent(flip, 1, /Tobita/))).toBeNull();
+    expect(halvesOf(permanent(flip, 3, /Tobita/))).toBeNull();
     expect(halvesOf(onStack(splitAndBattle, 1))).toBeNull();
   });
 });
@@ -67,7 +67,7 @@ describe('card shape', () => {
     expect(readableTurn(inHand(splitAndBattle, 0, 'Fire // Ice'))).toBe(90);
     expect(readableTurn(inHand(room, 0, 'Bottomless Pool // Locker Room'))).toBe(90);
     expect(landscape(permanent(room, 2, /Bottomless Pool/))).toBe(true);
-    expect(readableTurn(permanent(flip, 1, /Tobita/))).toBe(180);
+    expect(readableTurn(permanent(flip, 3, /Tobita/))).toBe(180);
   });
 
   it('turns a cast half the way its own text reads', () => {
@@ -81,6 +81,6 @@ describe('card shape', () => {
     expect(readableTurn(inHand(aftermath, 0, 'Cut // Ribbons'))).toBe(0);
     expect(readableTurn(inHand(adventure, 0, 'Bonecrusher Giant'))).toBe(0);
     expect(readableTurn(onStack(adventure, 1))).toBe(0);
-    expect(readableTurn(permanent(flip, 0, /Student/))).toBe(0);
+    expect(readableTurn(permanent(flip, 1, /Student/))).toBe(0);
   });
 });

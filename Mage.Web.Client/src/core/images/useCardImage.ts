@@ -27,3 +27,11 @@ export function useCardImage(
   // the snapshot is the link itself (a string, null or undefined), so React skips renders when it is unchanged
   return useSyncExternalStore(subscribe, () => (card ? resolver.resolve(card, face, size) : undefined));
 }
+
+/** The face names of a card's printing (see ImageResolver.faceNames); null asks for nothing. */
+export function usePrintingFaces(card: CardImageRef | null | undefined): readonly string[] | undefined {
+  const resolver = imageResolver();
+  const key = card && !isTokenImage(card) ? printingKey(card) : null;
+  const subscribe = useCallback((listener: () => void) => resolver.subscribeKey(key, listener), [resolver, key]);
+  return useSyncExternalStore(subscribe, () => (card && key ? resolver.faceNames(card) : undefined));
+}

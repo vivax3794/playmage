@@ -83,6 +83,26 @@ describe('captured boards', () => {
     return { ...view, zoom: view.container.querySelector('[class*="zoom"][aria-hidden="true"]')! };
   }
 
+  test('a half on the stack is cut from the scan and turned to read; an Adventure gets its own face', async () => {
+    const onStack = async (id: string, step: number, name: string) => {
+      const view = await zoomed(id, step, name);
+      const item = view.container.querySelector(`li[aria-label^="${name},"]`)!;
+      const shown = { turn: item.querySelector('[data-half-turn]')?.getAttribute('data-half-turn') ?? null, text: item.textContent ?? '' };
+      view.unmount();
+      return shown;
+    };
+    expect((await onStack('room', 1, 'Bottomless Pool')).turn).toBe('90');
+    expect((await onStack('battle-cast', 0, 'Invasion of Zendikar')).turn).toBeNull();
+    expect((await onStack('aftermath', 3, 'Ribbons')).turn).toBe('-90');
+    // an aftermath card's first half reads upright: the whole card
+    expect((await onStack('aftermath', 1, 'Cut')).turn).toBeNull();
+    const stomp = await onStack('adventure', 1, 'Stomp');
+    expect(stomp.turn).toBeNull();
+    expect(stomp.text).toContain('Instant — Adventure');
+    expect(stomp.text).toContain('Stomp deals 2 damage to any target.');
+    expect(stomp.text).not.toContain('&mdash;');
+  });
+
   test('a pumped creature keeps its scan, with its power and toughness now stuck on, marked as up', async () => {
     const { zoom, unmount } = await zoomed('changed-dfc', 0, 'Delver of Secrets');
     const sticker = zoom.querySelector('[class*="sticker"][class*="up"]');
@@ -150,8 +170,24 @@ describe('captured boards', () => {
     unmount();
   });
 
+  test("a Room door's trigger carries its door's name and art", async () => {
+    const { container, unmount } = await zoomed('room-unlock', 0, 'Ability');
+    const item = container.querySelector('li[aria-label^="Ability of Ritual Chamber"]')!;
+    expect(item.querySelector('[data-focus="right"]')).toBeTruthy();
+    expect(item.querySelector('[class*="band"]')?.textContent).toBe('Ritual Chamber');
+    unmount();
+  });
+
+  test("a trigger's sideways source turns to read beside it", async () => {
+    const { zoom, unmount } = await zoomed('battle-cast', 1, 'Ability');
+    const figure = zoom.querySelector('figure')!;
+    expect(figure.textContent).toContain('Its source');
+    expect(figure.querySelector('[style*="rotate(90deg)"]')).toBeTruthy();
+    unmount();
+  });
+
   test('a flipped card reads upside down, as itself rather than changed from its other half', async () => {
-    const { zoom, container, unmount } = await zoomed('flip', 1, 'Tobita, Master of Winds');
+    const { zoom, container, unmount } = await zoomed('flip', 3, 'Tobita, Master of Winds');
     expect(zoom.querySelector('[data-read-turn="180"]')).toBeTruthy();
     expect(zoom.querySelector('[data-change]')).toBeNull();
     expect(zoom.textContent).toContain('Flipped from Student of Elements');

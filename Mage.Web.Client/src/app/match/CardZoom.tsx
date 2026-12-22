@@ -6,8 +6,9 @@ import { explainCard, splitRules } from '../../core/game/glossary';
 import { chosenModes, describeStackTargets } from '../../core/game/stackTargets';
 import { cardChanges, changedFrom, type ChangedLine } from '../../core/game/cardChanges';
 import { halvesOf } from '../../core/game/cardHalves';
-import { readableTurn } from '../../core/game/cardShape';
+import { landscape, readableTurn } from '../../core/game/cardShape';
 import { AbilityCard, ModesCard } from '../ui/AbilityCard';
+import { useAbilityHalf } from './abilityHalf';
 import { useLookedUpPrinting } from '../decks/cardInfo';
 import { showsBackFace } from '../../core/images/imageLinks';
 import { CardFace } from '../ui/CardFace';
@@ -94,6 +95,7 @@ export function CardZoom({ large = false, big = false, view, attackTargets }: {
     ? shown.card as PermanentView
     : null;
   const lookedUp = useLookedUpPrinting(shownPermanent);
+  const sourceHalf = useAbilityHalf(shown?.card, view);
   const useHeroShader = Boolean(
     resolvedStyle
     && fxMode !== 'still'
@@ -125,6 +127,7 @@ export function CardZoom({ large = false, big = false, view, attackTargets }: {
   const itself = permanent && card.copy && card.original && card.original.name !== card.name ? card.original : null;
   // an ability's source, as printed, beside the ability
   const source = isStackAbility(shown.card) && shown.card.sourceCard?.expansionSetCode ? shown.card.sourceCard : null;
+  const sourceTurn = source && landscape(source) ? 90 : 0;
   const back = card.secondCardFace;
   const { rules: cardRules, state, hints } = splitRules(card);
   const stickers = permanent ? stickersOf(card, base) : [];
@@ -166,7 +169,7 @@ export function CardZoom({ large = false, big = false, view, attackTargets }: {
     <div ref={zoomRef} className={[styles.zoom, large ? styles.large : ''].join(' ')} style={{ left, top }} aria-hidden="true">
       <div className={styles.faces}>
         {ability
-          ? <AbilityCard ability={card} sleeve={shown.sleeve} style={{ width }} />
+          ? <AbilityCard ability={card} half={sourceHalf} sleeve={shown.sleeve} style={{ width }} />
           : (
             <div className={styles.scan} style={{ width: boxWidth, height: boxHeight }} data-read-turn={turn || undefined}>
               <div
@@ -198,7 +201,14 @@ export function CardZoom({ large = false, big = false, view, attackTargets }: {
         )}
         {source && (
           <figure className={styles.printing} style={{ width: width * 0.62 }}>
-            <CardFace card={source} size="normal" priority="high" printed />
+            {sourceTurn ? (
+              // a sideways source (a battle, a Room) turned to read, in a landscape box
+              <div className={styles.turnedPrinting} style={{ height: width * 0.62 * (63 / 88) }}>
+                <div style={{ width: width * 0.62 * (63 / 88), transform: `translate(-50%, -50%) rotate(${sourceTurn}deg)` }}>
+                  <CardFace card={source} size="normal" priority="high" printed />
+                </div>
+              </div>
+            ) : <CardFace card={source} size="normal" priority="high" printed />}
             <figcaption>{t('match.zoom.source')}</figcaption>
           </figure>
         )}

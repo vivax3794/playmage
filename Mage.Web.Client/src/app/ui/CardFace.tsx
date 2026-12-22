@@ -73,6 +73,8 @@ export interface CardFaceProps {
   compact?: boolean;
   /** with compact: the art without the card's name, for a face that writes its own (an ability on the stack) */
   nameless?: boolean;
+  /** with compact: the side of the art to show, for one half of a Room's or split card's art */
+  artFocus?: 'left' | 'right' | null;
   className?: string;
   style?: CSSProperties;
 }
@@ -95,6 +97,7 @@ export function CardFace({
   overlay,
   compact,
   nameless,
+  artFocus,
   className,
   style,
 }: CardFaceProps) {
@@ -243,6 +246,7 @@ export function CardFace({
       style={{ ...(sleeve ? { '--sleeve': sleeve } : {}), ...(cropped ? { '--frame': frameOf(card as CardView) } : {}), ...style } as CSSProperties}
       data-compact={cropped || undefined}
       data-flip={cropped && (card as Partial<PermanentView>).flipCard ? ((card as Partial<PermanentView>).flipped ? 'flipped' : 'up') : undefined}
+      data-focus={(cropped && artFocus) || undefined}
       data-loaded={loaded || undefined}
       data-fade={(loaded && fadedSrc === displaySrc) || undefined}
       data-back={hidden || undefined}

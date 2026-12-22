@@ -61,6 +61,17 @@ export function halvesOf(card: CardView | PermanentView, printing?: CardView | n
   return { shared, halves: [left, right] };
 }
 
+/**
+ * Which half of its source an ability belongs to, such as a Room door's "When you unlock this door" trigger: the
+ * half whose rules hold the ability's text. Null when neither half does, or both.
+ */
+export function abilityHalf(ability: CardView, halves: Halves | null): 'left' | 'right' | null {
+  const text = plain(ability.rules?.[0] ?? '');
+  if (!halves || !text) return null;
+  const holds = halves.halves.map((half) => half.rules.some((line) => plain(line) === text));
+  return holds[0] === holds[1] ? null : holds[0] ? 'left' : 'right';
+}
+
 function isRoom(card: CardView): boolean {
   return (card.subTypes ?? []).includes('ROOM') || /\bRoom\b/.test(card.leftSplitTypeLine ?? '');
 }

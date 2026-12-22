@@ -86,6 +86,15 @@
   object-position: 50% 30%;
 }
 
+/* a Room's art holds both doors side by side: a door's ability shows its door */
+[data-compact][data-focus='left'] .image {
+  object-position: 0% 30%;
+}
+
+[data-compact][data-focus='right'] .image {
+  object-position: 100% 30%;
+}
+
 /* a flip card's art holds both halves, the upright one on the left: show the half in play, the flipped one turned
    the right way up */
 [data-compact][data-flip='up'] .image {

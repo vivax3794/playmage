@@ -3,7 +3,11 @@ import type { CardView, GameView } from '../../protocol/generated/views';
 import { isStackAbility } from '../../core/game/cards';
 import { stackSourceId } from '../../core/game/promptSource';
 import { chosenModes, describeStackTargets } from '../../core/game/stackTargets';
-import { AbilityCard, ModesCard } from '../ui/AbilityCard';
+import { castHalf } from '../../core/game/castHalf';
+import { usePrintingFaces } from '../../core/images/useCardImage';
+import { AbilityCard, ModesCard, StoryCard } from '../ui/AbilityCard';
+import { ScanHalf } from '../ui/ScanHalf';
+import { useAbilityHalf } from './abilityHalf';
 import { CardFace } from '../ui/CardFace';
 import { useCardStyleFxMode } from '../ui/cardTreatments/TableLightContext';
 import { zoneKeys } from './boardModel';
@@ -56,6 +60,7 @@ export function StackZone({ items, view, clickable, selected, sleeveOf, onClick,
             sleeve={sleeveOf(item)}
             onClick={onClick}
             origin={originOf(item)}
+            view={view}
           />
         ))}
       </ol>
@@ -78,7 +83,7 @@ export function StackZone({ items, view, clickable, selected, sleeveOf, onClick,
   );
 }
 
-function StackItem({ item, index, total, clickable, selected, sleeve, onClick, origin }: {
+function StackItem({ item, index, total, clickable, selected, sleeve, onClick, origin, view }: {
   item: CardView;
   index: number;
   total: number;
@@ -87,6 +92,7 @@ function StackItem({ item, index, total, clickable, selected, sleeve, onClick, o
   sleeve: string;
   onClick(id: string): void;
   origin: string | undefined;
+  view: GameView | null | undefined;
 }) {
   const ref = useRef<HTMLLIElement>(null);
   const fxMode = useCardStyleFxMode();
@@ -95,6 +101,10 @@ function StackItem({ item, index, total, clickable, selected, sleeve, onClick, o
   const setHoveredStackId = useMatchUi((state) => state.setHoveredStackId);
   const ability = isStackAbility(item) ? item : null;
   const face = ability?.sourceCard ?? item;
+  // a retro printing's cast half is found by name among the printing's faces
+  const faces = usePrintingFaces(!ability && item.rotate && item.artRect === 'RETRO' ? item : null);
+  const half = ability ? null : castHalf(item, faces);
+  const sourceHalf = useAbilityHalf(ability, view);
   useFlip(ability ? item.id : (item.cardId ?? item.id), ref, { fallbackOrigin: origin });
 
   return (
@@ -125,13 +135,17 @@ function StackItem({ item, index, total, clickable, selected, sleeve, onClick, o
       }}
       data-object-id={item.id}
       data-covered={index > 0 || undefined}
-      aria-label={`${ability ? 'Ability of ' : ''}${face.name}${index === 0 ? ', resolves next' : ''}`}
+      aria-label={`${ability ? 'Ability of ' : ''}${sourceHalf?.name ?? face.name}${index === 0 ? ', resolves next' : ''}`}
     >
       {ability
-        ? <AbilityCard ability={item} sleeve={sleeve} />
+        ? <AbilityCard ability={item} half={sourceHalf} sleeve={sleeve} />
         : chosenModes(item).length > 0
           ? <ModesCard spell={item} sleeve={sleeve} />
-          : <CardFace card={face} sleeve={sleeve} size="normal" entering={fxMode !== 'still'} />}
+          : half?.kind === 'story'
+            ? <StoryCard spell={item} sleeve={sleeve} />
+            : half?.kind === 'scan'
+              ? <ScanHalf spell={item} half={half} sleeve={sleeve} />
+              : <CardFace card={face} sleeve={sleeve} size="normal" entering={fxMode !== 'still'} />}
       {index === 0 && <span className={styles.next}>Resolving next</span>}
     </li>
   );

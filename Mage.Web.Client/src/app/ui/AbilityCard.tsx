@@ -1,4 +1,6 @@
 import { useLayoutEffect, useRef, type CSSProperties } from 'react';
+import { cardChanges } from '../../core/game/cardChanges';
+import { storyRules } from '../../core/game/castHalf';
 import { splitRules } from '../../core/game/glossary';
 import { chosenModes } from '../../core/game/stackTargets';
 import type { CardView, StackAbilityView } from '../../protocol/generated/views';
@@ -44,21 +46,23 @@ function useFitText(text: string) {
  * the source's name, the kind of ability and its text written over it. A source with no printing (an emblem, a
  * dungeon) gets a plain background.
  */
-export function AbilityCard({ ability, sleeve, style, className }: {
+export function AbilityCard({ ability, half, sleeve, style, className }: {
   ability: CardView;
+  /** the half of its source the ability belongs to (a Room door's trigger): that half's art and name */
+  half?: { side: 'left' | 'right'; name: string } | null;
   sleeve?: string;
   style?: CSSProperties;
   className?: string;
 }) {
   const t = useT();
   const source = (ability as StackAbilityView).sourceCard;
-  const name = source?.displayName ?? source?.name ?? t('ui.ability');
+  const name = half?.name ?? source?.displayName ?? source?.name ?? t('ui.ability');
   const modes = chosenModes(ability);
   const text = (
     <AbilityText name={name} kind={t(kindOf(ability))} lines={modes.length > 0 ? modes : abilityLines(ability)} card={source} />
   );
   if (source?.expansionSetCode) {
-    return <CardFace card={source} compact nameless sleeve={sleeve} style={style} className={className} overlay={text} />;
+    return <CardFace card={source} compact nameless artFocus={half?.side} sleeve={sleeve} style={style} className={className} overlay={text} />;
   }
   return (
     <div className={[styles.sleeve, className ?? ''].join(' ')} style={{ ...(sleeve ? { '--sleeve': sleeve } : {}), ...style } as CSSProperties}>
@@ -92,5 +96,21 @@ export function ModesCard({ spell, sleeve, style, className }: {
 }) {
   const t = useT();
   const text = <AbilityText name={spell.displayName ?? spell.name ?? ''} kind={t('ui.chosenModes')} lines={chosenModes(spell)} card={spell} />;
+  return <CardFace card={spell} compact nameless sleeve={sleeve} style={style} className={className} overlay={text} />;
+}
+
+/**
+ * An Adventure or Omen spell as cast (core/game/castHalf), drawn like an ability: its card's art, its own name, type
+ * line and rules.
+ */
+export function StoryCard({ spell, sleeve, style, className }: {
+  spell: CardView;
+  sleeve?: string;
+  style?: CSSProperties;
+  className?: string;
+}) {
+  const { left, right } = cardChanges(spell, null).types;
+  const types = [left, right].map((words) => words.map((word) => word.text).join(' ')).filter(Boolean).join(' — ');
+  const text = <AbilityText name={spell.displayName ?? spell.name ?? ''} kind={types} lines={storyRules(splitRules(spell).rules)} card={spell} />;
   return <CardFace card={spell} compact nameless sleeve={sleeve} style={style} className={className} overlay={text} />;
 }

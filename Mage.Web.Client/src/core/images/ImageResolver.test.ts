@@ -77,7 +77,7 @@ describe('ImageResolver', () => {
       return jsonResponse({
         data: [
           { set: 'm10', collector_number: '146', image_uris: { normal: 'bolt-normal', art_crop: 'bolt-art' } },
-          { set: 'isd', collector_number: '51', card_faces: [{ image_uris: { normal: 'front' } }, { image_uris: { normal: 'back' } }] },
+          { set: 'isd', collector_number: '51', card_faces: [{ name: 'Delver of Secrets', image_uris: { normal: 'front' } }, { name: 'Insectile Aberration', image_uris: { normal: 'back' } }] },
         ],
       });
     }) as unknown as typeof fetch;
@@ -89,6 +89,8 @@ describe('ImageResolver', () => {
 
     expect(resolver.resolve({ name: 'Lightning Bolt', expansionSetCode: 'M10', cardNumber: '146' }, 'front', 'art_crop')).toBe('bolt-art');
     expect(resolver.resolve({ name: 'Delver of Secrets', expansionSetCode: 'ISD', cardNumber: '51' }, 'back')).toBe('back');
+    expect(resolver.faceNames({ name: 'Delver of Secrets', expansionSetCode: 'ISD', cardNumber: '51' })).toEqual(['Delver of Secrets', 'Insectile Aberration']);
+    expect(resolver.faceNames({ name: 'Lightning Bolt', expansionSetCode: 'M10', cardNumber: '146' })).toEqual([]);
     const collectionCalls = (fetchImpl as unknown as { mock: { calls: unknown[][] } }).mock.calls
       .filter(([url]) => String(url).includes('/cards/collection'));
     expect(collectionCalls).toHaveLength(1);

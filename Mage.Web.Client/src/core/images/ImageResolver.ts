@@ -20,6 +20,8 @@ type ImageUris = Partial<Record<ImageSize, string>>;
 export interface PrintingImages {
   front?: ImageUris;
   back?: ImageUris;
+  /** the names of a printing's faces (a split card's halves, a flip card's two sides); empty for a one-faced printing */
+  faces?: string[];
   notFound?: boolean;
   fetchedAt: number;
 }
@@ -55,7 +57,7 @@ interface ScryfallCard {
   set?: string;
   collector_number?: string;
   image_uris?: ImageUris;
-  card_faces?: { image_uris?: ImageUris }[];
+  card_faces?: { name?: string; image_uris?: ImageUris }[];
 }
 
 const MAX_BATCH = 75; // Scryfall /cards/collection limit
@@ -191,6 +193,26 @@ export class ImageResolver {
   resolve(card: CardImageRef, face: CardFace = 'front', size: ImageSize = 'normal'): string | null | undefined {
     const link = this.resolveDirect(card, face, size);
     return typeof link === 'string' ? proxiedScryfallUrl(link, this.options.imageProxy) : link;
+  }
+
+  /**
+   * The face names of the card's printing: empty for a one-faced printing, undefined until known (subscribeKey hears
+   * when they arrive).
+   */
+  faceNames(card: CardImageRef): string[] | undefined {
+    const key = printingKey(card);
+    if (!key) return undefined;
+    const cached = this.memory.get(key);
+    if (cached?.faces || cached?.notFound) return cached.faces;
+    if (cached && !this.inFlight.has(key)) {
+      // links stored before face names were kept: the links stay in use while the names are fetched
+      this.inFlight.add(key);
+      this.queue.push({ key, set: setCodeOf(card), number: normalizeCollectorNumber(card.cardNumber) });
+      this.scheduleBatch();
+    } else if (!cached) {
+      this.request(key, setCodeOf(card), normalizeCollectorNumber(card.cardNumber));
+    }
+    return undefined;
   }
 
   /** {@link resolve} before the proxy rewrite: Scryfall's own links. */
@@ -373,6 +395,7 @@ export class ImageResolver {
       found.set(key, {
         front: card.image_uris ?? faces[0]?.image_uris,
         back: card.image_uris ? undefined : faces[1]?.image_uris,
+        faces: faces.length > 1 ? faces.map((face) => face.name ?? '') : [],
         fetchedAt: now,
       });
     }
