@@ -126,7 +126,7 @@ async function play(
     } while (step.resolve === 'all' && stackSize(game.getState()) > 0);
     return;
   }
-  await toMyMain(game, true);
+  await toMyMain(game, true, step.nextTurn === 'stack');
 }
 
 /** Answers whatever the game asks until the player has priority again: targets by name, an ability by its text. */
@@ -162,6 +162,9 @@ async function settle(game: GameSession, targets: string[], ability?: string, pa
       } else if (interaction.selected.size > 0 && interaction.mainButton) {
         command = interaction.mainButton.command;
       }
+    } else if (interaction.mode === 'target' && prompt?.kind === 'target' && !prompt.required && interaction.mainButton) {
+      // a scenario names every target it wants: an "up to one" it didn't name gets none, so nothing is hit at random
+      command = interaction.mainButton.command;
     }
     command ??= chooseBotCommand(view, interaction);
     if (!command) throw new Error(`nothing to answer "${interaction.headline}" (${interaction.mode})`);
@@ -169,8 +172,11 @@ async function settle(game: GameSession, targets: string[], ability?: string, pa
   }
 }
 
-/** Passes until the player has priority in their own first main phase with an empty stack (`next`: of their next turn). */
-async function toMyMain(game: GameSession, next: boolean): Promise<void> {
+/**
+ * Passes until the player has priority in their own first main phase (`next`: of their next turn), with an empty stack
+ * or, `withStack`, with whatever went on it as the phase began (a Saga's chapter).
+ */
+async function toMyMain(game: GameSession, next: boolean, withStack = false): Promise<void> {
   const turn = game.getState().view?.turn ?? 0;
   const deadline = Date.now() + 120_000;
   for (;;) {
@@ -180,7 +186,7 @@ async function toMyMain(game: GameSession, next: boolean): Promise<void> {
     const { view, interaction } = state;
     const mine = view?.activePlayerId === view?.myPlayerId;
     const empty = Object.keys(view?.stack ?? {}).length === 0;
-    if (interaction.mode === 'priority' && mine && view?.step === 'PRECOMBAT_MAIN' && empty && (!next || (view?.turn ?? 0) > turn)) return;
+    if (interaction.mode === 'priority' && mine && view?.step === 'PRECOMBAT_MAIN' && (empty || withStack) && (!next || (view?.turn ?? 0) > turn)) return;
     const command = interaction.mode === 'priority'
       ? interaction.mainButton?.command ?? { type: 'boolean', value: false }
       : chooseBotCommand(view, interaction);

@@ -1,6 +1,6 @@
 /**
  * Boards to look at, set up on a real server and saved as the server sent them (`boardScenarios.live.test.ts` plays
- * them; `/dev/board?capture=<id>` draws each saved step). Each scenario starts at the player's first main phase with
+ * them; `/dev/capture?id=<id>` draws each saved step). Each scenario starts at the player's first main phase with
  * an empty board: the practice tools add its cards, then its steps play.
  */
 
@@ -13,8 +13,11 @@ export type ScenarioStep =
   | { activate: string; ability: string; targets?: string[] }
   /** pass priority: the top of the stack resolves (`'all'`: until the stack is empty) */
   | { resolve: true | 'all' }
-  /** pass until the player's next turn, at its first main phase */
-  | { nextTurn: true }
+  /**
+   * pass until the player's next turn, at its first main phase (`'stack'`: stop there with what went on the stack as it
+   * began, a Saga's chapter)
+   */
+  | { nextTurn: true | 'stack' }
   /** save the board as it is now, under this label */
   | { capture: string };
 
@@ -83,6 +86,12 @@ export const BOARD_SCENARIOS: BoardScenario[] = [
       { capture: 'Chapter I on the stack' },
       { resolve: true },
       { capture: 'Chapter I resolved: a Knight token' },
+      { nextTurn: 'stack' },
+      { capture: 'Chapter II on the stack' },
+      { resolve: true },
+      { capture: 'Chapter II resolved: two Knight tokens' },
+      { nextTurn: 'stack' },
+      { capture: 'Chapter III on the stack, the last' },
     ],
   },
   {
@@ -147,6 +156,29 @@ export const BOARD_SCENARIOS: BoardScenario[] = [
       { capture: 'A full-art Plains on the battlefield' },
       { cast: 'Kozilek\'s Command' },
       { capture: 'On the stack' },
+    ],
+  },
+  {
+    id: 'textless',
+    title: 'Textless printings (Secret Lair Professional Face-Breaker, Player Rewards Burst Lightning)',
+    deck: [[20, 'Professional Face-Breaker', 'SLD', '1706'], [20, 'Burst Lightning', 'P10', '8']],
+    steps: [
+      { capture: 'In hand' },
+      lands('Mountain', 4),
+      { cast: 'Professional Face-Breaker' },
+      { resolve: true },
+      { capture: 'Face-Breaker on the battlefield, as printed' },
+      { cast: 'Burst Lightning' },
+      { capture: 'Burst Lightning on the stack' },
+    ],
+  },
+  {
+    id: 'changed-dfc',
+    title: 'A double-faced card changed from its printing (Delver of Secrets under Glorious Anthem)',
+    steps: [
+      { add: 'BATTLEFIELD', card: 'Delver of Secrets' },
+      { add: 'BATTLEFIELD', card: 'Glorious Anthem' },
+      { capture: 'Delver 2/2 under the Anthem' },
     ],
   },
   {
