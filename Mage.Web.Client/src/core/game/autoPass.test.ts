@@ -20,6 +20,25 @@ describe('meaningfulPlays', () => {
     expect(meaningfulPlays(view({ dual: { other: [{ value: '{T}: Add {G} or {W}.' }] } }))).toEqual([]);
     expect(meaningfulPlays(view({ map: { other: [{ value: '{T}, Sacrifice Renegade Map: Search your library for a basic...' }] } }))).toEqual(['map']);
   });
+  it('with something on the stack, counts mana abilities that cost more than a tap, and any of a targeted permanent', () => {
+    const spawn = { other: [{ value: 'Sacrifice Eldrazi Spawn: Add {C}.' }] };
+    const treasure = { other: [{ value: '{T}, Sacrifice this artifact: Add one mana of any...' }] };
+    const dual = { other: [{ value: '{T}: Add {G} or {W}.' }] };
+    const forest = { basicManaAbilities: [{ value: '{T}: Add {G}.' }] };
+    // nothing on the stack: making mana is no reason to stop
+    expect(meaningfulPlays(view({ spawn, treasure, dual, forest }))).toEqual([]);
+    const stone: GameView['stack'] = { rain: { id: 'rain', name: 'Stone Rain', targets: ['forest'] } };
+    expect(meaningfulPlays({ ...view({ spawn, treasure, dual, forest }), stack: stone })).toEqual(['spawn', 'treasure', 'forest']);
+  });
+
+  it("counts mana abilities that cost more than a tap at the opponent's end step, not at mine", () => {
+    const spawn = { other: [{ value: 'Sacrifice Eldrazi Spawn: Add {C}.' }] };
+    const forest = { basicManaAbilities: [{ value: '{T}: Add {G}.' }] };
+    const endStep = (active: string): GameView => ({ ...view({ spawn, forest }), step: 'END_TURN', activePlayerId: active });
+    expect(meaningfulPlays(endStep('them'))).toEqual(['spawn']);
+    expect(meaningfulPlays(endStep('me'))).toEqual([]);
+  });
+
   it('counts spells, land plays and other abilities', () => {
     expect(meaningfulPlays(view({
       bolt: { basicCastAbilities: record },

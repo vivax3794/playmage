@@ -443,7 +443,7 @@ const es: Catalog = {
   'settings.style.full': 'Control total',
   'settings.style.full.detail': 'Cada parada y cada decisión son tuyas, como en el XMage clásico.',
   'settings.autoPass': 'Pasar cuando no tengo nada que hacer',
-  'settings.autoPass.detail': 'Resuelve hechizos y avanza por los pasos cuando no tienes nada que lanzar, jugar ni activar. Las tierras que solo producen maná no cuentan.',
+  'settings.autoPass.detail': 'Resuelve hechizos y avanza por los pasos cuando no tienes nada que lanzar, jugar ni activar. Producir maná solo cuenta mientras hay algo en la pila (sacrificar un Tesoro o un Engendro, o girar un permanente que la pila tiene como objetivo) y, si es un sacrificio, en el paso final del rival.',
   'settings.theirTurn': 'Parar por las habilidades de mis permanentes en el turno del rival',
   'settings.theirTurn.detail': 'Si está desactivado, durante su turno las habilidades solo te detienen mientras te atacan criaturas o hay algo en la pila.',
   'settings.skipCombat': 'Saltar ataques y bloqueos cuando nadie puede',

@@ -60,7 +60,7 @@ export default {
   'settings.style.full': 'Full control',
   'settings.style.full.detail': 'Every stop and every choice is yours, like classic XMage.',
   'settings.autoPass': 'Pass when I have nothing to do',
-  'settings.autoPass.detail': "Resolves spells and moves through steps when you have nothing to cast, play or activate. Lands that only make mana don't count.",
+  'settings.autoPass.detail': "Resolves spells and moves through steps when you have nothing to cast, play or activate. Making mana counts only while something is on the stack (sacrificing a Treasure or a Spawn, or tapping a permanent the stack targets) and, for a sacrifice, at the opponent's end step.",
   'settings.theirTurn': "Stop for my permanents' abilities on the opponent's turn",
   'settings.theirTurn.detail': 'With this off, abilities stop you during their turn only while creatures attack or something is on the stack.',
   'settings.skipCombat': 'Skip attacks and blocks when nothing can',

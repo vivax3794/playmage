@@ -67,7 +67,33 @@ export interface AutoPassSettings {
  * cost and "Add ...".
  */
 function isManaText(text: string | undefined): boolean {
-  return !!text && /^[^:]*:\s*Add\b[^.]*\.?$/i.test(text.replace(/<[^>]*>/g, '').trim());
+  // the server cuts the text at 50 characters ("Add one mana of any..."): the effect's first word is enough
+  return !!text && /^[^:]*:\s*Add\b/i.test(text.replace(/<[^>]*>/g, '').trim());
+}
+
+/** A cost beyond tapping and mana: sacrificing the source (Eldrazi Spawn, Treasure), paying life, discarding. */
+function hasSideCost(text: string | undefined): boolean {
+  const cost = (text ?? '').replace(/<[^>]*>/g, '').split(':')[0];
+  return cost.replace(/\{[^}]*\}/g, '').replace(/[,\s]/g, '').length > 0;
+}
+
+/** What the objects on the stack target. */
+function stackTargets(view: GameView): Set<string> {
+  return new Set(Object.values(view.stack ?? {}).flatMap((item) => (item.targets ?? []).filter(Boolean) as string[]));
+}
+
+/**
+ * A mana ability worth stopping for: with something on the stack, one that costs more than a tap (sacrifice a Spawn
+ * in response), or any of a permanent the stack targets (tap the land for mana before it's destroyed). At the
+ * opponent's end step, where players spend what they kept up, one that costs more than a tap (Spawns sacrificed for
+ * death triggers).
+ */
+function manaWorthStopping(view: GameView | null | undefined, id: string, text: string | undefined, targeted: Set<string>): boolean {
+  if (!view) return false;
+  if (Object.keys(view.stack ?? {}).length === 0) {
+    return view.step === 'END_TURN' && view.activePlayerId !== view.myPlayerId && hasSideCost(text);
+  }
+  return targeted.has(id) || hasSideCost(text);
 }
 
 /** Turning a face-down permanent up (morph, disguise, manifest, cloak): a special action, any time you have priority. */
@@ -89,16 +115,20 @@ function myFaceDown(view: GameView): Set<string> {
 
 /**
  * Objects with something to do besides making mana; optionally only spells, land plays and turning face-down
- * permanents up (a morph flipped after blocks is as much a play as an instant).
+ * permanents up (a morph flipped after blocks is as much a play as an instant). Mana abilities count only in answer
+ * to the stack (see manaWorthStopping).
  */
 export function meaningfulPlays(view: GameView | null | undefined, includeAbilities = true): string[] {
   const objects = view?.canPlayObjects?.objects ?? {};
   const faceDown = view ? myFaceDown(view) : new Set<string>();
+  const targeted = view ? stackTargets(view) : new Set<string>();
   const endStepWithHand = view?.step === 'END_TURN' && Object.keys(view.myHand ?? {}).length > 0;
   return Object.entries(objects)
     .filter(([id, stats]) => (stats.basicCastAbilities?.length ?? 0) + (stats.basicPlayAbilities?.length ?? 0)
-      + (stats.other ?? []).filter((record) => !isManaText(record.value)
-        && (includeAbilities || faceDown.has(id) || isTurnFaceUp(record.value) || (endStepWithHand && isFlashEnabler(record.value)))).length > 0)
+      + (stats.basicManaAbilities ?? []).filter((record) => manaWorthStopping(view, id, record.value, targeted)).length
+      + (stats.other ?? []).filter((record) => (isManaText(record.value)
+        ? manaWorthStopping(view, id, record.value, targeted)
+        : includeAbilities || faceDown.has(id) || isTurnFaceUp(record.value) || (endStepWithHand && isFlashEnabler(record.value)))).length > 0)
     .map(([id]) => id);
 }
 
