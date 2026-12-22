@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { crewNeed } from '../../core/game/autoCrew';
-import { autoPlayerTargetPick, identicalPick, proliferatePicks, singleChoice } from '../../core/game/autoChoice';
+import { autoPlayerTargetPick, proliferatePicks, singleChoice } from '../../core/game/autoChoice';
 import type { GameSession, GameSessionState } from '../../core/game/gameSession';
 
 const ANSWER_DELAY_MS = 200;
@@ -34,39 +33,6 @@ export function useSkipSingleChoice(session: GameSession, state: GameSessionStat
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the key is read from the interaction
   }, [enabled, awaitingServer, interaction, view, session]);
-}
-
-/**
- * Pick among identical options: when everything left to choose from is the same, chooses for the player, one object
- * at a time as the server asks. A choice the player has started themself stays theirs.
- */
-export function usePickIdentical(session: GameSession, state: GameSessionState, enabled: boolean) {
-  const picked = useRef<string[]>([]);
-  const acted = useRef<string | null>(null);
-  const { interaction, awaitingServer, view } = state;
-  const prompt = interaction.prompt;
-  useEffect(() => {
-    if (prompt?.kind !== 'target' || (interaction.mode !== 'target' && interaction.mode !== 'pickCards')) {
-      picked.current = [];
-      acted.current = null;
-      return;
-    }
-    if (!enabled || awaitingServer || crewNeed(prompt.text)) return;
-    // the player chose something themself: the rest is theirs too
-    if (prompt.chosen.some((id) => !picked.current.includes(id))) return;
-    const key = promptKey(state);
-    // the same question again after a pick: the pick didn't take, so don't insist
-    if (key === acted.current) return;
-    const next = identicalPick(prompt, view);
-    if (!next) return;
-    const timer = setTimeout(() => {
-      acted.current = key;
-      picked.current = [...picked.current, next];
-      session.click(next);
-    }, ANSWER_DELAY_MS);
-    return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the key is read from the interaction
-  }, [enabled, awaitingServer, interaction, prompt, view, session]);
 }
 
 /**

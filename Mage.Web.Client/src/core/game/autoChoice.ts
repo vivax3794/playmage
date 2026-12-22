@@ -1,5 +1,4 @@
-import type { CardView, GameView, PermanentView } from '../../protocol/generated/views';
-import { effectText, isAbilityView } from './effectKey';
+import type { CardView, GameView } from '../../protocol/generated/views';
 import type { Command } from './interaction';
 import { abilityChooserSource, stripMarkup, type Prompt } from './prompt';
 import { promptSourceId } from './promptSource';
@@ -49,61 +48,6 @@ export function singleChoice(prompt: Prompt | null | undefined, view?: GameView 
     if (values.length === 1 && !CONTROL_CHOICE.test(values[0].trim())) return { type: 'string', value: values[0] };
   }
   return null;
-}
-
-/** Permanents that differ in nothing a player would weigh (two untapped Treasure tokens) share a kind. */
-export function permanentKind(permanent: PermanentView, controllerId: string | undefined): string {
-  return JSON.stringify([
-    'permanent',
-    controllerId ?? null,
-    permanent.name,
-    permanent.power ?? null,
-    permanent.toughness ?? null,
-    !!permanent.tapped,
-    !!permanent.summoningSickness,
-    permanent.damage ?? 0,
-    (permanent.counters ?? []).map((counter) => [counter.name, counter.count]),
-    (permanent.attachments ?? []).length,
-    permanent.rules ?? [],
-  ]);
-}
-
-/** Cards off the battlefield are told apart by name and printing, abilities by what they do. */
-export function cardKind(card: CardView): string {
-  if (isAbilityView(card)) return JSON.stringify(['ability', effectText(card)]);
-  return JSON.stringify(['card', card.name, card.expansionSetCode ?? null]);
-}
-
-/** The kind of each object a prompt can point at, by id; players and stack objects have none. */
-function kinds(prompt: Extract<Prompt, { kind: 'target' }>, view: GameView | null | undefined): Map<string, string> {
-  const found = new Map<string, string>();
-  for (const player of view?.players ?? []) {
-    for (const [id, permanent] of Object.entries(player.battlefield ?? {})) found.set(id, permanentKind(permanent, player.playerId));
-    for (const zone of [player.graveyard, player.exile]) {
-      for (const [id, card] of Object.entries(zone ?? {})) found.set(id, cardKind(card));
-    }
-  }
-  for (const [id, card] of Object.entries(view?.myHand ?? {})) found.set(id, cardKind(card));
-  for (const [id, card] of Object.entries(prompt.cards ?? {})) found.set(id, cardKind(card));
-  return found;
-}
-
-/**
- * The object to choose next when every object still to choose from is the same (sacrifice one of three Treasures,
- * discard from a hand of copies, fetch one of several basic Forests), or null when there's a real choice: different
- * objects, a player or a spell among them, an optional choice, or enough already chosen to stop.
- */
-export function identicalPick(prompt: Prompt | null | undefined, view: GameView | null | undefined): string | null {
-  if (prompt?.kind !== 'target' || !prompt.required || prompt.doneLabel) return null;
-  if (prompt.chosen.length > 0 && MULTI_OR_OPTIONAL_TEXT.test(prompt.text)) return null;
-  const open = prompt.targets.filter((id) => !prompt.chosen.includes(id));
-  // Picking among identical options requires at least two choices; a single remaining option must stay manual
-  // (e.g. "choose 1 or more" with 1 left, autoTargetLevel=0, or server feel-bad guards like sacrifice/discard).
-  if (open.length < 2) return null;
-  const known = kinds(prompt, view);
-  const first = known.get(open[0]);
-  if (!first || open.some((id) => known.get(id) !== first)) return null;
-  return open[0];
 }
 
 /** Counters worth more of on your own things, and worth more of on an opponent's. */

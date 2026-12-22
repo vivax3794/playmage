@@ -195,7 +195,6 @@ export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
           <Row label={t('settings.knownTriggerOrder')} detail={t('settings.knownTriggerOrder.detail')}>{toggle('knownTriggerOrder')}</Row>
           <Row label={t('settings.xDefaultsToMax')} detail={t('settings.xDefaultsToMax.detail')}>{toggle('xDefaultsToMax')}</Row>
           <Row label={t('settings.skipSingleChoice')} detail={t('settings.skipSingleChoice.detail')}>{toggle('skipSingleChoice')}</Row>
-          <Row label={t('settings.pickIdentical')} detail={t('settings.pickIdentical.detail')}>{toggle('pickIdentical')}</Row>
           <Row label={t('settings.smartPreselect')} detail={t('settings.smartPreselect.detail')}>{toggle('smartPreselect')}</Row>
           <Row label={t('settings.autoCrew')} detail={t('settings.autoCrew.detail')}>{toggle('autoCrew')}</Row>
           <Row label={t('settings.attackPlayer')} detail={t('settings.attackPlayer.detail')}>{toggle('attackPlayerByDefault')}</Row>

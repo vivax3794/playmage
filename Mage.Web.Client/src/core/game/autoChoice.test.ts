@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import type { GameView, PermanentView } from '../../protocol/generated/views';
-import { autoPlayerTargetPick, identicalPick, proliferatePicks, singleChoice } from './autoChoice';
+import type { GameView } from '../../protocol/generated/views';
+import { autoPlayerTargetPick, proliferatePicks, singleChoice } from './autoChoice';
 import type { Prompt } from './prompt';
 
 const base = { message: '', options: {} };
 const target = (targets: string[], extra: Partial<Extract<Prompt, { kind: 'target' }>> = {}): Prompt =>
   ({ ...base, kind: 'target', text: 'Select a permanent to sacrifice', targets, cards: null, required: true, chosen: [], doneLabel: null, ...extra });
-const treasure = (tapped = false) => ({ name: 'Treasure', rules: ['{T}, Sacrifice this artifact: Add one mana of any color.'], tapped }) as PermanentView;
 
 describe('singleChoice', () => {
   it('takes the only ability or required option', () => {
@@ -58,60 +57,6 @@ describe('singleChoice', () => {
       kind: 'chooseAbility',
       choices: [{ id: 'crew', text: 'Crew 1' }],
     }, handView)).toEqual({ type: 'uuid', id: 'crew' });
-  });
-});
-
-describe('identicalPick', () => {
-  const view = (battlefield: Record<string, PermanentView>) => ({ players: [{ playerId: 'me', battlefield }] }) as unknown as GameView;
-
-  it('sacrifices one of several identical tokens', () => {
-    expect(identicalPick(target(['t1', 't2', 't3']), view({ t1: treasure(), t2: treasure(), t3: treasure() }))).toBe('t1');
-  });
-  it('leaves a choice between different objects', () => {
-    expect(identicalPick(target(['t1', 't2']), view({ t1: treasure(), t2: treasure(true) }))).toBeNull();
-    expect(identicalPick(target(['t1', 'opp']), view({ t1: treasure() }))).toBeNull();
-  });
-  it('leaves optional choices, single remaining options, and stops once enough are chosen', () => {
-    expect(identicalPick(target(['t1', 't2'], { required: false }), view({ t1: treasure(), t2: treasure() }))).toBeNull();
-    expect(identicalPick(target(['t1', 't2'], { chosen: ['t1'], doneLabel: 'Done' }), view({ t1: treasure(), t2: treasure() }))).toBeNull();
-    expect(identicalPick(target(['t1', 't2'], { doneLabel: 'Done' }), view({ t1: treasure(), t2: treasure() }))).toBeNull();
-    // Single remaining option (e.g. "choose 1 or more" with 1 left, or server feel-bad guard) must NOT auto-pick
-    expect(identicalPick(target(['t1']), view({ t1: treasure() }))).toBeNull();
-    expect(identicalPick(target(['t1', 't2'], { chosen: ['t1'] }), view({ t1: treasure(), t2: treasure() }))).toBeNull();
-    expect(identicalPick(target(['t1', 't2', 't3'], { chosen: ['t1'] }), view({ t1: treasure(), t2: treasure(), t3: treasure() }))).toBe('t2');
-    expect(identicalPick(target(['t1', 't2', 't3'], { text: 'Choose one or more creatures', chosen: ['t1'] }), view({ t1: treasure(), t2: treasure(), t3: treasure() }))).toBeNull();
-  });
-  it('compares library cards by name and printing', () => {
-    const forest = (set: string) => ({ name: 'Forest', expansionSetCode: set });
-    const search = target(['a', 'b'], { cards: { a: forest('M21'), b: forest('M21') } });
-    expect(identicalPick(search, null)).toBe('a');
-    expect(identicalPick(target(['a', 'b'], { cards: { a: forest('M21'), b: forest('DOM') } }), null)).toBeNull();
-  });
-
-  describe('trigger order', () => {
-    // the Java server's AbilityView: every ability is named "Ability", its source travels in sourceName
-    const javaTrigger = (sourceName: string, rule: string) => ({ name: 'Ability', sourceName, rules: [rule] });
-    // the Rust host's: named after its source, {this} already resolved
-    const rustTrigger = (name: string, rule: string) => ({ name, sourceName: name, rules: [rule], expansionSetCode: '' });
-    const pick = (cards: Record<string, object>) =>
-      target(Object.keys(cards), { text: 'Pick triggered ability (goes to the stack first)', cards: cards as never, options: { queryType: 'PICK_ABILITY' } });
-    const spawn = 'Whenever you cast a colorless spell, create a 0/1 colorless Eldrazi Spawn creature token.';
-    const echoes = 'Whenever you cast a colorless spell, copy it.';
-
-    it('leaves triggers from different cards to the player', () => {
-      expect(identicalPick(pick({ a: javaTrigger('Glaring Fleshraker', spawn), b: javaTrigger('Echoes of Eternity', echoes) }), null)).toBeNull();
-      expect(identicalPick(pick({ a: rustTrigger('Glaring Fleshraker', spawn), b: rustTrigger('Echoes of Eternity', echoes) }), null)).toBeNull();
-    });
-    it('leaves different triggers from one source to the player', () => {
-      const first = javaTrigger('Twin Source', 'When {this} enters, draw a card.');
-      const second = javaTrigger('Twin Source', 'When {this} enters, you gain 2 life.');
-      expect(identicalPick(pick({ a: first, b: second }), null)).toBeNull();
-    });
-    it('picks among copies of one trigger, including the same trigger on another copy of the card', () => {
-      expect(identicalPick(pick({ a: javaTrigger('Glaring Fleshraker', spawn), b: javaTrigger('Glaring Fleshraker', spawn) }), null)).toBe('a');
-      const withIds = (id: string) => javaTrigger('Glaring Fleshraker', `Whenever you cast a colorless spell, {this} [${id}] gets a token.`);
-      expect(identicalPick(pick({ a: withIds('1a2'), b: withIds('9fe') }), null)).toBe('a');
-    });
   });
 });
 

@@ -43,8 +43,6 @@ export interface PlaySettings {
   xDefaultsToMax: boolean;
   /** a menu with a single option picks it (local only) */
   skipSingleChoice: boolean;
-  /** a choice among interchangeable cards or permanents (identical tokens) is made for the player (local only) */
-  pickIdentical: boolean;
   /** "choose any number" prompts start with the obvious answers ticked, such as proliferate (local only) */
   smartPreselect: boolean;
   /** attackers attack the opponent unless dragged onto a planeswalker or battle (1v1, local only) */
@@ -156,13 +154,13 @@ const SETTINGS_KEY = 'playmat.settings';
 /** Arena-like: the game moves on by itself whenever the player has no real decision. */
 export const STREAMLINED: Partial<PlaySettings> = {
   autoPass: true, autoSkipCombat: true, abilitiesOnTheirTurn: false, passAfterCasting: true, autoPayMana: true, autoTargetLevel: 1, autoOrderTriggers: true,
-  autoCrew: true, autoPayHybrid: true, autoPayAnyColor: true, autoPaySacrifice: true, autoPayX: true, deckAnswers: true, knownTriggerOrder: true, xDefaultsToMax: true, skipSingleChoice: true, pickIdentical: true, smartPreselect: true, attackPlayerByDefault: true, autoTargetPlayer: true, autoAssignDamage: true,
+  autoCrew: true, autoPayHybrid: true, autoPayAnyColor: true, autoPaySacrifice: true, autoPayX: true, deckAnswers: true, knownTriggerOrder: true, xDefaultsToMax: true, skipSingleChoice: true, smartPreselect: true, attackPlayerByDefault: true, autoTargetPlayer: true, autoAssignDamage: true,
 };
 
 /** Classic XMage: every stop and every choice is the player's. */
 export const FULL_CONTROL: Partial<PlaySettings> = {
   autoPass: false, autoSkipCombat: false, abilitiesOnTheirTurn: true, passAfterCasting: false, autoPayMana: false, autoPayRestricted: true, autoTargetLevel: 0, autoOrderTriggers: false,
-  autoCrew: false, autoPayHybrid: false, autoPayAnyColor: false, autoPayPainful: false, autoPaySacrifice: false, autoPayX: false, deckAnswers: false, knownTriggerOrder: false, xDefaultsToMax: false, skipSingleChoice: false, pickIdentical: false, smartPreselect: false, attackPlayerByDefault: false, autoTargetPlayer: false, autoAssignDamage: false, autoAssignTrample: false,
+  autoCrew: false, autoPayHybrid: false, autoPayAnyColor: false, autoPayPainful: false, autoPaySacrifice: false, autoPayX: false, deckAnswers: false, knownTriggerOrder: false, xDefaultsToMax: false, skipSingleChoice: false, smartPreselect: false, attackPlayerByDefault: false, autoTargetPlayer: false, autoAssignDamage: false, autoAssignTrample: false,
 };
 
 export const DEFAULT_SETTINGS: PlaySettings = {
@@ -181,7 +179,6 @@ export const DEFAULT_SETTINGS: PlaySettings = {
   knownTriggerOrder: true,
   xDefaultsToMax: true,
   skipSingleChoice: true,
-  pickIdentical: true,
   smartPreselect: true,
   attackPlayerByDefault: true,
   autoTargetPlayer: true,
@@ -327,7 +324,7 @@ useSession.subscribe((state, previous) => {
 
 const AUTOMATION_KEYS = [
   'autoCrew', 'autoPayHybrid', 'autoPayAnyColor', 'autoPayPainful', 'autoPaySacrifice', 'autoPayX', 'deckAnswers', 'knownTriggerOrder', 'xDefaultsToMax', 'skipSingleChoice',
-  'pickIdentical', 'smartPreselect', 'attackPlayerByDefault', 'autoTargetPlayer', 'autoAssignDamage', 'autoAssignTrample',
+  'smartPreselect', 'attackPlayerByDefault', 'autoTargetPlayer', 'autoAssignDamage', 'autoAssignTrample',
 ] as const;
 
 /** The Settings → Play automations that answer or pre-fill for the player. */

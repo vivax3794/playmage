@@ -97,8 +97,6 @@ export default {
   'settings.xDefaultsToMax.detail': "The X chooser starts at your maximum. You still confirm it.",
   'settings.skipSingleChoice': "Skip one-option menus",
   'settings.skipSingleChoice.detail': "A menu with a single option picks it, so clicking a permanent activates its only ability.",
-  'settings.pickIdentical': "Pick among identical cards",
-  'settings.pickIdentical.detail': "When every option is the same, such as identical tokens to sacrifice, one is picked for you.",
   'settings.smartPreselect': "Preselect obvious choices",
   'settings.smartPreselect.detail': "Prompts like proliferate start with the obvious answers ticked. You still confirm.",
   'settings.attackPlayer': "Attack the player by default",

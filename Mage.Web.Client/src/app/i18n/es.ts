@@ -480,8 +480,6 @@ const es: Catalog = {
   'settings.xDefaultsToMax.detail': "El selector de X empieza en tu máximo. Igual lo confirmas tú.",
   'settings.skipSingleChoice': "Saltar menús de una sola opción",
   'settings.skipSingleChoice.detail': "Un menú con una sola opción la elige, así que pulsar un permanente activa su única habilidad.",
-  'settings.pickIdentical': "Elegir entre cartas idénticas",
-  'settings.pickIdentical.detail': "Cuando todas las opciones son iguales, como fichas idénticas para sacrificar, se elige una por ti.",
   'settings.smartPreselect': "Preseleccionar lo obvio",
   'settings.smartPreselect.detail': "Preguntas como proliferar empiezan con las respuestas obvias marcadas. Igual confirmas tú.",
   'settings.attackPlayer': "Atacar al jugador por defecto",
