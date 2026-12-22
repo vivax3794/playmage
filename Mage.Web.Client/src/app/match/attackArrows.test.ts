@@ -13,9 +13,12 @@ function player(id: string, permanents: PermanentView[]): PlayerView {
 
 describe('stackLeads', () => {
   it('maps every token in a stack to the stack lead', () => {
-    const board = buildPlayerBoard(player('me', Array.from({ length: 6 }, (_, i) => goblin(`g${i}`))), true);
+    const board = buildPlayerBoard(player('me', [
+      ...Array.from({ length: 4 }, (_, i) => goblin(`g${i}`)),
+      ...Array.from({ length: 2 }, (_, i) => goblin(`g${i + 4}`, { tapped: true })),
+    ]), true);
     const leads = stackLeads([board, null]);
-    // stacks of at most four: g0..g3 and g4..g5
+    // the untapped g0..g3, the tapped g4..g5
     expect([...leads.entries()]).toEqual([['g0', 'g0'], ['g1', 'g0'], ['g2', 'g0'], ['g3', 'g0'], ['g4', 'g4'], ['g5', 'g4']]);
   });
 });
@@ -33,8 +36,8 @@ describe('bundleAttacks', () => {
     expect(bundles.map((bundle) => [bundle.defender, bundle.sources.map((source) => source.id)])).toEqual([['p1', ['a', 'c']], ['p2', ['b']]]);
   });
 
-  it('joins a horde into one trunk: 48 goblins in 12 stacks', () => {
-    const board = buildPlayerBoard(player('me', Array.from({ length: 48 }, (_, i) => goblin(`g${i}`, { tapped: true }))), true);
+  it('joins a horde into one trunk: 48 tokens of 12 kinds in 12 stacks', () => {
+    const board = buildPlayerBoard(player('me', Array.from({ length: 48 }, (_, i) => goblin(`g${i}`, { name: `Goblin ${i % 12}`, tapped: true }))), true);
     const attacks = Array.from({ length: 48 }, (_, i) => [`g${i}`, 'opponent'] as [string, string]);
     const [bundle] = bundleAttacks(attacks, stackLeads([board]));
     expect(bundle.sources).toHaveLength(12);

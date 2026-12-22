@@ -14,7 +14,7 @@ import { CardFace } from '../ui/CardFace';
 import { useResolvedCardStyle } from '../ui/cardStyles';
 import { useCardStyleFxMode } from '../ui/cardTreatments/TableLightContext';
 import { CounterBadges } from './CounterBadges';
-import { ATTACHMENT_OFFSET_RATIO, cardKey, groupUnits, stackBadge, stackOffsetRatio, type PermanentGroup } from './boardModel';
+import { ATTACHMENT_OFFSET_RATIO, cardKey, fanSteps, groupUnits, stackBadge, stackOffsetRatio, type PermanentGroup } from './boardModel';
 import { useFlip } from './flip';
 import './matchMessages';
 import { useMatchUi } from './matchUi';
@@ -139,7 +139,7 @@ export const PermanentStack = memo(function PermanentStack(props: PermanentStack
           key={cardKey(permanent)}
           permanent={permanent}
           {...props}
-          left={group.attachments.length * attachOffset + (reversed.length - 1 - index) * stackOffset}
+          left={group.attachments.length * attachOffset + Math.min(reversed.length - 1 - index, spreadStacks ? Infinity : fanSteps(group)) * stackOffset}
           top={group.attachments.length > 0 ? attachOffset : 0}
           depth={group.attachments.length + index}
           count={index === reversed.length - 1 ? count : null}

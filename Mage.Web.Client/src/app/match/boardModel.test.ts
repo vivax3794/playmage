@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GameView, PermanentView, PlayerView } from '../../protocol/generated/views';
-import { buildBoard, buildPlayerBoard, cardKey, fitRow, ROW_FLOOR, stackBadge, stackOffsetRatio, zoneKeys, type PermanentGroup, type RowFit } from './boardModel';
+import { buildBoard, buildPlayerBoard, cardKey, fanSteps, fitRow, ROW_FLOOR, stackBadge, stackOffsetRatio, zoneKeys, type PermanentGroup, type RowFit } from './boardModel';
 
 function permanent(id: string, overrides: Partial<PermanentView> = {}): PermanentView {
   return { id, name: 'Forest', expansionSetCode: 'M21', cardTypes: ['LAND'], ...overrides };
@@ -21,12 +21,12 @@ describe('buildPlayerBoard', () => {
     expect(board.back.map((group) => group.key)).toEqual(['land', 'relic']);
   });
 
-  it('stacks identical permanents up to four, creatures too, but never damaged ones', () => {
+  it('stacks identical permanents, creatures too, but never damaged ones', () => {
     const lands = Array.from({ length: 5 }, (_, i) => permanent(`f${i}`));
     const bears = [1, 2].map((i) => permanent(`b${i}`, { name: 'Bear', cardTypes: ['CREATURE'] }));
     const hurt = permanent('b3', { name: 'Bear', cardTypes: ['CREATURE'], damage: 1 });
     const board = buildPlayerBoard(player('me', [...lands, ...bears, hurt]), true);
-    expect(board.back.map((group) => group.members.length)).toEqual([4, 1]);
+    expect(board.back.map((group) => group.members.length)).toEqual([5]);
     expect(board.front.map((group) => group.members.length)).toEqual([2, 1]);
   });
 
@@ -181,6 +181,23 @@ describe('what stacks: only permanents a player could not tell apart', () => {
     expect(sizes([permanent('a', plus(1)), permanent('b', plus(1)), permanent('c', plus(2)), permanent('d', soldier)])).toEqual([2, 1, 1]);
   });
 
+  it('stacks any number of identical permanents, fanning out at most four', () => {
+    const board = buildPlayerBoard(player('me', Array.from({ length: 9 }, (_, i) => permanent(`f${i}`))), true);
+    expect(board.back.map((group) => group.members.length)).toEqual([9]);
+    expect(stackBadge(board.back[0])).toEqual({ count: 9 });
+    expect(fanSteps(board.back[0])).toBe(3);
+  });
+
+  it('puts the stacks of one card side by side, copies too, in the order the card first arrived', () => {
+    const order = buildPlayerBoard(player('me', [
+      permanent('a', soldier),
+      permanent('bear', { name: 'Bear', cardTypes: ['CREATURE'] }),
+      permanent('b', { ...soldier, tapped: true }),
+      permanent('c', { ...soldier, copy: true }),
+    ]), true).front.map((group) => group.key);
+    expect(order).toEqual(['a', 'b', 'c', 'bear']);
+  });
+
   it('splits lands by tapped state and by counters', () => {
     const lands = (permanents: PermanentView[]) => buildPlayerBoard(player('me', permanents), true).back.map((group) => group.members.length);
     expect(lands([permanent('a'), permanent('b', { tapped: true }), permanent('c')])).toEqual([2, 1]);
@@ -223,7 +240,7 @@ describe('combat blocker unstacking (#599)', () => {
     const soldier: Partial<PermanentView> = { name: 'Soldier', cardTypes: ['CREATURE'], isToken: true, power: '1', toughness: '1' };
     const many = Array.from({ length: 24 }, (_, i) => permanent(`s${i}`, soldier));
     const blocking = buildPlayerBoard(player('me', many), true, { unstackCombat: true });
-    expect(blocking.front.length).toBe(6);
+    expect(blocking.front.length).toBe(1);
     expect(stackOffsetRatio(blocking.front[0], false)).toBe(0.12);
     expect(stackOffsetRatio(blocking.front[0], true)).toBe(0.42);
   });

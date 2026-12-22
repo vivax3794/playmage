@@ -67,7 +67,8 @@ function stackSignature(permanent: PermanentView): string | null {
   ].join('|');
 }
 
-const MAX_STACK = 4;
+/** A stack fans out this many cards at most; the rest sit under the last one, counted by the badge. */
+export const MAX_FAN = 4;
 /** Up to this many creatures in a player's front row unstack completely while mapping blockers (#599). */
 export const MAX_UNSTACK_COMBAT = 20;
 
@@ -84,7 +85,7 @@ function groupRow(permanents: PermanentView[], attachmentsByHost: Map<string, Pe
   for (const permanent of permanents) {
     const signature = unstack || apart?.has(permanent.id!) ? null : stackSignature(permanent);
     const existing = signature ? bySignature.get(signature) : undefined;
-    if (existing && existing.members.length < MAX_STACK) {
+    if (existing) {
       existing.members.push(permanent);
       continue;
     }
@@ -97,7 +98,25 @@ function groupRow(permanents: PermanentView[], attachmentsByHost: Map<string, Pe
     groups.push(group);
     if (signature) bySignature.set(signature, group);
   }
-  return groups;
+  return besideTheirName(groups);
+}
+
+/**
+ * Stacks of one card in different states (tapped, with counters, a copy) sit side by side, after the first stack of
+ * that name; otherwise stacks keep the order they arrived in.
+ */
+function besideTheirName(groups: PermanentGroup[]): PermanentGroup[] {
+  const byName = new Map<string, PermanentGroup[]>();
+  for (const group of groups) {
+    const name = group.lead.name ?? group.key;
+    byName.set(name, [...(byName.get(name) ?? []), group]);
+  }
+  return [...byName.values()].flat();
+}
+
+/** How many card offsets a stack fans out over. */
+export function fanSteps(group: PermanentGroup): number {
+  return Math.min(group.members.length, MAX_FAN) - 1;
 }
 
 /** How many cards a stack's badge counts; null for a single card. */
@@ -205,7 +224,7 @@ const MAX_LINES = 4;
 export function groupUnits(group: PermanentGroup, spread = false): { width: number; height: number } {
   const anyTapped = group.members.some((member) => member.tapped);
   return {
-    width: (anyTapped ? CARD_RATIO : 1) + (group.members.length - 1) * stackOffsetRatio(group, spread) + group.attachments.length * ATTACHMENT_OFFSET_RATIO,
+    width: (anyTapped ? CARD_RATIO : 1) + (spread ? group.members.length - 1 : fanSteps(group)) * stackOffsetRatio(group, spread) + group.attachments.length * ATTACHMENT_OFFSET_RATIO,
     height: CARD_RATIO + (group.attachments.length > 0 ? ATTACHMENT_OFFSET_RATIO : 0),
   };
 }
