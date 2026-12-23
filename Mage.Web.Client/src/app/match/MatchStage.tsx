@@ -103,8 +103,6 @@ import { myTriggers } from '../../core/game/triggerOrder';
 import { PermanentStack } from './PermanentStack';
 import { clothOf, clothStyle } from './playmats';
 import { arrowTints, lookCloth, pairsOf, sparkColorOf, stampOf, theirClothBox } from './touches';
-import { mergeChoices, TokenArtContext, type TokenChoices } from '../ui/tokenArt';
-import { useTokenArt } from '../stores/tokenArt';
 import { useCosmetics } from '../ui/cosmeticsCatalog';
 import { opponentSleeve, playerSleeve, useLooks } from '../looks/looks';
 import { PhaseLadder } from './PhaseLadder';
@@ -147,14 +145,6 @@ function useKeptDefenders(view: GameView | null | undefined): GameView['combat']
     return combat;
   }
   return kept.combat;
-}
-
-/** The deck being played's token art (ui/tokenArt.ts), over the account's. */
-function useMyTokenArt(): TokenChoices | undefined {
-  const deckId = usePlay((state) => state.deckId);
-  const saved = useDecks((state) => state.saved);
-  const account = useTokenArt((state) => state.choices);
-  return useMemo(() => mergeChoices(account, saved.find((deck) => deck.id === deckId)?.tokenArt), [account, saved, deckId]);
 }
 
 function useSleeves() {
@@ -708,17 +698,6 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
   // changes the text)
   const sparkKey = seated.map((one) => `${one.player.playerId}=${sparkColorOf(lookOf(one.player)) ?? ''}`).join(',');
   const sparks = useMemo(() => pairsOf(sparkKey), [sparkKey]);
-  // token art: each player's chosen token pictures, mine from this browser (with the deck's), others' from their look
-  const myTokenArt = useMyTokenArt();
-  const tokenKey = JSON.stringify(seated.map((one) => [
-    one.player.playerId,
-    one === board.me && board.me.isMe ? myTokenArt ?? null : mergeChoices(lookOf(one.player)?.tokens, lookOf(one.player)?.deckTokens) ?? null,
-  ]));
-  const tokenArtOf = useMemo(() => {
-    const byPlayer = new Map<string, TokenChoices>();
-    for (const [id, choices] of JSON.parse(tokenKey) as [string, TokenChoices | null][]) if (choices) byPlayer.set(id, choices);
-    return byPlayer.size > 0 ? (playerId: string) => byPlayer.get(playerId) : null;
-  }, [tokenKey]);
   const stamps = useMemo(() => {
     void catalog;
     return {
@@ -730,7 +709,7 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
   const [plateRef, plateRight] = useRightEdge();
 
   return (
-    <TokenArtContext.Provider value={tokenArtOf}><Stage style={matStyle}>
+    <Stage style={matStyle}>
       {(stage) => {
         // the stage widens with the window and the field takes the extra width; a portrait window gets the tall layout
         // "Match size" grows the creatures and the hand for a laptop screen (#147)
@@ -1076,7 +1055,7 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
           </div>
         );
       }}
-    </Stage></TokenArtContext.Provider>
+    </Stage>
   );
 }
 

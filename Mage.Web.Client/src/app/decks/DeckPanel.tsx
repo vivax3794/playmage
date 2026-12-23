@@ -1,6 +1,6 @@
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import {
-  ArrowLeftRight, BarChart3, Check, ChevronDown, ChevronLeft, Coins, Columns2, Crown, Image as ImageIcon, LayoutGrid,
+  ArrowLeftRight, BarChart3, Check, ChevronDown, ChevronLeft, Columns2, Crown, Image as ImageIcon, LayoutGrid,
   Layers, List, ListChecks, ListPlus, Minus, Mountain, MoreHorizontal, PanelLeftClose, Plus, Redo2, Replace, RotateCcw, Search, TriangleAlert, Undo2,
 } from 'lucide-react';
 import { useId, useMemo, useState, type DragEvent, type ReactNode } from 'react';
@@ -33,7 +33,6 @@ import { PrintingPicker } from './PrintingPicker';
 import { SavedAnswersDialog } from './SavedAnswersDialog';
 import { SideboardPlansDialog } from './SideboardPlansDialog';
 import { SourceLine } from './import/SourceLine';
-import { TokenArtDialog } from './TokenArtDialog';
 import { useValidation } from './useValidation';
 import styles from './DeckBuilder.module.css';
 import panel from './DeckPanel.module.css';
@@ -118,7 +117,6 @@ export function DeckPanel(props: DeckPanelProps) {
   const [insightsOpen, setInsightsOpen] = useState(false);
   const [plansOpen, setPlansOpen] = useState(false);
   const [answersOpen, setAnswersOpen] = useState(false);
-  const [tokensOpen, setTokensOpen] = useState(false);
   const [coverOpen, setCoverOpen] = useState(false);
 
   const roomInCommand = !!commandZone && sideCount < commandZone.max;
@@ -386,7 +384,7 @@ export function DeckPanel(props: DeckPanelProps) {
         <ExportMenu getDeck={() => deck} side="top" />
         <DropdownMenu.Root>
           <DropdownMenu.Trigger asChild>
-            <Button variant="print" size="sm" icon={<MoreHorizontal size={16} />} aria-label="More deck tools" title="More: from a list, numbers, sideboard plans, token art, cover" />
+            <Button variant="print" size="sm" icon={<MoreHorizontal size={16} />} aria-label="More deck tools" title="More: from a list, numbers, sideboard plans, saved answers, cover" />
           </DropdownMenu.Trigger>
           <DropdownMenu.Portal>
             <DropdownMenu.Content className={styles.menu} side="top" align="start" sideOffset={6} collisionPadding={12} onCloseAutoFocus={(event) => event.preventDefault()}>
@@ -409,9 +407,6 @@ export function DeckPanel(props: DeckPanelProps) {
               </DropdownMenu.Item>
               <DropdownMenu.Item className={styles.menuItem} disabled={!deck.id} onSelect={() => setAnswersOpen(true)}>
                 <ListChecks size={16} aria-hidden="true" /> Saved answers
-              </DropdownMenu.Item>
-              <DropdownMenu.Item className={styles.menuItem} onSelect={() => setTokensOpen(true)}>
-                <Coins size={16} aria-hidden="true" /> Token art
               </DropdownMenu.Item>
               {!fixedFormat && (
                 <DropdownMenu.Item className={styles.menuItem} disabled={mainCount + sideCount === 0} onSelect={() => setCoverOpen(true)}>
@@ -442,7 +437,6 @@ export function DeckPanel(props: DeckPanelProps) {
       <DeckInsights open={insightsOpen} onOpenChange={setInsightsOpen} deck={deck} info={info} />
       <SideboardPlansDialog open={plansOpen} onOpenChange={setPlansOpen} deck={deck} onChange={onChange} />
       <SavedAnswersDialog open={answersOpen} onOpenChange={setAnswersOpen} deckId={deck.id} />
-      <TokenArtDialog open={tokensOpen} onOpenChange={setTokensOpen} deck={deck} onChange={onChange} />
       <CoverDialog
         open={coverOpen}
         onOpenChange={setCoverOpen}

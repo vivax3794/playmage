@@ -26,8 +26,6 @@ import { RichText } from '../i18n/RichText';
 import { Button } from '../ui/Button';
 import { CARD_BACKS, cardBackImage, type CardBackId } from '../ui/cardBack';
 import { Dialog } from '../ui/Dialog';
-import { TokenArtPicker } from '../ui/TokenArtPicker';
-import { useTokenArt } from '../stores/tokenArt';
 import { useServerInfo } from '../queries';
 import styles from './SettingsDialog.module.css';
 
@@ -55,8 +53,6 @@ export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
   const t = useT();
   const peekKey = formatBind(useKeybinds((state) => state.binds.peekCard.primary)) || t('settings.controls.action.peekCard');
   const serverInfo = useServerInfo().data;
-  const tokenChoices = useTokenArt((state) => state.choices);
-  const chooseToken = useTokenArt((state) => state.choose);
 
   const notifyOn = { ...DEFAULT_NOTIFY_ON, ...settings.notifyOn };
   const toggle = (key: keyof PlaySettings) => (
@@ -85,7 +81,6 @@ export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
           <Tabs.Trigger value="display" className={styles.trigger}>{t('settings.tab.display')}</Tabs.Trigger>
           <Tabs.Trigger value="playmat" className={styles.trigger}>{t('settings.tab.playmat')}</Tabs.Trigger>
           <Tabs.Trigger value="looks" className={styles.trigger}>{t('settings.tab.looks')}</Tabs.Trigger>
-          <Tabs.Trigger value="tokens" className={styles.trigger}>{t('settings.tab.tokens')}</Tabs.Trigger>
           <Tabs.Trigger value="sound" className={styles.trigger}>{t('settings.tab.sound')}</Tabs.Trigger>
           <Tabs.Trigger value="alerts" className={styles.trigger}>{t('settings.tab.alerts')}</Tabs.Trigger>
           <Tabs.Trigger value="import" className={styles.trigger}>{t('settings.tab.import')}</Tabs.Trigger>
@@ -214,11 +209,6 @@ export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
 
         <Tabs.Content value="looks" className={styles.panel}>
           <Suspense fallback={null}><LooksSettings /></Suspense>
-        </Tabs.Content>
-
-        <Tabs.Content value="tokens" className={styles.panel}>
-          <p className={styles.intro}>{t('settings.tokens.intro')}</p>
-          <TokenArtPicker choices={tokenChoices} onChoose={chooseToken} />
         </Tabs.Content>
 
         <Tabs.Content value="alerts" className={styles.panel}>

@@ -34,8 +34,6 @@ export interface RosterDeck {
   fromStarter?: boolean;
   /** the deck website it was imported from */
   source?: DeckImportSource;
-  /** the deck's own token pictures, over the account's (ui/tokenArt.ts) */
-  tokenArt?: Record<string, string>;
   /** the player's labels (#200) */
   tags: string[];
   /** still being worked on (#200) */
@@ -74,7 +72,6 @@ function summaryToRoster(deck: DeckSummary): RosterDeck {
     colors,
     starter: null,
     source: deck.source,
-    tokenArt: deck.tokenArt,
     tags: cleanTags(deck.tags),
     draft: !!deck.draft,
     favorite: !!deck.favorite,

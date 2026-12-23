@@ -24,8 +24,6 @@ export interface DeckSummary {
     };
     /** the deck website the deck was imported from */
     source?: DeckImportSource;
-    /** the deck's own token pictures (ui/tokenArt.ts) */
-    tokenArt?: Record<string, string>;
     /** the player's labels (#200) */
     tags?: string[];
     /** still being worked on (#200) */
@@ -75,8 +73,6 @@ interface DeckMeta {
     };
     /** the deck website the deck was imported from */
     source?: DeckImportSource;
-    /** the deck's own token pictures (ui/tokenArt.ts) */
-    tokenArt?: Record<string, string>;
     /** the player's labels (#200) */
     tags?: string[];
     /** still being worked on (#200) */
@@ -139,7 +135,6 @@ export class LocalDeckStorage implements IDeckStorage {
             coverCard: deck.coverCard,
             colors: deck.colors,
             source: deck.source,
-            tokenArt: deck.tokenArt,
             tags: deck.tags,
             draft: deck.draft,
             favorite: deck.favorite,
@@ -241,7 +236,6 @@ export class LocalDeckStorage implements IDeckStorage {
             coverCard: m.coverCard,
             colors: m.colors,
             source: m.source,
-            tokenArt: m.tokenArt,
             tags: m.tags,
             draft: m.draft,
             favorite: m.favorite,

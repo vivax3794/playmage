@@ -1,10 +1,10 @@
 import { Crown } from 'lucide-react';
-import { useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { printsPowerToughness } from '../../core/game/cards';
 import { ownNumber } from '../../core/game/counters';
 import { useCardImage } from '../../core/images/useCardImage';
 import { decodeImageNow, isDecoded, markDecoded, resolveDecodedFallback } from './imageCache';
-import { showsBackFace, type CardFace as Face, type ImageSize } from '../../core/images/imageLinks';
+import { showsBackFace, type CardFace as Face, type CardImageRef, type ImageSize } from '../../core/images/imageLinks';
 import type { CardType, CardView, PermanentView, SubType } from '../../protocol/generated/views';
 import { frameOf } from './cardFrame';
 import { useT } from '../i18n';
@@ -12,7 +12,6 @@ import { ManaCost } from './ManaCost';
 import { cardBackOf } from './cardBack';
 import { useCosmetics } from './cosmeticsCatalog';
 import { sleeveBackOf } from './sleeveArt';
-import { styledToken, TokenArtContext, tokenChooser, type DrawnCard } from './tokenArt';
 import { useSettings } from '../stores/settings';
 import styles from './CardFace.module.css';
 
@@ -28,7 +27,12 @@ const INSTANT_LOAD_MS = 180;
 export type CardImagePriority = 'high' | 'eager' | 'lazy';
 
 export interface CardFaceProps {
-  card: DrawnCard & {
+  card: CardImageRef & {
+    id?: string;
+    cardId?: string;
+    ownerId?: string;
+    controllerId?: string;
+    faceDown?: boolean;
     manaCostLeftStr?: string[];
     manaCost?: string;
     typeText?: string;
@@ -69,7 +73,7 @@ export interface CardFaceProps {
  * with name, cost and type keeps the card readable and the layout stable.
  */
 export function CardFace({
-  card: printed,
+  card,
   face = 'front',
   size = 'normal',
   priority = 'eager',
@@ -83,10 +87,6 @@ export function CardFace({
   style,
 }: CardFaceProps) {
   const t = useT();
-  // in a match, a token shows its player's chosen picture (tokenArt.ts); everywhere else the context is empty
-  const tokenArtOf = useContext(TokenArtContext);
-  const tokenPlayer = tokenArtOf ? tokenChooser(printed) : undefined;
-  const card = tokenPlayer ? styledToken(printed, tokenArtOf!(tokenPlayer)) : printed;
   const resolvedFace: Face = face === 'back' || showsBackFace(card) ? 'back' : 'front';
   const cropped = Boolean(compact && !hidden);
   const legendary = Boolean((card as Partial<CardView>).superTypes?.includes('LEGENDARY'));
