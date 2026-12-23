@@ -206,6 +206,26 @@ describe('captured boards', () => {
     unmount();
   });
 
+  test('a spell cast with X, and the permanent it became, show the X paid', async () => {
+    const cast = await zoomed('sacrificed-source', 0, 'Engineered Explosives');
+    expect(cast.zoom.textContent).toContain('X = 2');
+    cast.unmount();
+    const permanent = await zoomed('sacrificed-source', 1, 'Engineered Explosives');
+    expect(permanent.zoom.textContent).toContain('X = 2');
+    expect(permanent.zoom.textContent).toContain('2 × charge');
+    permanent.unmount();
+  });
+
+  test('an ability whose source was sacrificed shows what the source had as it left the battlefield', async () => {
+    const { zoom, unmount } = await zoomed('sacrificed-source', 2, 'Ability');
+    // zoomed as the card in the graveyard (the server types it as an ability), the ability's rules beside it
+    expect(zoom.querySelector('[data-zoom-rules][data-ability]')?.textContent).toContain('Engineered Explosives');
+    expect(zoom.textContent).toContain('As it left the battlefield: 2 × charge');
+    // the X is the ability's own line, not repeated among what the source had
+    expect(zoom.textContent?.match(/X = 2/g)).toHaveLength(1);
+    unmount();
+  });
+
   test("a Room door's trigger zooms as the Room, its rules the trigger", async () => {
     const { zoom, unmount } = await zoomed('room-unlock', 0, 'Ability');
     expect(zoom.querySelector('[data-read-turn="90"]')).toBeTruthy();

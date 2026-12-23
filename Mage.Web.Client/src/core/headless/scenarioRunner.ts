@@ -1,6 +1,7 @@
 import { createApi } from '../../protocol/generated/api';
 import type { CardView, GameView, PermanentView } from '../../protocol/generated/views';
 import { GameSession, type GameSessionState } from '../game/gameSession';
+import type { LastKnown } from '../game/lastKnown';
 import type { Command } from '../game/interaction';
 import { isPromptEvent, type PromptEventName } from '../game/prompt';
 import { EventBus } from '../rpc/EventBus';
@@ -19,6 +20,8 @@ export interface BoardCapture {
    * answered, so the capture viewer can show them without a server.
    */
   printings?: CardView[];
+  /** the permanents that abilities on the stack come from, as the client last saw them before they left */
+  lastKnown?: LastKnown;
 }
 
 export interface ScenarioCaptures {
@@ -105,11 +108,13 @@ async function play(
     const asked = step.question ? question() : undefined;
     if (step.question && !asked) throw new Error('no question to capture');
     const printings = await lookUp(view);
+    const { lastKnown } = game.getState();
     captures.push({
       label: step.capture,
       view: JSON.parse(JSON.stringify(view)) as GameView,
       ...(asked ? { question: asked } : {}),
       ...(printings.length > 0 ? { printings } : {}),
+      ...(Object.keys(lastKnown).length > 0 ? { lastKnown: JSON.parse(JSON.stringify(lastKnown)) as LastKnown } : {}),
     });
     return;
   }
@@ -127,7 +132,7 @@ async function play(
     const card = [...handCards(view), ...graveyardCards(view)].find((each) => each.name === step.cast);
     if (!card?.id) throw new Error(`${step.cast} is not in hand or the graveyard`);
     await answer(game, { type: 'uuid', id: card.id });
-    await settle(game, [...(step.targets ?? [])], { ability: step.ability, until: step.until });
+    await settle(game, [...(step.targets ?? [])], { ability: step.ability, until: step.until, x: step.x });
     return;
   }
   if ('activate' in step) {
@@ -164,13 +169,15 @@ interface Settling {
   paying?: string;
   /** stop, unanswered, at a question whose headline holds this text */
   until?: string;
+  /** the answer when asked for X */
+  x?: number;
 }
 
 /**
  * Answers whatever the game asks until the player has priority again (or a question matches `until`): targets by
  * name, an ability by its text.
  */
-async function settle(game: GameSession, targets: string[], { ability, paying, until: stopAt }: Settling = {}): Promise<'priority' | 'stopped'> {
+async function settle(game: GameSession, targets: string[], { ability, paying, until: stopAt, x }: Settling = {}): Promise<'priority' | 'stopped'> {
   const deadline = Date.now() + STEP_MS;
   // mana sources tapped for this step: a source the server lists but won't take isn't clicked again
   const tried = new Set<string>(paying ? [paying] : []);
@@ -199,6 +206,8 @@ async function settle(game: GameSession, targets: string[], { ability, paying, u
         tried.add(source.id);
         command = { type: 'uuid', id: source.id };
       }
+    } else if (prompt?.kind === 'amount' && x !== undefined) {
+      command = { type: 'integer', value: x };
     } else if (prompt?.kind === 'chooseAbility' && ability) {
       const chosen = prompt.choices.find((choice) => choice.text.toLowerCase().includes(ability.toLowerCase()));
       if (!chosen) throw new Error(`no ability with "${ability}": ${prompt.choices.map((choice) => choice.text).join(' | ')}`);

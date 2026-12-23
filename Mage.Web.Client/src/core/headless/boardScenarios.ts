@@ -10,9 +10,9 @@ export type ScenarioStep =
   /**
    * cast a card from hand, or else from the graveyard; `ability` picks a half or an Adventure by a piece of its text;
    * `targets` names what to choose when asked, in order ("opponent" for the other player). `until`: stop at the first
-   * question whose headline holds this text, unanswered.
+   * question whose headline holds this text, unanswered. `x`: the value chosen for X (else the least allowed).
    */
-  | { cast: string; ability?: string; targets?: string[]; until?: string }
+  | { cast: string; ability?: string; targets?: string[]; until?: string; x?: number }
   /** activate an ability of a permanent, picked by a piece of its text */
   | { activate: string; ability: string; targets?: string[]; until?: string }
   /** pass priority: the top of the stack resolves (`'all'`: until the stack is empty) */
@@ -408,6 +408,23 @@ export const BOARD_SCENARIOS: BoardScenario[] = [
     ],
   },
   {
+    id: 'sacrificed-source',
+    title: 'An ability whose source was sacrificed to activate it (Engineered Explosives with two charge counters)',
+    steps: [
+      { add: 'BATTLEFIELD', card: 'Grizzly Bears' },
+      lands('Island', 1),
+      lands('Mountain', 1),
+      { add: 'HAND', card: 'Engineered Explosives' },
+      { cast: 'Engineered Explosives', x: 2 },
+      { capture: 'Cast for X = 2, on the stack' },
+      { resolve: 'all' },
+      lands('Plains', 2),
+      { capture: 'On the battlefield, two charge counters' },
+      { activate: 'Engineered Explosives', ability: 'Destroy' },
+      { capture: 'Sacrificed, its ability on the stack' },
+    ],
+  },
+  {
     id: 'room-unlock',
     title: "A Room's second door unlocked, its trigger on the stack (Unholy Annex // Ritual Chamber)",
     steps: [
@@ -477,5 +494,5 @@ export const SCENARIO_TOPICS: { title: string; ids: string[] }[] = [
   { title: 'Card faces', ids: ['animated', 'full-art', 'textless', 'changed-dfc', 'condition-hints'] },
   { title: 'Card shapes', ids: ['split-and-battle', 'room', 'room-opponent', 'room-unlock', 'aftermath', 'adventure', 'flip'] },
   { title: 'Tokens and piles', ids: ['busy-board', 'tokens', 'token-piles', 'target-in-pile'] },
-  { title: 'Stack and choices', ids: ['busy-stack', 'trigger-order', 'scry', 'pay-preview'] },
+  { title: 'Stack and choices', ids: ['busy-stack', 'trigger-order', 'scry', 'pay-preview', 'sacrificed-source'] },
 ];

@@ -2210,6 +2210,8 @@ const es: Catalog = {
   'match.zoom.copyOf': 'La carta en sí',
   'match.zoom.locked': 'Bloqueada',
   'match.zoom.flippedFrom': 'Volteada desde {name}',
+  'match.zoom.x': 'X = {x}',
+  'match.zoom.lastKnown': 'Al dejar el campo de batalla: {facts}',
   'match.room.doors': 'Puertas',
   'match.room.unlocked': '{name}: desbloqueada',
   'match.room.locked': '{name}: bloqueada',

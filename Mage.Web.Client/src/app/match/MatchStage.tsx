@@ -1191,7 +1191,7 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
                 <GameReview gameId={state.gameId} me={board.me?.player.name ?? null} onNavigate={() => setReviewing(false)} />
               </Dialog>
             )}
-            <CardZoom large={spectating && largeZoom} big={bigZoom} view={view} attackTargets={attackTargetNames} />
+            <CardZoom large={spectating && largeZoom} big={bigZoom} view={view} attackTargets={attackTargetNames} lastKnown={state.lastKnown} />
             <CardDetail view={view} extra={pickerCards ?? viewer?.cards ?? NO_CARDS} sleeveOf={sleeveOf} attacking={attacking} blocking={blocking} />
           </div>
         );

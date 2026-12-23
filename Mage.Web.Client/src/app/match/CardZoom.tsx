@@ -1,7 +1,8 @@
 import { Check, Lock, X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CardView, GameView, PermanentView } from '../../protocol/generated/views';
-import { isStackAbility, printsPowerToughness } from '../../core/game/cards';
+import { announcedX, isStackAbility, printsPowerToughness } from '../../core/game/cards';
+import { NO_LAST_KNOWN, type LastKnown } from '../../core/game/lastKnown';
 import { explainCard, splitRules } from '../../core/game/glossary';
 import { describeStackTargets } from '../../core/game/stackTargets';
 import { cardChanges, changedFrom, type ChangedLine } from '../../core/game/cardChanges';
@@ -42,11 +43,13 @@ const PANEL_GAP = 14;
  * The hovered card, large, beside the pointer (after a short delay so sweeping the board stays calm). `large`
  * (watching, for a stream): bigger still, at the edge of the table away from the pointer, where it hides less.
  */
-export function CardZoom({ large = false, big = false, view, attackTargets }: {
+export function CardZoom({ large = false, big = false, view, attackTargets, lastKnown = NO_LAST_KNOWN }: {
   large?: boolean;
   big?: boolean;
   view?: GameView | null;
   attackTargets?: ReadonlyMap<string, string>;
+  /** permanents that abilities on the stack come from, as last seen before they left the battlefield */
+  lastKnown?: LastKnown;
 }) {
   const zoom = useMatchUi((state) => state.zoom);
   const dragging = useMatchUi((state) => Boolean(state.dragging || state.blockDrag));
@@ -137,10 +140,16 @@ export function CardZoom({ large = false, big = false, view, attackTargets }: {
   // a spell's chosen modes are listed with their targets among the facts
   const cardRules = allRules.filter((line) => !formatRule(line).chosen);
   const stickers = permanent ? stickersOf(card, base) : [];
+  // the ability's source has left the battlefield: what it had there, as the server last showed it
+  const departed = using && card.id && !onBattlefield(view, card.id) ? lastKnown[card.id] : undefined;
+  const x = announcedX(using ?? card);
+  const departedFacts = departed ? remembered(departed, x === null) : [];
   const facts = [
     ...(card.flipped && card.alternateName ? [t('match.zoom.flippedFrom', { name: card.alternateName })] : []),
+    ...(x !== null ? [t('match.zoom.x', { x })] : []),
     ...state,
     ...details(card, view, attackTargets),
+    ...(departedFacts.length > 0 ? [t('match.zoom.lastKnown', { facts: departedFacts.join(', ') })] : []),
     // the stack item's own choices: its modes and targets
     ...(subject !== shown.card ? stackDetails(shown.card, view) : []),
   ];
@@ -363,6 +372,15 @@ function details(card: PermanentView & CardView, view?: GameView | null, attackT
   return [...lines, ...stackDetails(card, view)];
 }
 
+/** A permanent's counters (and its X, `withX`), as the server last showed them on the battlefield. */
+function remembered(permanent: PermanentView, withX: boolean): string[] {
+  const x = withX ? announcedX(permanent) : null;
+  return [
+    ...(permanent.counters ?? []).filter((counter) => (counter.count ?? 0) > 0).map((counter) => `${counter.count} × ${counter.name}`),
+    ...(x !== null ? [`X = ${x}`] : []),
+  ];
+}
+
 /** A stack item's chosen modes and targets. */
 function stackDetails(card: CardView, view?: GameView | null): string[] {
   if (!view?.stack || !card.id || !(card.id in view.stack)) return [];
@@ -389,5 +407,21 @@ function subjectOf(card: CardView, view: GameView | null | undefined): CardView 
       if (permanent) return permanent;
     }
   }
-  return source?.name ? source : card;
+  return source?.name ? asCard(source) : card;
+}
+
+const asCards = new WeakMap<CardView, CardView>();
+
+/**
+ * The server types an ability's source card with the ability's own object type (ABILITY_STACK_FROM_CARD): typed as a
+ * card, the zoom draws its printing. The same object for the same source, so a settled zoom stays settled.
+ */
+function asCard(source: CardView): CardView {
+  if (!isStackAbility(source)) return source;
+  let card = asCards.get(source);
+  if (!card) {
+    card = { ...source, mageObjectType: undefined };
+    asCards.set(source, card);
+  }
+  return card;
 }

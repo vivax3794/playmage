@@ -240,6 +240,8 @@ export default {
   'match.zoom.copyOf': 'The card itself',
   'match.zoom.locked': 'Locked',
   'match.zoom.flippedFrom': 'Flipped from {name}',
+  'match.zoom.x': 'X = {x}',
+  'match.zoom.lastKnown': 'As it left the battlefield: {facts}',
   // a Room's doors on the board
   'match.room.doors': 'Doors',
   'match.room.unlocked': '{name}: unlocked',

@@ -6,6 +6,7 @@ import type { ServerEvent } from '../rpc/RpcClient';
 import { DelayedRelay } from './broadcastDelay';
 import { PacedQueue, type PacedStep, type Stage } from './pacing';
 import { deriveInteraction, type Command, type Interaction } from './interaction';
+import { NO_LAST_KNOWN, rememberSources, type LastKnown } from './lastKnown';
 import type { Prediction } from './prediction';
 import { PROMPT_EVENTS, parsePrompt, promptGameView, stripMarkup, type Prompt, type PromptEventName } from './prompt';
 import { structuralShare } from './structuralShare';
@@ -25,6 +26,8 @@ export interface GameSessionState {
   playerId: string | null;
   mode: GameSessionMode;
   view: GameView | null;
+  /** the permanents that abilities on the stack come from, as last seen on the battlefield, once they have left it */
+  lastKnown: LastKnown;
   prompt: Prompt | null;
   interaction: Interaction;
   /** an answer was sent and the server has not asked anything new yet */
@@ -115,6 +118,7 @@ export class GameSession {
       playerId: init.playerId,
       mode: init.mode,
       view: null,
+      lastKnown: NO_LAST_KNOWN,
       prompt: null,
       interaction: deriveInteraction(null, null),
       awaitingServer: false,
@@ -436,7 +440,8 @@ export class GameSession {
     // the server's view is the truth: whatever the click was expected to do, this shows what it did
     if (this.store.getState().prediction) this.store.setState({ prediction: null });
     const playerId = this.store.getState().playerId ?? (this.store.getState().mode === 'play' ? view.myPlayerId ?? null : null);
-    this.store.setState({ view: next, playerId });
+    const lastKnown = rememberSources(this.store.getState().lastKnown, previous, next);
+    this.store.setState({ view: next, playerId, lastKnown });
     this.refreshInteraction();
   }
 

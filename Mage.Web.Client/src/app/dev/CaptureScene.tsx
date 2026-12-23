@@ -35,6 +35,8 @@ function sessionFor(capture: BoardCapture): GameSession {
   });
   const question = capture.question;
   const session = new GameSession(api, bus, { gameId: GAME_ID, playerId: capture.view.myPlayerId ?? null, mode: question ? 'play' : 'replay' });
+  // the board alone has no view before it to remember a departed source from
+  if (capture.lastKnown) session.store.setState({ lastKnown: capture.lastKnown });
   if (question) {
     deliver({ method: 'GAME_INIT', objectId: GAME_ID, messageId: 0, data: capture.view });
     deliver({ method: question.method, objectId: GAME_ID, messageId: 1, data: question.data } as ServerEvent);

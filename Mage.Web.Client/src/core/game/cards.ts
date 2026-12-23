@@ -10,6 +10,16 @@ export function isStackAbility(card: CardView): card is StackAbilityView {
     || (card.mageObjectType ?? '').startsWith('ABILITY');
 }
 
+/** The X a spell on the stack or a permanent was cast with, from the server's X icon ("x=2"); null without one. */
+export function announcedX(card: CardView): number | null {
+  for (const icon of (card.cardIcons ?? []) as { cardIconType?: string; text?: string }[]) {
+    if (icon.cardIconType !== 'OTHER_COST_X') continue;
+    const value = Number(icon.text?.replace(/^x=/i, ''));
+    if (Number.isFinite(value)) return value;
+  }
+  return null;
+}
+
 /**
  * Whether a card's text frame prints a power/toughness box. The server sends "0" for every card, so the type
  * decides: creatures and vehicles (by card type, else by the type line); with neither known, a box that isn't 0/0.
