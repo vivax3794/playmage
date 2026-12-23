@@ -57,6 +57,8 @@ export interface PlaySettings {
   sortHand: boolean;
   /** shipped starter decks stay out of the library and deck pickers (local only) */
   hideStarterDecks: boolean;
+  /** the turn ladder shows both turns' stops side by side, not just the turn being played (local only) */
+  ladderBothTurns: boolean;
   /** revealed cards fade away after a few seconds (local only) */
   autoDismissReveals: boolean;
   /** battlefield cards are drawn smaller, so big boards stay roomy (local only) */
@@ -186,6 +188,7 @@ export const DEFAULT_SETTINGS: PlaySettings = {
   autoAssignTrample: false,
   sortHand: true,
   hideStarterDecks: false,
+  ladderBothTurns: true,
   autoDismissReveals: true,
   compactBoard: false,
   muteEmotes: false,

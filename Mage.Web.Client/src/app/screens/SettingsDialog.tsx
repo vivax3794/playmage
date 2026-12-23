@@ -211,6 +211,7 @@ export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
 
         <Tabs.Content value="display" className={styles.panel}>
           <Row label={t('settings.hideStarterDecks')} detail={t('settings.hideStarterDecks.detail')}>{toggle('hideStarterDecks')}</Row>
+          <Row label={t('settings.ladderBothTurns')} detail={t('settings.ladderBothTurns.detail')}>{toggle('ladderBothTurns')}</Row>
           <Row label={t('settings.motion')} detail={t('settings.motion.detail')}>{toggle('animations')}</Row>
           <Row label={t('settings.cardEffects')} detail={t('settings.cardEffects.detail')}>
             <select

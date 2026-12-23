@@ -68,6 +68,7 @@ export default {
   'match.stop.theirs': "Stop between {from} and {to} on the opponent's turn",
   'match.stop.attacking': '{stop}, once creatures attack',
   'match.stop.nextTurn': 'the next turn',
+  'match.stop.menu': 'Stops',
   'match.stop.menu.yours': 'Stops on your turn',
   'match.stop.menu.theirs': "Stops on the opponent's turn",
   'match.stop.fullControl': 'Full control: the game stops at every step',

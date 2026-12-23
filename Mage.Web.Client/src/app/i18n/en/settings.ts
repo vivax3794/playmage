@@ -111,6 +111,8 @@ export default {
   'settings.rustEngine.detail': "AI duels run on Playmat's new Rust engine when every card in both decks is supported; others stay on Java. A chip on the board shows when it's on.",
   'settings.beta': 'Beta',
   'settings.hideStarterDecks': 'Hide starter decks',
+  'settings.ladderBothTurns': 'Both turns on the turn ladder',
+  'settings.ladderBothTurns.detail': "Show the opponent's turn and yours side by side, each with its stops. Off, the ladder shows only the turn being played and takes less room beside the stack.",
   'settings.hideStarterDecks.detail': 'Hide starter decks in your library and deck pickers. Saved copies stay visible. Random AI opponents can still use starters.',
   'settings.sortHand': "Sort my hand",
   'settings.sortHand.detail': "Lands first, then by mana value and color.",
