@@ -1,24 +1,27 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, test } from 'vitest';
-import { GAMES_BEFORE_NO_GUIDE, useCoach } from './coach';
+import { useCoach } from './coach';
 
 beforeEach(() => {
   localStorage.clear();
-  useCoach.setState({ seen: [], firstGameDone: false, gamesPlayed: 0, guided: false });
+  useCoach.setState({ seen: [], guided: false });
 });
 
-describe('the guided game offer', () => {
-  test('goes away after a few finished games, and stays away after a reload', () => {
-    for (let game = 1; game < GAMES_BEFORE_NO_GUIDE; game++) useCoach.getState().gamePlayed();
-    expect(useCoach.getState().firstGameDone).toBe(false);
-    useCoach.getState().gamePlayed();
-    expect(useCoach.getState().firstGameDone).toBe(true);
-    expect(JSON.parse(localStorage.getItem('playmat.coach')!)).toMatchObject({ firstGameDone: true, gamesPlayed: GAMES_BEFORE_NO_GUIDE });
+describe('the guided game', () => {
+  test('remembers the tips it showed, and starts over when a new guided game begins', () => {
+    useCoach.getState().setGuided(true);
+    useCoach.getState().markSeen('mulligan');
+    useCoach.getState().markSeen('mulligan');
+    expect(useCoach.getState().seen).toEqual(['mulligan']);
+    expect(JSON.parse(localStorage.getItem('playmat.coach')!)).toEqual({ seen: ['mulligan'] });
+
+    useCoach.getState().setGuided(true);
+    expect(useCoach.getState().seen).toEqual([]);
   });
 
-  test('goes away for good once dismissed', () => {
+  test('stops when finished', () => {
+    useCoach.getState().setGuided(true);
     useCoach.getState().finish();
-    expect(useCoach.getState().firstGameDone).toBe(true);
-    expect(JSON.parse(localStorage.getItem('playmat.coach')!)).toMatchObject({ firstGameDone: true });
+    expect(useCoach.getState().guided).toBe(false);
   });
 });

@@ -84,18 +84,8 @@ export const DEFAULT_AI_OPTIONS: AiOptions = {
   opponents: 1,
 };
 
-/** One game's changes to the saved AI setup; `practice` is a goldfish game against an AI that only has lands. */
-export type PlayOverrides = Partial<AiOptions> & { practice?: boolean; guided?: boolean };
-
-/**
- * The goldfish's deck: lands only, so it never casts anything and your deck plays against an empty board. A commander
- * game needs a commander; it gets a vanilla six-drop it will rarely reach.
- */
-export function goldfishDeck(commander: boolean): DeckCardLists {
-  return commander
-    ? { name: 'Goldfish', cards: [{ cardName: 'Island', amount: 99 }], sideboard: [{ cardName: 'Sivitri Scarzam', amount: 1 }] }
-    : { name: 'Goldfish', cards: [{ cardName: 'Plains', amount: 60 }], sideboard: [] };
-}
+/** One game's changes to the saved AI setup; `guided` is the guided first game. */
+export type PlayOverrides = Partial<AiOptions> & { guided?: boolean };
 
 interface PlayState {
   phase: PlayPhase;
@@ -151,17 +141,17 @@ export const usePlay = create<PlayState>((set, get) => ({
   async playVsAi(deckId, overrides = {}) {
     const { roomId, userName } = useSession.getState();
     if (!roomId) return;
-    const { practice = false, guided = false, ...picked } = overrides;
+    const { guided = false, ...picked } = overrides;
     // the guided first game: the easiest AI with a random starter deck, one game, nothing unusual
-    // a format deck for the player (Home's Format deck mode): the format's rules, and the AI takes one of its decks too
+    // a format deck for the player: the format's rules, and the AI takes one of its decks too
     const metaGame = deckId.startsWith(META_PREFIX) || deckId.startsWith(RANDOM_META_PREFIX);
-    const options: AiOptions = practice || guided
+    const options: AiOptions = guided
       ? { ...get().aiOptions, rules: 'casual', opponents: 1, aiType: 'COMPUTER_MAD', skill: 1, winsNeeded: 1, startingLife: null, opponentDeckId: null, podDeckIds: [], randomPool: 'starters' }
       : metaGame
         ? { ...get().aiOptions, ...picked, rules: 'deck', opponentDeckId: null, podDeckIds: [] }
         : { ...get().aiOptions, ...picked };
     useCoach.getState().setGuided(guided);
-    set({ phase: 'starting', error: null, deckId, opponentDecks: {}, returnPath: null, lastOptions: practice ? { practice } : picked });
+    set({ phase: 'starting', error: null, deckId, opponentDecks: {}, returnPath: null, lastOptions: picked });
     // a game outside any event: leaving it goes back to Tables
     useEvents.setState({ currentTournamentId: null });
     try {
@@ -186,25 +176,23 @@ export const usePlay = create<PlayState>((set, get) => ({
       const seats = opponents + 1;
       const gameType = gameTypeFor(deckType, seats, await api.getGameTypes());
       const playerDeck = toWire(deck);
-      const source: OpponentSource = practice ? { kind: 'roster', id: null } : opponentSource(options.opponentDeckId);
-      const sourced = practice ? null : sourceDeck(source, playerDeck, deck.name);
+      const source: OpponentSource = opponentSource(options.opponentDeckId);
+      const sourced = sourceDeck(source, playerDeck, deck.name);
       const format = options.rules === 'deck' ? deckType : null;
-      const rivalDecks: WireDeck[] = practice
-        ? [toWire(goldfishDeck(commander))]
-        : [...(sourced ? [sourced] : []), ...(await (await import('./aiDecks')).aiDecks(
-          sourced ? options.podDeckIds : [source.kind === 'roster' ? source.id : null, ...options.podDeckIds],
-          opponents - (sourced ? 1 : 0),
-          commander,
-          {
-            format,
-            avoid: deckId.startsWith(RANDOM_META_PREFIX) ? (meta?.file ?? null) : null,
-            pool: options.randomPool,
-            own: deckId,
-            poolTiers: options.poolTiers,
-            poolFormats: options.poolFormats,
-            excludedIds: options.excludedDeckIds,
-          },
-        )).map(toWire)];
+      const rivalDecks: WireDeck[] = [...(sourced ? [sourced] : []), ...(await (await import('./aiDecks')).aiDecks(
+        sourced ? options.podDeckIds : [source.kind === 'roster' ? source.id : null, ...options.podDeckIds],
+        opponents - (sourced ? 1 : 0),
+        commander,
+        {
+          format,
+          avoid: deckId.startsWith(RANDOM_META_PREFIX) ? (meta?.file ?? null) : null,
+          pool: options.randomPool,
+          own: deckId,
+          poolTiers: options.poolTiers,
+          poolFormats: options.poolFormats,
+          excludedIds: options.excludedDeckIds,
+        },
+      )).map(toWire)];
       // the AI's decks download as soon as they are known (one that turns out illegal gives way to a copy of yours)
       rivalDecks.forEach(warmDeck);
       const rivals = await Promise.all(rivalDecks.map(async (wire) => {
@@ -221,7 +209,7 @@ export const usePlay = create<PlayState>((set, get) => ({
       const { matchOptions } = await import('../../core/game/tableSetup');
       const aiType = seatableAiType(options.aiType, queryClient.getQueryData<ServerState>(['serverState'])?.playerTypes);
       const table = await api.roomCreateTable(roomId, matchOptions({
-        name: practice ? `${userName} practice` : `${userName} vs AI`,
+        name: `${userName} vs AI`,
         gameType,
         deckType,
         winsNeeded: options.winsNeeded,
@@ -237,7 +225,7 @@ export const usePlay = create<PlayState>((set, get) => ({
       }
       const seatedOpponentDecks: Record<string, string> = {};
       for (const [index, rival] of rivals.entries()) {
-        const name = practice ? 'Goldfish' : rivals.length === 1 ? 'AI Opponent' : `AI ${index + 1}`;
+        const name = rivals.length === 1 ? 'AI Opponent' : `AI ${index + 1}`;
         if (!await api.roomJoinTable(roomId, tableId, name, aiType, options.skill, rival)) {
           throw new Error('The AI could not take its seat.');
         }

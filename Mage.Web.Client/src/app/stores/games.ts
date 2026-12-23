@@ -5,7 +5,6 @@ import { leaveRequest, type LeaveRequest } from '../../core/game/leave';
 import { stripMarkup } from '../../core/game/prompt';
 import { attention } from './attention';
 import { useDecks } from './decks';
-import { useCoach } from './coach';
 import { forgetOpenGame, openGameRecord, openGamesToRestore, rememberOpenGame } from './openGames';
 import { usePlay } from './play';
 import { useSession } from './session';
@@ -140,7 +139,6 @@ export const useGames = create<GamesState>((set, get) => ({
     const session = get().sessions[gameId];
     if (session) {
       const { mode, gameOver, endInfo } = session.getState();
-      if (gameOver && mode === 'play') useCoach.getState().gamePlayed();
       const table = get().tables[gameId];
       const request = leaveRequest({
         gameId,
