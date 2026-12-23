@@ -44,17 +44,9 @@
 
 .columns {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: var(--space-5);
+  grid-template-columns: minmax(0, 1fr);
   flex: 1;
   min-height: 0;
-}
-
-@media (max-width: 900px) {
-  .columns {
-    grid-template-columns: minmax(0, 1fr);
-    overflow: auto;
-  }
 }
 
 .zone {
@@ -102,7 +94,6 @@
   white-space: nowrap;
 }
 
-/* the players and their levels, cut short together on a narrow row */
 .players {
   min-width: 0;
   overflow: hidden;
@@ -122,13 +113,6 @@
 .result {
   color: var(--ink-soft);
   font-size: var(--text-sm);
-}
-
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 6px;
 }
 
 /* a phone: a smaller title, so the Mine / Everyone switch fits beside it or wraps under it */

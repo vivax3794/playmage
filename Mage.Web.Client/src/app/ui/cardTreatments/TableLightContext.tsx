@@ -6,7 +6,7 @@ import {
   useRef,
   type RefObject,
 } from 'react';
-import { useStill } from '../../career/motion';
+import { useStill } from '../../looks/motion';
 import { useSettings, type PlaySettings } from '../../stores/settings';
 
 export type TableLightListener = (x: number, y: number) => void;

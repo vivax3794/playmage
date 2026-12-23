@@ -2,16 +2,10 @@ import type core from './en/core';
 import type settings from './en/settings';
 import type events from './en/events';
 import type about from './en/about';
-import type career from './en/career';
+import type ai from './en/ai';
 import type match from './en/match';
-import type legal from './en/legal';
-import type whatsNew from './en/whatsNew';
-import type support from './en/support';
 import type social from './en/social';
-import type home from './en/home';
-import type league from './en/league';
 import type guide from './en/guide';
-import type updates from './en/updates';
 import type changes from './en/changes';
 import type { Message } from './translate';
 
@@ -26,15 +20,9 @@ export type Locale = (typeof LOCALES)[number]['code'];
 export type LocalePreference = Locale | 'auto';
 
 /** Every message key, across the English catalogs (core in the entry, the others with their screens). */
-export type MessageKey = keyof typeof core | keyof typeof settings | keyof typeof events | keyof typeof about | keyof typeof career | keyof typeof match
-  | keyof typeof legal
-  | keyof typeof whatsNew
-  | keyof typeof support
+export type MessageKey = keyof typeof core | keyof typeof settings | keyof typeof events | keyof typeof about | keyof typeof ai | keyof typeof match
   | keyof typeof social
-  | keyof typeof home
-  | keyof typeof league
   | keyof typeof guide
-  | keyof typeof updates
   | keyof typeof changes;
 
 /** A translation: every key, so a missing one is a type error (and a failing test). */

@@ -1,7 +1,6 @@
 import { createContext, useContext } from 'react';
 import { create } from 'zustand';
-import { useLooks } from '../support/supportData';
-import { useSession } from '../stores/session';
+import { useLooks } from '../looks/looks';
 import { useSettings } from '../stores/settings';
 import { catalogItem, useCosmetics } from './cosmeticsCatalog';
 import {
@@ -79,16 +78,14 @@ if (typeof window !== 'undefined') {
   window.addEventListener('blur', () => set(false));
 }
 
-/** The styles this account wears, from its own look as the server kept it. */
+/** The card styles the player's own look wears. */
 export function useMyCardStyles(): Record<string, string> | undefined {
-  const me = useSession((state) => state.userName.toLowerCase());
-  return useLooks((state) => state.looks[me]?.cardStyles ?? undefined);
+  return useLooks((state) => state.mine.cardStyles);
 }
 
-/** Optional finish overrides this account wears per card name. */
+/** Optional finish overrides the player's own look wears per card name. */
 export function useMyCardStyleFinishes(): Record<string, string> | undefined {
-  const me = useSession((state) => state.userName.toLowerCase());
-  return useLooks((state) => state.looks[me]?.cardStyleFinishes ?? undefined);
+  return useLooks((state) => state.mine.cardStyleFinishes);
 }
 
 type StylableFace = { name?: string; isToken?: boolean; faceDown?: boolean; ownerId?: string; controllerId?: string };

@@ -7,7 +7,7 @@ import { CardFace } from '../ui/CardFace';
 import { PlayerPlate } from './PlayerPlate';
 import { MatPrint } from './MatPrint';
 import { lookCloth } from './touches';
-import { playerSleeve } from '../support/supportModel';
+import { playerSleeve } from '../looks/looks';
 
 vi.mock('../ui/MatPrint', () => ({ MatPrint: () => <div data-testid="deck-print" /> }));
 

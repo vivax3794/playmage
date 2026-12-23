@@ -7,7 +7,6 @@ import {
   classifyLog,
   collectCards,
   findLogCard,
-  isEmote,
   mentionedCards,
   parseChatMessage,
   parseLogHtml,
@@ -147,13 +146,6 @@ describe('card lookup', () => {
     expect(findLogCard(cards, ref('Lightning Bolt', 'b1'))).toBe(bolt);
     expect(findLogCard(cards, ref('Grizzly Bears', 'gone'))).toBe(bear);
     expect(findLogCard(cards, ref('Island', null))).toBeNull();
-  });
-});
-
-describe('isEmote', () => {
-  it('matches only the quick phrases', () => {
-    expect(isEmote('Good game')).toBe(true);
-    expect(isEmote('Good game, really')).toBe(false);
   });
 });
 

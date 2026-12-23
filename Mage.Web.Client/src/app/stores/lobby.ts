@@ -11,7 +11,7 @@ import { notify } from './toasts';
 const MAX_LINES = 300;
 export const PRESENCE_POLL_MS = 10_000;
 
-export type LobbyTab = 'chat' | 'players' | 'directory';
+export type LobbyTab = 'chat' | 'players';
 
 /** A lobby chat message as received; the drawer turns these into lines when it is opened. */
 export interface LobbyMessage {
@@ -31,16 +31,10 @@ interface LobbyState {
   users: UsersView[];
   /** the drawer is open, on this tab */
   open: boolean;
-  /** chat, who is online, or every registered player (the directory, #195) */
+  /** chat, or who is online */
   tab: LobbyTab;
   /** text to put in the chat box (a whisper started from the player list); the box takes it and clears it */
   draft: string | null;
-  /** the player whose profile is open */
-  profile: string | null;
-  openProfile(name: string | null): void;
-  /** the player being reported */
-  reporting: string | null;
-  openReport(name: string | null): void;
   /** client-side lines (help, ignore list): shown in the lobby chat only */
   addLocal(text: string): void;
   setOpen(open: boolean, tab?: LobbyState['tab']): void;
@@ -60,15 +54,7 @@ export const useLobby = create<LobbyState>((set, get) => ({
   open: false,
   tab: 'chat',
   draft: null,
-  profile: null,
-  reporting: null,
 
-  openProfile(name) {
-    set({ profile: name });
-  },
-  openReport(name) {
-    set({ reporting: name });
-  },
   addLocal(text) {
     const local: LobbyMessage = { key: `l${seq++}`, message: { message: text, messageType: 'USER_INFO', time: Date.now() } };
     set((state) => ({ messages: [...state.messages, local].slice(-MAX_LINES) }));

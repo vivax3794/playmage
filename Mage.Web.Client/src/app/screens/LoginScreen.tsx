@@ -1,7 +1,7 @@
 import { ArrowLeft, ChevronDown, Fingerprint, KeyRound } from 'lucide-react';
 import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { APP_NAME, DISCORD_URL } from '../brand';
+import { APP_NAME } from '../brand';
 import { CommitStamp } from '../CommitStamp';
 import { api, rpc } from '../connection';
 import { useT, type MessageKey } from '../i18n';
@@ -9,7 +9,6 @@ import { RichText } from '../i18n/RichText';
 import type { InviteCheck, ServerInfo } from '../../protocol/generated/views';
 import type { StarterDeck } from '../stores/decks';
 import { useSession } from '../stores/session';
-import { usePlay } from '../stores/play';
 import { notify } from '../stores/toasts';
 import { Button } from '../ui/Button';
 import { CardFace } from '../ui/CardFace';
@@ -21,8 +20,6 @@ import styles from './LoginScreen.module.css';
 
 // Cloudflare's check loads only on servers that turn it on
 const TurnstileWidget = lazy(() => import('./TurnstileWidget').then((module) => ({ default: module.TurnstileWidget })));
-// the month's server costs, on servers that take support
-const SupportBar = lazy(() => import('../support/SupportBar').then((module) => ({ default: module.SupportBar })));
 
 type ServerStatus = 'checking' | 'online' | 'offline';
 type Mode = 'sit' | 'register' | 'forgot' | 'reset' | 'ask' | 'githubName' | 'oidcName';
@@ -562,33 +559,10 @@ export function LoginScreen() {
             <ArrowLeft size={15} aria-hidden="true" /> {t('login.back')}
           </button>
         )}
-        {mode === 'sit' && (
-          <Button
-            type="button"
-            variant="quiet"
-            busy={working}
-            onClick={async () => {
-              setWorking(true);
-              try {
-                const gameId = await usePlay.getState().playOfflineVsAi();
-                if (gameId) navigate(`/game/${gameId}`);
-              } finally {
-                setWorking(false);
-              }
-            }}
-          >
-            Play Offline vs Browser AI
-          </Button>
-        )}
         <nav className={styles.legal} aria-label={t('shell.about')}>
-          <Link to="/updates" className={styles.about}>{t('shell.updates')}</Link>
-          <a href={DISCORD_URL} target="_blank" rel="noreferrer" className={styles.about}>{t('shell.discord')}</a>
           <Link to="/about" className={styles.about}>{t('shell.about')}</Link>
-          <Link to="/privacy" className={styles.about}>{t('legal.privacyLink')}</Link>
-          <Link to="/terms" className={styles.about}>{t('legal.termsLink')}</Link>
           <CommitStamp compact serverCommit={info?.commit} serverVersion={info?.version} />
         </nav>
-        {mode === 'sit' && status === 'online' && info?.support && <Suspense fallback={null}><SupportBar place="login" /></Suspense>}
       </form>
 
       <Deck dealing={dealing} />

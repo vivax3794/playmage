@@ -52,8 +52,6 @@ describe('the deck shelf (#200)', () => {
 
     await user.click(screen.getByRole('checkbox', { name: 'Still building (draft)' }));
     await waitFor(async () => expect((await deckStorage.loadDeck(id))?.draft).toBe(true));
-    // sharing stays out of sight on a server without it
-    expect(screen.queryByRole('checkbox', { name: /Share with this server/ })).toBeNull();
   });
 });
 

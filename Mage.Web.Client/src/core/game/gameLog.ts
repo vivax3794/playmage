@@ -351,12 +351,8 @@ export function findLogCard(cards: ReadonlyMap<string, CardView>, segment: Extra
   return found;
 }
 
-/** Quick phrases players can send; when one arrives alone it shows as a bubble on the sender's seat. */
+/** Quick phrases players can send to the game chat. */
 export const EMOTES = ['Good game', 'Nice play', 'Thinking…', 'Oops', 'Hello'] as const;
-
-export function isEmote(text: string): boolean {
-  return (EMOTES as readonly string[]).includes(text.trim());
-}
 
 const INKS: Record<string, CardInk> = {
   '#f0e68c': 'w', '#87cefa': 'u', '#696969': 'b', '#ff6347': 'r', '#90ee90': 'g', '#daa520': 'multi', '#b0c4de': 'colorless',

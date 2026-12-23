@@ -4,13 +4,13 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import type { MetaDeck } from '../../core/decks/metaDecks';
 import type { RosterDeck } from '../stores/decks';
 import { registerMessages } from '../i18n';
-import careerMessages from '../i18n/en/career';
+import aiMessages from '../i18n/en/ai';
 import {
   buildAiDeckEntries, countRandomPool, EMPTY_AI_DECK_FILTER, filterAiDeckEntries,
 } from './aiDeckPool';
 import { AiDeckPicker } from './AiDeckPicker';
 
-registerMessages(careerMessages);
+registerMessages(aiMessages);
 
 const roster: RosterDeck[] = [
   {

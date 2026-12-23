@@ -4,7 +4,6 @@ import type { PermanentView } from '../../protocol/generated/views';
 import { CardFace } from './CardFace';
 import { CardStyleContext, resolveCardStyle } from './cardStyles';
 import { setCatalog } from './cosmeticsCatalog';
-import { ItemShowcase } from '../career/capsules/ItemShowcase';
 import { InteractiveCardStage } from './cardTreatments/InteractiveCardStage';
 import { TableLightScope } from './cardTreatments/TableLightScope';
 import { ALL_FINISHES, FINISH_LABELS, FINISH_NOTES, finishOf, isFramedTreatment, layerUrlsOf, treatmentOf } from './cardTreatments/types';
@@ -108,39 +107,6 @@ describe('CardFace treatment rendering', () => {
     const imgs = [...container.querySelectorAll('img')].map((img) => img.getAttribute('src'));
     expect(imgs).toContain('/career-art/cardstyle/atelier-poc/sol-ring.webp');
     expect(imgs).toContain('/career-art/cardstyle/atelier-poc/sol-ring.fg.webp');
-  });
-
-  it('renders ItemShowcase matte cardstyles without legacy foil layers and supports exploded layers toggle', () => {
-    const onClose = vi.fn();
-    const { getByRole } = render(
-      <ItemShowcase
-        item={{
-          kind: 'cardstyle',
-          id: 'atelier-poc-command-tower',
-          card: 'Command Tower',
-          art: '/career-art/cardstyle/atelier-poc/command-tower.webp',
-          name: 'Command Tower',
-          rarity: 'rare',
-          treatment: 'diorama',
-          finish: 'matte',
-          layers: {
-            base: '/career-art/cardstyle/atelier-poc/command-tower.webp',
-            bg: '/career-art/cardstyle/atelier-poc/command-tower.bg.webp',
-            frame: '/career-art/cardstyle/atelier-poc/command-tower.frame.webp',
-            fg: '/career-art/cardstyle/atelier-poc/command-tower.fg.webp',
-            popoutBleed: 0.08,
-          },
-        }}
-        onClose={onClose}
-      />,
-    );
-    const dialog = getByRole('dialog');
-    expect(dialog.getAttribute('data-finish')).toBe('matte');
-    expect(dialog.getAttribute('data-kind')).toBe('cardstyle');
-    const loupe = getByRole('button', { name: /explode layers/i });
-    expect(loupe.getAttribute('aria-pressed')).toBe('false');
-    fireEvent.click(loupe);
-    expect(loupe.getAttribute('aria-pressed')).toBe('true');
   });
 
   it('activates living TableLightScope vars and board foil micro-sway in fancy mode, pausing in still mode', () => {

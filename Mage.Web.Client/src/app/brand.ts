@@ -5,14 +5,12 @@
 export const APP_NAME = (import.meta.env.VITE_APP_NAME as string | undefined)?.trim() || 'Playmat';
 
 /**
- * The version players see (About, the Settings footer, "What's new"): VITE_APP_VERSION, the release tag (v1.2.3) or
+ * The version players see (About, the Settings footer): VITE_APP_VERSION, the release tag (v1.2.3) or
  * sha-<7> the image workflow builds with; "dev" for any other build.
  */
 export const APP_VERSION = (import.meta.env.VITE_APP_VERSION as string | undefined)?.trim() || 'dev';
 
 export const SOURCE_REPO_URL = 'https://github.com/arcanite24/playmat';
-export const DISCORD_URL = 'https://discord.gg/SFQKFrTvww';
-export const SITE_UPDATES_URL = 'https://arcanite24.github.io/playmat/updates/';
 
 const COMMIT_HEX = /^[0-9a-f]{7,40}$/i;
 const COMMIT_IN_VERSION = /(?:^sha-|\+)([0-9a-f]{7,40})$/i;
@@ -42,9 +40,6 @@ export function shortCommit(commit: string): string {
 export function commitUrl(commit: string): string {
   return `${SOURCE_REPO_URL}/commit/${commit}`;
 }
-
-/** True in the packaged Android app (the `android` build mode, .env.android): its shell ships inside the app. */
-export const NATIVE_APP = import.meta.env.VITE_NATIVE === '1';
 
 /**
  * Where the site lives, for links people share (table invites, the deck bookmarklet). The page's own origin on the

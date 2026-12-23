@@ -11,7 +11,7 @@ import { useDecks } from '../stores/decks';
 import { usePlay } from '../stores/play';
 import { useSession } from '../stores/session';
 import { useSettings } from '../stores/settings';
-import { rememberLook } from '../support/supportData';
+import { useLooks } from '../looks/looks';
 import { MatchStage } from './MatchStage';
 import type { MatCloth } from './playmats';
 
@@ -30,8 +30,7 @@ beforeEach(() => {
     starters: [{ file: 'test', name: 'Test', cards: 60, cover: { name: 'Forest', setCode: 'M21', cardNumber: '274' } }],
   });
   useSettings.getState().update({ matCloth: 'sand', matArt: 'deck', sound: false });
-  rememberLook({ name: 'Alice', sleeve: '#20302b', cloth: 'navy' });
-  rememberLook({ name: 'Bob', sleeve: '#1f2a44', cloth: 'plum' });
+  useLooks.setState({ mine: { sleeve: '#20302b', cloth: 'navy' }, theirs: { sleeve: '#1f2a44', cloth: 'plum' } });
 });
 
 afterEach(() => {
@@ -54,7 +53,7 @@ function match(watch = false) {
   return { ...rendered, dispose: () => { rendered.unmount(); session.dispose(); bus.dispose(); } };
 }
 
-test('the own seat uses the local deck sleeve and cloth immediately, even while the server look is stale', () => {
+test('the own seat uses the deck sleeve and the Settings cloth over the chosen look', () => {
   const { container, dispose } = match();
   const ownPlate = container.querySelector('[data-object-id="me"]');
   expect(ownPlate).toBeTruthy();
@@ -66,7 +65,7 @@ test('the own seat uses the local deck sleeve and cloth immediately, even while 
   expect(container.querySelector('[data-cloth="teal"]')).toBeTruthy();
   act(() => useDecks.setState({ sleeves: { 'starter:test': '#24403f' } }));
   expect(ownPlate?.getAttribute('style')).toContain('#24403f');
-  act(() => rememberLook({ name: 'Alice', sleeve: '#5a2320', cloth: 'oxblood' }));
+  act(() => useLooks.getState().choose('mine', { sleeve: '#5a2320', cloth: 'oxblood' }));
   expect(ownPlate?.getAttribute('style')).toContain('#24403f');
   expect(container.querySelector('[data-cloth="teal"]')).toBeTruthy();
   act(() => useSettings.getState().update({ matArt: 'none' }));
@@ -74,8 +73,8 @@ test('the own seat uses the local deck sleeve and cloth immediately, even while 
   dispose();
 });
 
-test('watching uses the seated players server looks and contrasts identical sleeves', () => {
-  rememberLook({ name: 'Alice', sleeve: '#1f2a44', cloth: 'navy' });
+test('watching gives every seat the opponent look and contrasts identical sleeves', () => {
+  useLooks.setState({ theirs: { sleeve: '#1f2a44', cloth: 'navy' } });
   const { container, dispose } = match(true);
   expect(container.querySelector('[data-cloth="navy"]')).toBeTruthy();
   expect(container.querySelector('[data-cloth="sand"]')).toBeNull();

@@ -102,10 +102,6 @@
   text-overflow: ellipsis;
 }
 
-.seatLevel {
-  margin-inline-start: 2px;
-}
-
 .seatTaken {
   background: rgb(var(--ink-rgb) / 0.1);
   color: var(--ink);

@@ -256,19 +256,6 @@
   }
 }
 
-.sync {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-right: var(--space-2);
-  color: var(--ink-dim);
-  font-size: var(--text-sm);
-}
-
-.syncFailed {
-  color: var(--danger-text);
-}
-
 /* a phone: the shelf, then the chosen deck under it, the page scrolling as one */
 @media (max-width: 720px) {
   .page {

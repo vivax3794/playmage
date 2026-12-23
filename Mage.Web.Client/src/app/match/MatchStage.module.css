@@ -150,40 +150,6 @@
   position: relative;
 }
 
-/* a pet sits beside its player's plate in wide layout so it never covers the commander or piles above (#596) */
-.myPet {
-  position: relative;
-  flex: none;
-  width: 104px;
-  height: 104px;
-}
-
-/* tall: piles sit to the right of your plate, so the pet stays tucked above your plate instead */
-:global([data-layout='tall']) .myPet {
-  position: absolute;
-  left: 8px;
-  bottom: calc(100% - 4px);
-  width: 96px;
-  height: 96px;
-}
-
-.withPet {
-  display: flex;
-  align-items: flex-start;
-  gap: 4px;
-}
-
-.withPet > :first-child {
-  position: relative;
-}
-
-.theirPet {
-  flex: none;
-  width: 104px;
-  height: 104px;
-  margin-top: -10px;
-}
-
 /* the piles stand two by two in the seat column */
 .myPiles > *,
 .theirPiles > * {

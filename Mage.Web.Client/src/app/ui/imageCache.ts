@@ -1,7 +1,6 @@
 import { imageResolver } from '../../core/images/useCardImage';
 import { showsBackFace, type CardFace, type CardImageRef, type ImageSize } from '../../core/images/imageLinks';
 import type { ResolvedCardStyle } from './cardTreatments/types';
-import { DEVICE_PICTURES, storePictures } from '../nativePictures';
 
 /**
  * Card pictures already downloaded and decoded in this session. A card face whose picture is here shows it on its
@@ -242,8 +241,6 @@ async function load(src: string, priority: WarmPriority): Promise<void> {
   }
 }
 
-/** Every size the app shows a card at: the device's picture store keeps them all (board, zoom, deck boxes). */
-const STORED_SIZES: ImageSize[] = ['small', 'normal', 'large', 'art_crop'];
 
 /**
  * The sizes a match shows a card at, in the order they are warmed: `art_crop` for permanents, `small` for piles and
@@ -307,11 +304,10 @@ export function warmDeck(deck: Parameters<typeof deckPictures>[0]) {
 
 /**
  * A deck the player is looking at, likely to be played next: its picture links are looked up now, so the match only
- * has to download them. The Android app also keeps the pictures on the device, without decoding them now.
+ * has to download them.
  */
 export function storeCards(cards: Iterable<CardImageRef>) {
-  if (DEVICE_PICTURES) watchLinks(cards, [], () => undefined);
-  else tryImageResolver()?.prefetch(cards);
+  tryImageResolver()?.prefetch(cards);
 }
 
 type WarmableCard = CardImageRef & { transformable?: boolean; secondCardFace?: CardImageRef };
@@ -320,7 +316,7 @@ function dedupeKey(card: WarmableCard): string {
   return `${card.expansionSetCode ?? card.setCode ?? ''}:${card.cardNumber ?? ''}:${card.name ?? ''}:${showsBackFace(card) ? 'b' : 'f'}:${card.transformable ? 't' : ''}`;
 }
 
-/** Calls `onLink` with each card's link at each size as the resolver learns them; device storage rides along. */
+/** Calls `onLink` with each card's link at each size as the resolver learns them. */
 function watchLinks(cards: Iterable<WarmableCard>, sizes: ImageSize[], onLink: (src: string) => void) {
   const resolver = tryImageResolver();
   if (!resolver) return;
@@ -335,9 +331,7 @@ function watchLinks(cards: Iterable<WarmableCard>, sizes: ImageSize[], onLink: (
   if (unique.length === 0) return;
   resolver.prefetch(unique);
   const remaining = new Set(unique);
-  const wanted = DEVICE_PICTURES ? [...new Set([...sizes, ...STORED_SIZES])] : sizes;
   const tryWarm = () => {
-    const store: string[] = [];
     const found: string[][] = sizes.map(() => []);
     for (const card of remaining) {
       let resolved = true;
@@ -351,20 +345,16 @@ function watchLinks(cards: Iterable<WarmableCard>, sizes: ImageSize[], onLink: (
             const url = resolver.resolveIfCached(card, face, s);
             return Boolean(url && decoded.has(url));
           });
-        for (const size of wanted) {
-          if (size === 'small' && normalAlreadyDecoded && !DEVICE_PICTURES) continue;
+        sizes.forEach((size, index) => {
+          if (size === 'small' && normalAlreadyDecoded) return;
           const src = resolver.resolve(card, face, size);
-          if (typeof src === 'string') {
-            const index = sizes.indexOf(size);
-            if (index >= 0) found[index].push(src);
-            if (DEVICE_PICTURES) store.push(src);
-          } else if (src === null) resolved = false;
-        }
+          if (typeof src === 'string') found[index].push(src);
+          else if (src === null) resolved = false;
+        });
       }
       if (resolved) remaining.delete(card);
     }
     for (const links of found) links.forEach(onLink);
-    storePictures(store);
     return remaining.size === 0;
   };
   if (tryWarm()) return;

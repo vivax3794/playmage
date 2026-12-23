@@ -1,28 +1,24 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { Heart, Swords } from 'lucide-react';
+import { Swords } from 'lucide-react';
 import { COMMANDER_DAMAGE_LETHAL } from '../../core/game/commander';
 import { POOL_MANA, poolId } from '../../core/game/payment';
 import { ROPE_SECONDS, ropeSecondsLeft, ropeVisible } from '../../core/game/rope';
 import { availableMana } from '../../core/game/availableMana';
 import type { PlayerLook, PlayerView } from '../../protocol/generated/views';
-import { Art } from '../career/Art';
-import { ShowcaseBadges } from '../career/LookParts';
-import { PlateFrame } from '../career/PlateFrame';
-import { titleColor, titleName } from '../career/progressModel';
+import { Art } from '../looks/Art';
+import { PlateFrame } from '../looks/PlateFrame';
 import { useCatalogItem } from '../ui/cosmeticsCatalog';
 import { useT } from '../i18n';
 import './matchMessages';
 import { ManaCost } from '../ui/ManaCost';
 import { SigilIcon } from '../ui/SigilIcon';
 import { sigilOf } from '../../core/social/identity';
-import { LevelBadge } from '../social/LevelBadge';
 import { usePresence } from './presence';
 import { isMatchObjectKey, preventMatchObjectMouseFocus } from './keyboard';
 import { motionAllowed } from './flip';
 import { changeIn } from './beats';
 import { useCountedNumber } from './useCountedNumber';
 import { useSettings } from '../stores/settings';
-import { useBrowserAi } from '../../core/ai/browserAiManager';
 import styles from './PlayerPlate.module.css';
 
 export interface PlayerPlateProps {
@@ -52,7 +48,7 @@ export interface PlayerPlateProps {
   onHoverChange?(hovering: boolean): void;
   /** outside your range of influence: you can't affect this player, nor they you */
   outOfRange?: boolean;
-  /** the look the player chose (servers with accounts): their Career avatar and title, a supporter's ring and heart */
+  /** the seat's look (looks/looks.ts): its avatar and plate frame */
   look?: PlayerLook | null;
 }
 
@@ -190,7 +186,7 @@ export function PlayerPlate({
   // the player's sigil from their profile, or their initial
   const sigil = sigilOf(player.userData?.avatarId);
   const initial = (player.name ?? '?').slice(0, 1).toUpperCase();
-  // a Career avatar replaces the initial, with its drawn crest as the fallback
+  // a look's avatar replaces the initial, with its drawn crest as the fallback
   const avatar = useCatalogItem('avatar', look?.avatar);
   const crest = avatar?.path ? { light: avatar.light ?? '#7a7466', dark: avatar.dark ?? '#22201b', path: avatar.path } : undefined;
   const drawnAvatar = crest ? (
@@ -198,12 +194,6 @@ export function PlayerPlate({
       <path d={crest.path} />
     </svg>
   ) : <span aria-hidden="true">{sigil ? <SigilIcon sigil={sigil} size="1em" /> : initial}</span>;
-  // the supporter ring, when worn, is the plate's frame; otherwise an earned one (B296) is drawn round the disc
-  const supporterRing = look?.frame === 'supporter-ring';
-  const activeMatchAi = useBrowserAi((s) => s.activeMatchAi);
-  const browserAiTag = !isMe && aiOpponent && activeMatchAi
-    ? `v${activeMatchAi.version} · ${activeMatchAi.offline ? 'Offline' : 'Browser'} ${activeMatchAi.backend === 'webgpu' ? 'WebGPU' : 'CPU'}`
-    : null;
 
   return (
     <div
@@ -237,9 +227,9 @@ export function PlayerPlate({
       data-object-id={player.playerId}
       data-player
     >
-      <PlateFrame frame={supporterRing ? null : look?.frame}>
+      <PlateFrame frame={look?.frame}>
         <div
-          className={[styles.avatar, supporterRing ? styles.ring : ''].join(' ')}
+          className={styles.avatar}
           style={crest ? ({ '--crest-light': crest.light, '--crest-dark': crest.dark } as CSSProperties) : undefined}
           data-crest={crest ? '' : undefined}
         >
@@ -254,8 +244,6 @@ export function PlayerPlate({
       <div className={styles.info}>
         <div className={styles.name}>
           {player.name}
-          <LevelBadge level={look?.level} />
-          {look?.flair === 'heart' && <Heart className={styles.flair} size={14} fill="currentColor" role="img" aria-label={t('shell.supporter')} />}
           {out && <span className={styles.range}>{t('match.plate.lost')}</span>}
           {disconnected && (
             <span className={[styles.range, styles.offline].join(' ')} title={t('match.plate.disconnectedTitle')}>
@@ -264,14 +252,6 @@ export function PlayerPlate({
           )}
           {outOfRange && !out && <span className={styles.range} title="Outside your range of influence">Out of range</span>}
         </div>
-        {(look?.title || !!look?.badges?.length || browserAiTag) && (
-          // the title in its rarity's colour (B299), then the badges the player shows off
-          <div className={styles.titleRow}>
-            {look?.title && <span className={styles.title} style={{ color: titleColor(look.title) }}>{titleName(look.title)}</span>}
-            {!look?.title && browserAiTag && <span className={styles.title}>{browserAiTag}</span>}
-            <ShowcaseBadges badges={look?.badges} />
-          </div>
-        )}
         <div className={styles.lifeRow}>
           {out ? (
             <span className={[styles.life, styles.outLife].join(' ')}>{t('match.plate.out')}</span>

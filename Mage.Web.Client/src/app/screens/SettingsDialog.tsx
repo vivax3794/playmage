@@ -1,12 +1,10 @@
 import * as Tabs from '@radix-ui/react-tabs';
 import { BookmarkPlus } from 'lucide-react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useLocation } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { api } from '../connection';
 import { MAT_CLOTHS, clothSwatch } from '../match/playmats';
 import bookmarkletSource from '../decks/import/bookmarklet.source.js?raw';
-import type { CareerState } from '../../protocol/generated/views';
 import { Row, Switch } from './SettingsRows';
 import { StopsSettingsTab } from './StopsSettingsTab';
 import { canRemoveOne, removeRule, removeRuleCommands, resetCommand, type AutoRule, type AutoRuleKind } from '../../core/game/autoAnswer';
@@ -21,8 +19,6 @@ import { AI_ACTION_DELAY_MAX, clampAiActionDelay, DEFAULT_NOTIFY_ON, DEFAULT_SET
 const NOTIFICATION_KINDS: readonly NotificationKind[] = ['whispers', 'turn', 'gameStart', 'draft', 'tableJoins'];
 import { APP_NAME, PUBLIC_ORIGIN } from '../brand';
 import { CommitStamp } from '../CommitStamp';
-import { WhatsNewLink } from '../WhatsNewLink';
-import { clearPictureStore, DEVICE_PICTURES, pictureStoreStats } from '../nativePictures';
 import { formatNumber, LOCALES, registerMessages, useT, type LocalePreference, type MessageKey, type Translate } from '../i18n';
 import messages from '../i18n/en/settings';
 import { browserLocale } from '../i18n/locales';
@@ -33,19 +29,11 @@ import { Dialog } from '../ui/Dialog';
 import { TokenArtPicker } from '../ui/TokenArtPicker';
 import { useTokenArt } from '../stores/tokenArt';
 import { useServerInfo } from '../queries';
-import { AccountSettings } from './AccountSettings';
-
-const BrowserAiSettingsTab = lazy(() => import('./BrowserAiSettingsTab').then((m) => ({ default: m.BrowserAiSettingsTab })));
-const ControlsSettingsTab = lazy(() => import('./ControlsSettingsTab').then((m) => ({ default: m.ControlsSettingsTab })));
-import { useSupportPerks } from '../support/supportData';
-import { LockedSwatch } from '../support/SupporterPicks';
-import { owns } from '../support/supportModel';
 import styles from './SettingsDialog.module.css';
 
-registerMessages(messages);
+const ControlsSettingsTab = lazy(() => import('./ControlsSettingsTab').then((m) => ({ default: m.ControlsSettingsTab })));
 
-// the locker loads with the tab: it's Career's, and draws card backs and art
-const CosmeticsSettings = lazy(() => import('../career/CosmeticsLocker'));
+registerMessages(messages);
 
 
 const PLAY_STYLES = [
@@ -66,29 +54,8 @@ export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
   const t = useT();
   const peekKey = formatBind(useKeybinds((state) => state.binds.peekCard.primary)) || t('settings.controls.action.peekCard');
   const serverInfo = useServerInfo().data;
-  // the Account tab: servers with accounts only
-  const accounts = serverInfo?.accounts === true;
   const tokenChoices = useTokenArt((state) => state.choices);
   const chooseToken = useTokenArt((state) => state.choose);
-  const career = serverInfo?.career === true;
-  // the Rust engine opt-in: servers that offer it only
-  const rustEngine = serverInfo?.rustEngine === true;
-  // progression shows or hides per account, on every device (B283, B312)
-  const careerState = useQuery<CareerState>({ queryKey: ['career', 'state'], queryFn: () => api.careerState(), enabled: career && accounts });
-  const showProgress = careerState.data?.profile ? careerState.data.profile.showProgress !== false : null;
-  const queryClient = useQueryClient();
-  async function setShowProgress(show: boolean) {
-    const profile = await api.careerShowProgress(show);
-    queryClient.setQueryData<CareerState>(['career', 'state'], (state) => ({ ...(state ?? { enabled: true }), profile }));
-  }
-  // a link inside (a locked cosmetic, to the support page) leaves for another screen: the dialog goes with it
-  const path = useLocation().pathname;
-  const shownAt = useRef(path);
-  useEffect(() => {
-    if (path === shownAt.current) return;
-    shownAt.current = path;
-    if (open) onOpenChange(false);
-  }, [path, open, onOpenChange]);
 
   const notifyOn = { ...DEFAULT_NOTIFY_ON, ...settings.notifyOn };
   const toggle = (key: keyof PlaySettings) => (
@@ -101,8 +68,7 @@ export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
       footer={(
         <>
           <span className={styles.version}>
-            <CommitStamp prefix={APP_NAME} serverCommit={serverInfo?.commit} serverVersion={serverInfo?.version} />{' '}
-            <WhatsNewLink />
+            <CommitStamp prefix={APP_NAME} serverCommit={serverInfo?.commit} serverVersion={serverInfo?.version} />
           </span>
           <Button variant="quiet" onClick={() => update({ ...DEFAULT_SETTINGS, avatarId: settings.avatarId, flag: settings.flag, locale: settings.locale, matCloth: settings.matCloth, matArt: settings.matArt, matCard: settings.matCard, cardBack: settings.cardBack })}>
             {t('settings.restore')}
@@ -121,10 +87,7 @@ export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
           <Tabs.Trigger value="sound" className={styles.trigger}>{t('settings.tab.sound')}</Tabs.Trigger>
           <Tabs.Trigger value="alerts" className={styles.trigger}>{t('settings.tab.alerts')}</Tabs.Trigger>
           <Tabs.Trigger value="import" className={styles.trigger}>{t('settings.tab.import')}</Tabs.Trigger>
-          <Tabs.Trigger value="browserAi" className={styles.trigger}>Browser AI</Tabs.Trigger>
           <Tabs.Trigger value="language" className={styles.trigger}>{t('settings.tab.language')}</Tabs.Trigger>
-          {accounts && <Tabs.Trigger value="cosmetics" className={styles.trigger}>{t('settings.tab.cosmetics')}</Tabs.Trigger>}
-          {accounts && <Tabs.Trigger value="account" className={styles.trigger}>{t('settings.tab.account')}</Tabs.Trigger>}
         </Tabs.List>
 
         <Tabs.Content value="play" className={styles.panel}>
@@ -142,11 +105,6 @@ export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
               })}
             </div>
           </div>
-          {rustEngine && (
-            <Row label={<>{t('settings.rustEngine')} <span className={styles.beta}>{t('settings.beta')}</span></>} detail={t('settings.rustEngine.detail')}>
-              {toggle('rustEngine')}
-            </Row>
-          )}
           <Row label={t('settings.autoPass')} detail={t('settings.autoPass.detail')}>{toggle('autoPass')}</Row>
           <Row label={t('settings.theirTurn')} detail={t('settings.theirTurn.detail')}>{toggle('abilitiesOnTheirTurn')}</Row>
           <Row label={t('settings.skipCombat')} detail={t('settings.skipCombat.detail')}>{toggle('autoSkipCombat')}</Row>
@@ -283,7 +241,6 @@ export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
               <option value="still">{t('settings.cardStyleFx.still')}</option>
             </select>
           </Row>
-          {DEVICE_PICTURES && <PictureStoreRow />}
         </Tabs.Content>
 
         <Tabs.Content value="playmat" className={styles.panel}>
@@ -291,7 +248,7 @@ export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
         </Tabs.Content>
 
         <Tabs.Content value="tokens" className={styles.panel}>
-          <p className={styles.intro}>{t('settings.tokens.intro')}{accounts ? '' : ` ${t('settings.tokens.local')}`}</p>
+          <p className={styles.intro}>{t('settings.tokens.intro')} {t('settings.tokens.local')}</p>
           <TokenArtPicker choices={tokenChoices} onChoose={chooseToken} />
         </Tabs.Content>
 
@@ -350,42 +307,10 @@ export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
           </Row>
           <Row label={t('settings.importantCues')} detail={t('settings.importantCues.detail')}>{toggle('importantCuesOnly')}</Row>
           <Row label={t('settings.triggerSounds')} detail={t('settings.triggerSounds.detail')}>{toggle('triggerSounds')}</Row>
-          {showProgress !== null && (
-            <Row label={t('settings.showProgress')} detail={t('settings.showProgress.detail')}>
-              <Switch checked={showProgress} onChange={(value) => void setShowProgress(value)} />
-            </Row>
-          )}
-          {settings.careerOptIn && (
-            <>
-              <Row label={t('settings.careerMusic')} detail={t('settings.careerMusic.detail')}>{toggle('careerMusic')}</Row>
-              <Row label={t('settings.musicVolume')}>
-                <div className={styles.volume}>
-                  <input
-                    type="range"
-                    min={0}
-                    max={1}
-                    step={0.05}
-                    value={settings.musicVolume}
-                    disabled={!settings.sound || !settings.careerMusic}
-                    onChange={(event) => update({ musicVolume: Number(event.target.value) })}
-                    aria-label={t('settings.musicVolume.label')}
-                    aria-valuetext={formatNumber(settings.musicVolume, { style: 'percent' })}
-                  />
-                  <span aria-hidden="true">{formatNumber(settings.musicVolume, { style: 'percent' })}</span>
-                </div>
-              </Row>
-            </>
-          )}
         </Tabs.Content>
 
         <Tabs.Content value="import" className={styles.panel}>
           <Bookmarklet />
-        </Tabs.Content>
-
-        <Tabs.Content value="browserAi" className={styles.panel}>
-          <Suspense fallback={null}>
-            <BrowserAiSettingsTab />
-          </Suspense>
         </Tabs.Content>
 
         <Tabs.Content value="language" className={styles.panel}>
@@ -408,19 +333,6 @@ export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
           </Suspense>
         </Tabs.Content>
 
-        {accounts && (
-          <Tabs.Content value="cosmetics" className={styles.panel}>
-            <Suspense fallback={null}>
-              <CosmeticsSettings />
-            </Suspense>
-          </Tabs.Content>
-        )}
-
-        {accounts && (
-          <Tabs.Content value="account" className={styles.panel}>
-            <AccountSettings />
-          </Tabs.Content>
-        )}
       </Tabs.Root>
     </Dialog>
   );
@@ -568,22 +480,6 @@ function PlaymatSettings() {
   const [name, setName] = useState(settings.matCard?.name ?? '');
   const [problem, setProblem] = useState<string | null>(null);
   const listId = useId();
-  // Career cloths show once unlocked (the level track lists the unlocks; the Career screens share this query), whether
-  // or not Career was opened in this browser
-  const progression = useServerInfo().data?.career === true;
-  const levels = useQuery({ queryKey: ['career', 'levels'], queryFn: () => api.careerLevels(), enabled: progression, staleTime: 30_000 });
-  const unlocks = levels.data?.unlocks;
-  // the Patron cloth is a thank-you for supporting the server: shown once owned, and as a quiet teaser where the server
-  // takes support
-  const accounts = useServerInfo().data?.accounts === true;
-  const support = useServerInfo().data?.support === true;
-  const perks = useSupportPerks();
-  const owned = perks.data?.perks;
-  const cloths = useMemo(
-    () => MAT_CLOTHS.filter((cloth) => (cloth.career ? !!unlocks?.some((unlock) => unlock.kind === 'playmat' && unlock.id === cloth.id) : cloth.perk ? owns(owned, 'playmat', cloth.id) : true)),
-    [unlocks, owned],
-  );
-  const teasers = accounts && support && perks.isSuccess ? MAT_CLOTHS.filter((cloth) => cloth.perk && !owns(owned, 'playmat', cloth.id)) : [];
   const typed = name.trim();
   const suggestions = useQuery({
     queryKey: ['playmat-names', typed.toLowerCase()],
@@ -608,30 +504,20 @@ function PlaymatSettings() {
       <Row label={t('settings.playmat.cloth')} detail={t('settings.playmat.cloth.detail')}>
         <div className={styles.cloths}>
           <div className={styles.cloths} role="radiogroup" aria-label={t('settings.playmat.cloth')}>
-            {cloths.map((cloth) => (
+            {MAT_CLOTHS.map((cloth) => (
               <button
                 key={cloth.id}
                 type="button"
                 role="radio"
                 aria-checked={settings.matCloth === cloth.id}
                 aria-label={t(`settings.playmat.cloth.${cloth.id}` as MessageKey)}
-                title={cloth.career || cloth.perk
-                  ? `${t(`settings.playmat.cloth.${cloth.id}` as MessageKey)} · ${t(cloth.career ? 'settings.playmat.cloth.career' : 'settings.playmat.cloth.perk')}`
-                  : t(`settings.playmat.cloth.${cloth.id}` as MessageKey)}
+                title={t(`settings.playmat.cloth.${cloth.id}` as MessageKey)}
                 className={styles.cloth}
                 style={clothSwatch(cloth)}
                 onClick={() => update({ matCloth: cloth.id })}
               />
             ))}
           </div>
-          {teasers.map((cloth) => (
-            <LockedSwatch
-              key={cloth.id}
-              label={`${t(`settings.playmat.cloth.${cloth.id}` as MessageKey)} · ${t('settings.playmat.cloth.perk')}`}
-              className={styles.cloth}
-              style={clothSwatch(cloth)}
-            />
-          ))}
         </div>
       </Row>
       <Row label={t('settings.playmat.art')} detail={t('settings.playmat.art.detail')}>
@@ -697,36 +583,6 @@ function PlaymatSettings() {
         </div>
       </div>
     </>
-  );
-}
-
-/** The Android app's stored card pictures: how much room they take, and a way to free it. */
-function PictureStoreRow() {
-  const t = useT();
-  const stats = useQuery({ queryKey: ['pictureStore'], queryFn: pictureStoreStats });
-  const [clearing, setClearing] = useState(false);
-  const megabytes = Math.round((stats.data?.bytes ?? 0) / (1024 * 1024));
-  return (
-    <Row
-      label={t('settings.pictureStore')}
-      detail={stats.data ? t('settings.pictureStore.detail', { count: formatNumber(stats.data.files), size: formatNumber(megabytes) }) : undefined}
-    >
-      <Button
-        variant="print"
-        size="sm"
-        busy={clearing}
-        disabled={!stats.data?.files}
-        onClick={() => {
-          setClearing(true);
-          void clearPictureStore().finally(() => {
-            setClearing(false);
-            void stats.refetch();
-          });
-        }}
-      >
-        {t('settings.pictureStore.clear')}
-      </Button>
-    </Row>
   );
 }
 

@@ -9,7 +9,6 @@ import { useCardInfo } from '../decks/cardInfo';
 import { groupOf } from '../decks/deckModel';
 import { MatchScore } from '../match/MatchScore';
 import { useLongPress } from '../match/useLongPress';
-import { lessonsFor, useCareerLessons } from '../stores/careerLessons';
 import { useEvents, type ConstructState } from '../stores/events';
 import { registerMessages, useT } from '../i18n';
 import eventMessages from '../i18n/en/events';
@@ -108,8 +107,6 @@ function Builder({ construct }: { construct: ConstructState }) {
   const minimum = construct.limited ? 40 : Math.min(60, startSize);
 
   const wire = useMemo(() => toDeckLists(pool, main, construct.limited ? basics : null), [pool, main, basics, construct.limited]);
-  const lessons = lessonsFor(useCareerLessons((state) => state.plan), construct.tableId);
-  const lesson = construct.kind === 'sideboard' ? lessons?.sideboard ?? null : null;
 
   // keep the server's copy current, so a timeout submits what's on screen
   useEffect(() => {
@@ -131,7 +128,7 @@ function Builder({ construct }: { construct: ConstructState }) {
   };
 
   return (
-    <div ref={setScreenEl} className={[styles.screen, lesson ? styles.screenLesson : ''].join(' ')}>
+    <div ref={setScreenEl} className={styles.screen}>
       <header className={styles.top}>
         <div>
           <h1 className={styles.title}>{construct.kind === 'construct' ? 'Build your deck' : 'Adjust your deck'}</h1>
@@ -162,7 +159,6 @@ function Builder({ construct }: { construct: ConstructState }) {
           )}
         </div>
       </header>
-      {lesson && <SideboardLesson text={lesson} />}
       {construct.kind === 'sideboard' && !construct.limited && (
         <SideboardPlanBar
           deckName={construct.deck.name}
@@ -373,15 +369,4 @@ function suggestLands(deck: PoolCard[], info: ReadonlyMap<string, CardView>, wan
   const order = [...BASICS].sort((a, b) => symbols[b.name] - symbols[a.name]);
   for (let i = 0; given < lands; i++, given++) result[order[i % order.length].name]++;
   return result;
-}
-
-/** A school's word on sideboarding, between the games of its best-of-three final. */
-function SideboardLesson({ text }: { text: string }) {
-  const t = useT();
-  return (
-    <aside className={styles.lesson} aria-label={t('match.lesson.sideboard')}>
-      <b>{t('match.lesson.sideboard')}</b>
-      <p>{text}</p>
-    </aside>
-  );
 }

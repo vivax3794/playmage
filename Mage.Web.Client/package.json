@@ -5,13 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "dev:server": "cd ../Mage.Server/release && mvn -f ../../pom.xml -pl Mage.Server -am -DskipTests install && mvn -f ../../pom.xml -pl Mage.Server -Dexec.mainClass=mage.server.Main -Dexec.cleanupDaemonThreads=false exec:java",
-    "dev:all": "bash scripts/dev-with-server.sh",
-    "dev:kill": "bash scripts/kill-dev-servers.sh",
     "build": "tsc -b && vite build",
-    "build:browser-ai-wasm": "bash scripts/build-browser-ai-wasm.sh",
-    "android:build": "tsc -b && vite build --mode android && cap sync android",
-    "android": "npm run android:build && cd android && ./gradlew assembleRelease",
     "size": "node scripts/check-bundle-size.mjs",
     "test": "vitest run && npm run test:a11y",
     "test:a11y": "node scripts/check-accessibility.mjs",
@@ -20,15 +14,12 @@
     "test:e2e:app": "MAGE_E2E_REQUIRE_SERVER=1 playwright test e2e/app- --project=chromium-desktop --workers=1",
     "test:e2e:import": "MAGE_E2E_REQUIRE_SERVER=1 playwright test e2e/deck-import.spec.ts --project=chromium-desktop --workers=1",
     "lint": "eslint . --max-warnings 0",
-    "perf": "bash ../ops/perf/perf.sh",
     "preview": "vite preview",
     "test:unit": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc -b"
   },
   "dependencies": {
-    "@capacitor/android": "8.5.2",
-    "@capacitor/core": "8.5.2",
     "@fontsource/barlow": "^5.3.0",
     "@fontsource/barlow-condensed": "^5.3.0",
     "@radix-ui/react-dialog": "^1.2.0",
@@ -46,7 +37,6 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.13.0",
-    "@capacitor/cli": "8.5.2",
     "@eslint/js": "^9.39.1",
     "@playwright/test": "^1.61.0",
     "@testing-library/dom": "^10.4.2",

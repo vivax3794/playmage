@@ -3,14 +3,14 @@ import { describe, expect, test, vi } from 'vitest';
 import { MatPrint } from './MatPrint';
 
 // stand-ins that say which picture the mat would show
-vi.mock('../career/Art', () => ({ Art: ({ id }: { id: string }) => <div data-testid="painting">{id}</div> }));
+vi.mock('../looks/Art', () => ({ Art: ({ id }: { id: string }) => <div data-testid="painting">{id}</div> }));
 vi.mock('../ui/MatPrint', () => ({ MatPrint: ({ card }: { card: { name?: string } | null }) => <div data-testid="print">{card?.name ?? 'none'}</div> }));
 
 const cloth = { id: 'mat-tavern', career: true } as never;
 const card = { name: 'The Tabernacle at Pendrell Vale' } as never;
 
 describe('MatPrint', () => {
-  test('an equipped Career playmat shows its painting over the deck print', () => {
+  test('a painted playmat shows its painting over the deck print', () => {
     render(<MatPrint cloth={cloth} card={card} enabled />);
     expect(screen.getByTestId('painting').textContent).toBe('mat-tavern');
   });

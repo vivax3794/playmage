@@ -1,11 +1,11 @@
 import type { CardImageRef } from '../../core/images/imageLinks';
-import { Art } from '../career/Art';
+import { Art } from '../looks/Art';
 import { MatPrint as CardPrint } from '../ui/MatPrint';
 import type { MatCloth } from './playmats';
 import styles from './MatPrint.module.css';
 
 /**
- * While mat art is enabled: an equipped Career painting, or the deck print when painted art is off or unavailable. A
+ * While mat art is enabled: the cloth's painting, or the deck print when painted art is off or unavailable. A
  * card the player picked for their mat (Settings: mat art, a card) wins over the painting; the cloth keeps its colours.
  */
 export function MatPrint({ cloth, card, enabled, chosenCard = false }: {

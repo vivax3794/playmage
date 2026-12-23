@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { CardImageRef } from '../../core/images/imageLinks';
 import { useSession } from '../stores/session';
 import { useSettings } from '../stores/settings';
-import { rememberLook } from '../support/supportData';
+import { useLooks } from '../looks/looks';
 import { usePrintingFavorites } from './printingFavorites';
 import { PrintingPicker } from './PrintingPicker';
 
@@ -20,7 +20,7 @@ describe('PrintingPicker', () => {
     usePrintingFavorites.getState().reset();
     useSession.setState({ phase: 'signedIn', userName: 'IZZAKAR' });
     useSettings.getState().update({ paintedArt: true, cardStyles: 'all' });
-    rememberLook({ name: 'IZZAKAR', cardStyles: { Brainstorm: 'full-art-brainstorm' } });
+    useLooks.setState({ mine: { cardStyles: { Brainstorm: 'full-art-brainstorm' } } });
   });
 
   afterEach(() => {

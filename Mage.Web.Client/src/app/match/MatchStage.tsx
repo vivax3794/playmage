@@ -1,6 +1,6 @@
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { Menu } from 'lucide-react';
-import { Fragment, lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { GameSession, GameSessionState } from '../../core/game/gameSession';
 import type { Command } from '../../core/game/interaction';
@@ -31,8 +31,6 @@ import { NO_OFF_ZONE_HOLD, nextOffZoneHold, offZonePlayables, type OffZoneHold }
 import { predict, withPredictedAttack, withPrediction } from '../../core/game/prediction';
 import type { CardView, ChatMessage, GameView, PlayerAction, PlayerLook, PlayerView } from '../../protocol/generated/views';
 import { rosterOf, sleeveFor, SLEEVE_COLORS, useDecks } from '../stores/decks';
-import { EngineBadge } from './EngineBadge';
-import { engineOf } from './engine';
 import { useT, type Translate } from '../i18n';
 import { useAutoAnswers } from '../stores/autoAnswers';
 import { useEvents } from '../stores/events';
@@ -41,7 +39,6 @@ import { useGames } from '../stores/games';
 import { usePlay } from '../stores/play';
 import { clampAiActionDelay, useAutomation, useSettings } from '../stores/settings';
 import { useManaPaymentSettings } from './useManaPaymentSettings';
-import { progressionShown } from '../career/progressionEvents';
 import { notify } from '../stores/toasts';
 import { blockWarning } from '../../core/game/blockRequirements';
 import { Button } from '../ui/Button';
@@ -64,14 +61,10 @@ import { attackerTargetNames, combatArrows, defenderColorMap, stackLeads } from 
 import { buildBoard, cardKey, fitRow, type PermanentGroup, type PlayerBoard } from './boardModel';
 import { CardDetail } from './CardDetail';
 import { Coach } from './Coach';
-import { LessonCoach } from './LessonCoach';
 import { CardZoom } from './CardZoom';
 import { CombatPreview } from './CombatPreview';
 import { DamageAssigner } from './DamageAssigner';
 import { damageCorner, useDamageSplit } from './useDamageSplit';
-import { EmoteBubbles } from './EmoteBubbles';
-import { EmoteButton } from './emotes/EmoteButton';
-import { useOpponentVoice } from './useOpponentVoice';
 import { useRevealedHands } from './useRevealedHands';
 import { setCardMotion, useFlipOrigin } from './flip';
 import { GameLog } from './GameLog';
@@ -116,19 +109,11 @@ import { LandStyleContext } from '../ui/landStyles';
 import { mergeChoices, TokenArtContext, type TokenChoices } from '../ui/tokenArt';
 import { useTokenArt } from '../stores/tokenArt';
 import { useCosmetics } from '../ui/cosmeticsCatalog';
-import { usePlayerLooks } from '../support/supportData';
-import { opponentSleeve, playerSleeve } from '../support/supportModel';
-import { PracticeTools } from './PracticeTools';
-import { QuestTracker } from './QuestTracker';
-import { AdviceDialog } from './AdviceDialog';
-import { GameReview } from '../review/GameReview';
-import { WhatIfDialog } from '../solo/WhatIfDialog';
-import { refreshAssists, saveAndLeave, tryTurnAgain, useSoloAssists } from '../solo/soloData';
+import { opponentSleeve, playerSleeve, useLooks } from '../looks/looks';
 import { PhaseLadder } from './PhaseLadder';
 import { DefenderPicker } from './DefenderPicker';
 import { MiniPiles, Piles } from './Piles';
 import { PlayerPlate } from './PlayerPlate';
-import { PetSpot } from '../pets/PetSpot';
 import { SpectatorBar, WatcherCount } from './SpectatorBar';
 import { useWatchers } from './useWatchers';
 import { Reveals } from './Reveals';
@@ -139,17 +124,12 @@ import { useRightEdge } from './useRightEdge';
 import { matchLayout, type MatchLayout, type RowsPlacement } from './matchLayout';
 import styles from './MatchStage.module.css';
 
-// what a counted game paid, on the game-over screen (B277); loads only when a game ends
-const RewardsBeat = lazy(() => import('../career/RewardsBeat'));
-
 const EMPTY: ReadonlySet<string> = new Set();
 const ignore = () => undefined;
 const NO_CARDS: readonly CardView[] = [];
 const NO_COMMANDERS: readonly CommanderStatus[] = [];
 /** stage pixels between your seat and the hand's fan */
 const HAND_SEAT_GAP = 24;
-/** wide: the quick-emote button beside your seat (48 and its gap); the hand keeps clear of it too */
-const EMOTE_BUTTON_ROOM = 58;
 
 /**
  * The view's combat groups, with attackers still aimed at the planeswalker or battle they attacked once it has left
@@ -345,10 +325,11 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
   const showingControlledHand = !!control && (
     activeHandOverride === 'controlled' ? true : activeHandOverride === 'mine' ? false : defaultShowControlled
   );
+  const controlledId = control?.player.playerId;
   const onSwitchHand = useCallback(() => {
-    if (!control?.player.playerId) return;
-    setHandOverride({ targetId: control.player.playerId, mode: showingControlledHand ? 'mine' : 'controlled' });
-  }, [control?.player.playerId, showingControlledHand]);
+    if (!controlledId) return;
+    setHandOverride({ targetId: controlledId, mode: showingControlledHand ? 'mine' : 'controlled' });
+  }, [controlledId, showingControlledHand]);
   const actingBoard = useMemo(
     () => (acting ? board.opponents.find((one) => one.player.playerId === acting.player.playerId) ?? null : board.me?.isMe ? board.me : null),
     [acting, board.opponents, board.me],
@@ -455,7 +436,6 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
   const [lastBlocker, setLastBlocker] = useState<string | null>(null);
   // likewise the attacker, when the server asks what it attacks
   const [lastAttacker, setLastAttacker] = useState<string | null>(null);
-  const [reviewing, setReviewing] = useState(false);
   const onClick = useCallback((id: string) => {
     const recipient = damageSplit?.assignment.recipients.findIndex((candidate) => candidate.id === id) ?? -1;
     if (damageSplit && recipient >= 0) {
@@ -549,40 +529,14 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
   useGameCues(state, myId, !!autoPassing);
   // the server forgets standing answers with the game
   useEffect(() => () => useAutoAnswers.getState().forgetGame(state.gameId), [state.gameId]);
-  // the players' own looks (servers with accounts), refreshed during the match so late uploads reach every seat
-  const playerNames = (view?.players ?? []).map((player) => player.name).join('\n');
-  const looks = usePlayerLooks(playerNames.split('\n'), true);
-  const lookOf = useCallback((player: PlayerView | undefined): PlayerLook | undefined => (player?.name ? looks[player.name.trim().toLowerCase()] ?? undefined : undefined), [looks]);
-  // Phase 6 Pet Bond Tier 2+: reactive table emotes on Commander cast, clutch low-life survival, or match win
-  const myLook = lookOf(board.me?.player);
-  const myBondTier = myLook?.petTier ?? 1;
-  const myLife = board.me?.player.life;
-  const myCommandersOnBoard = useMemo(
-    () => (myId ? (commanders.get(myId) ?? []).filter((c) => c.zone === 'battlefield').map((c) => c.id).sort().join(',') : ''),
-    [commanders, myId],
+  // the looks chosen in Settings: the player's own for their seat, the opponent look for every other
+  const myLook = useLooks((looks) => looks.mine);
+  const theirLook = useLooks((looks) => looks.theirs);
+  const mySeat = board.me?.isMe ? board.me.player.playerId : undefined;
+  const lookOf = useCallback(
+    (player: PlayerView | undefined): PlayerLook | undefined => (player ? (mySeat && player.playerId === mySeat ? myLook : theirLook) : undefined),
+    [mySeat, myLook, theirLook],
   );
-  const petTrackRef = useRef<{ life?: number; cmds: string; won: boolean }>({ life: undefined, cmds: '', won: false });
-  const [petReaction, setPetReaction] = useState<{ count: number; line?: string } | null>(null);
-  useEffect(() => {
-    const prev = petTrackRef.current;
-    let line: string | null = null;
-    if (myBondTier >= 2 && myLook?.pet) {
-      const won = Boolean(state.gameOver && /\bwon\b/i.test(state.gameOver));
-      if (won && !prev.won) {
-        line = 'Victory!';
-      } else if (myCommandersOnBoard && myCommandersOnBoard !== prev.cmds && myCommandersOnBoard.length > prev.cmds.length) {
-        line = 'Command!';
-      } else if (myLife !== undefined && prev.life !== undefined && prev.life > 3 && myLife > 0 && myLife <= 3) {
-        line = 'Hold on!';
-      }
-      prev.won = won;
-    }
-    prev.life = myLife;
-    prev.cmds = myCommandersOnBoard;
-    if (line) {
-      setPetReaction((current) => ({ count: (current?.count ?? 0) + 1, line }));
-    }
-  }, [myBondTier, myLook?.pet, myLife, myCommandersOnBoard, state.gameOver]);
   const mine = board.me?.isMe ? deckSleeves.mine : playerSleeve(lookOf(board.me?.player), deckSleeves.mine);
   const sleeves = useMemo(() => ({
     ...deckSleeves, mine,
@@ -604,29 +558,16 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
   // games inside an event lead back to the event; others back to Play
   const eventId = useEvents((events) => events.currentTournamentId);
   const returnPath = usePlay((play) => play.returnPath);
-  // Career matches come back through their rewards (the return path); any other counted game shows what it paid on
-  // the way out too, unless the player hid progression (B265, B312)
-  const career = !!returnPath?.startsWith('/career');
-  // the Rust host plays its games itself, with its own practice tools, advice and saves; a Career game never goes
-  // to it, so its counted hints and take-back stay Java's
-  const rustGame = engineOf(view) === 'rust';
   const vsAi = board.opponents.length > 0 && board.opponents.every((opponent) => opponent.player.isHuman === false);
-  useOpponentVoice(state, myId, career);
-  const rewardsAfter = mode === 'play' && !!state.gameOver && !eventId && !career
-    && !(vsAi && usePlay.getState().lastOptions.practice) && progressionShown();
-  // a match against people (not in an event or Career) was found on Tables, and leads back there
-  const vsPeople = mode === 'play' && !eventId && !career && board.opponents.length > 0 && !vsAi;
-  const exit = useCallback((rewards: boolean) => {
+  const exit = useCallback(() => {
     if (onLeave) {
       onLeave();
       return;
     }
     useGames.getState().close(state.gameId);
-    const back = eventId ? `/event/${eventId}` : vsPeople ? '/tables' : returnPath ?? '/';
-    navigate(rewards ? `/career/rewards?game=${encodeURIComponent(state.gameId)}&back=${encodeURIComponent(back)}` : back);
-  }, [navigate, state.gameId, eventId, returnPath, onLeave, vsPeople]);
-  // the rewards beat shows on the game-over screen itself (B277): leaving goes straight back, Details opens the screen
-  const leave = useCallback(() => exit(false), [exit]);
+    navigate(eventId ? `/event/${eventId}` : returnPath ?? '/tables');
+  }, [navigate, state.gameId, eventId, returnPath, onLeave]);
+  const leave = exit;
   const deckId = usePlay((play) => play.deckId);
   const playOpponentDecks = usePlay((play) => play.opponentDecks);
   // players see who is watching them too
@@ -638,7 +579,7 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
   }, [mode, state.endInfo]);
   const playAgain = useCallback(() => {
     const { lastOptions } = usePlay.getState();
-    exit(false);
+    exit();
     if (deckId) void usePlay.getState().playVsAi(deckId, lastOptions);
   }, [exit, deckId]);
 
@@ -815,8 +756,6 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
   }, [catalog, board.me, board.opponents, lookOf]);
 
   const [plateRef, plateRight] = useRightEdge();
-  // quick emotes (B298): players only, at their own seat
-  const emotes = mode === 'play' && !!board.me?.isMe;
 
   return (
     // basic lands show their players' land styles anywhere on the stage (B301, ui/landStyles.ts)
@@ -921,19 +860,6 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
                     commanderDamage={damageTaken(board.me.player)}
                     commanderDamageExpanded={cmdrExpanded}
                   />
-                  {myLook?.pet && (
-                    <div className={styles.myPet}>
-                      <PetSpot
-                        pet={myLook.pet}
-                        owner={board.me.player.name ?? ''}
-                        isMe={board.me.isMe}
-                        tier={myLook.petTier}
-                        style={myLook.petStyle}
-                        reaction={petReaction}
-                      />
-                    </div>
-                  )}
-                  {emotes && <EmoteButton gameId={state.gameId} />}
                 </div>
                 <div className={styles.myPiles} style={layout.myPiles}>
                   <Piles
@@ -1000,7 +926,7 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
                 libraryOrigin={`library:${board.me.player.playerId}`}
                 cardWidth={layout.handCard}
                 // wide: the fan keeps clear of your seat (it grows sideways with counters) and of the decision corner
-                clearLeft={layout.tall || !plateRight ? 0 : plateRight + HAND_SEAT_GAP + (emotes ? EMOTE_BUTTON_ROOM : 0)}
+                clearLeft={layout.tall || !plateRight ? 0 : plateRight + HAND_SEAT_GAP}
                 clearRight={layout.handClearRight}
               />
             )}
@@ -1057,9 +983,7 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
             <PlaneBanner view={view} playable={clickable} canAct={canAct && !awaitingServer} onRoll={onClick} />
             <SchemeBanner />
             <DieRollBanner />
-            <EmoteBubbles view={view} gameId={state.gameId} />
             {mode === 'play' && <Coach view={view ?? null} mode={choosingStarter ? 'panel' : interaction.mode} awaiting={awaitingServer} gameOver={!!state.gameOver} />}
-            {mode === 'play' && <LessonCoach gameId={state.gameId} view={view ?? null} mode={choosingStarter ? 'panel' : interaction.mode} awaiting={awaitingServer} gameOver={!!state.gameOver} />}
             <GameLog gameId={state.gameId} notices={state.notices} canChat={mode !== 'replay'} view={view} replayLog={replayLog} delayMs={state.broadcastDelayMs} inOrder={session.inOrder} />
             {mode === 'watch' && !view && state.broadcastDelayMs > 0 && (
               <p className={styles.delayNote} role="status">
@@ -1067,17 +991,9 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
               </p>
             )}
             {mode === 'play' && <WatcherCount watchers={watchers} className={styles.watchers} />}
-            <EngineBadge gameId={state.gameId} view={view} showNotice={mode === 'play' && !state.gameOver} />
             <GameMenu
-              gameId={state.gameId}
-              currentTurn={view?.turn}
               commanderToggle={hasCommanders ? { shown: cmdrShown, toggle: () => setCmdrExpanded(!cmdrShown) } : null}
-              quests={mode === 'play' && !state.gameOver}
-              practice={mode === 'play' && !state.gameOver && !career && board.opponents.length > 0 && board.opponents.every((opponent) => opponent.player.isHuman === false)}
-              solo={mode === 'play' && !state.gameOver && !career && !eventId && vsAi && (view?.turn ?? 0) > 0}
-              careerAssists={mode === 'play' && !state.gameOver && career && !rustGame && !eventId && vsAi && (view?.turn ?? 0) > 0}
               vsAi={vsAi}
-              onSaved={() => exit(false)}
               canConcede={canAct}
               onConcede={() => onCommand({ type: 'action', action: 'CONCEDE' })}
               onLeave={leave}
@@ -1176,20 +1092,13 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
                 endInfo={state.endInfo}
                 myName={board.me?.player.name ?? null}
                 onLeave={leave}
-                leaveLabel={eventId ? 'Back to the event' : career ? 'Back to Career' : vsPeople ? t('match.end.backToTables') : 'Back to Play'}
+                leaveLabel={eventId ? 'Back to the event' : t('match.end.backToTables')}
                 // a rematch is only dealt against the computer; people go back to Tables
                 onPlayAgain={mode === 'play' && deckId && !eventId && vsAi ? playAgain : undefined}
-                onReview={mode === 'play' && vsAi && board.me ? () => setReviewing(true) : undefined}
                 onViewLog={() => useMatchUi.getState().toggleLog(true)}
-                rewards={rewardsAfter ? <Suspense fallback={null}><RewardsBeat gameId={state.gameId} onDetails={() => exit(true)} /></Suspense> : undefined}
                 stamps={stamps}
                 opponentDecks={vsAi && deckId ? playOpponentDecks : undefined}
               />
-            )}
-            {reviewing && (
-              <Dialog open onOpenChange={(open) => !open && setReviewing(false)} title="Game review" width="lg">
-                <GameReview gameId={state.gameId} me={board.me?.player.name ?? null} onNavigate={() => setReviewing(false)} />
-              </Dialog>
             )}
             <CardZoom large={spectating && largeZoom} big={bigZoom} view={view} attackTargets={attackTargetNames} lastKnown={state.lastKnown} />
             <CardDetail view={view} extra={pickerCards ?? viewer?.cards ?? NO_CARDS} sleeveOf={sleeveOf} attacking={attacking} blocking={blocking} />
@@ -1322,7 +1231,7 @@ function OpponentSide({ board, index, count, fieldSlot, sleeve, handCount, revea
     <>
       {place && <Battlefield board={board} sleeve={sleeve} place={place} {...row} />}
       {plateStyle && (
-        <div className={[styles.theirPlate, count > 1 ? styles.seat : '', look?.pet && count === 1 ? styles.withPet : ''].join(' ')} style={plateStyle}>
+        <div className={[styles.theirPlate, count > 1 ? styles.seat : ''].join(' ')} style={plateStyle}>
           <PlayerPlate
             player={player}
             isMe={false}
@@ -1338,11 +1247,6 @@ function OpponentSide({ board, index, count, fieldSlot, sleeve, handCount, revea
             outOfRange={outOfRange}
             look={look}
           />
-          {look?.pet && count === 1 && (
-            <div className={styles.theirPet}>
-              <PetSpot pet={look.pet} owner={player.name ?? ''} isMe={false} tier={look.petTier} style={look.petStyle} />
-            </div>
-          )}
           {count > 1 && (
             <div className={styles.theirMini}>
               <MiniPiles player={player} sleeve={sleeve} commanders={commanders} commandFrame={look?.commandFrame} />
@@ -1426,16 +1330,6 @@ const CONFIRM = {
     description: 'You concede this game and the rest of the match. You can\'t undo it.',
     action: 'Leave match',
   },
-  fork: {
-    title: 'Try this turn again?',
-    description: 'A new game starts from the start of this turn, with the same cards in the same places and the same draws to come. You leave this one.',
-    action: 'Start the turn again',
-  },
-  save: {
-    title: 'Save and leave?',
-    description: 'The game is kept as it was at the start of this turn. Resume it from Home whenever you like.',
-    action: 'Save and leave',
-  },
   rollback: {
     title: 'Go back to the start of this turn?',
     description: 'Every other player must agree; a game against the computer goes back at once.',
@@ -1446,29 +1340,13 @@ const CONFIRM = {
     description: 'The game goes back to the start of this turn at once. Against the computer you can take back as often as you like.',
     action: 'Take it back',
   },
-  takeBack: {
-    title: 'Take back this turn?',
-    description: 'A new game starts from the start of this turn, with the same cards and the same draws to come. You get one take-back a Career game, and the game then pays half and counts for no quests.',
-    action: 'Take it back',
-  },
 } as const;
 
-function GameMenu({ gameId, currentTurn, commanderToggle, quests, practice, solo, careerAssists, vsAi, onSaved, canConcede, onConcede, onLeave, rollback }: {
-  gameId: string;
-  currentTurn?: number;
+function GameMenu({ commanderToggle, vsAi, canConcede, onConcede, onLeave, rollback }: {
   /** Commander games: toggle commander damage chips across every seat */
   commanderToggle: { shown: boolean; toggle(): void } | null;
-  /** playing (not watching or replaying) a game still running: the player's quests and what this game added */
-  quests: boolean;
-  /** a Career game against the computer, past the first turn: counted hints and one take-back, where the mode allows */
-  careerAssists: boolean;
   /** every opponent is the computer */
   vsAi: boolean;
-  /** a game against the computer only: the practice tools are on offer */
-  practice: boolean;
-  /** free play against the computer, past the first turn: advice, a fresh try at the turn, save and leave */
-  solo: boolean;
-  onSaved(): void;
   canConcede: boolean;
   onConcede(): void;
   onLeave(): void;
@@ -1479,38 +1357,15 @@ function GameMenu({ gameId, currentTurn, commanderToggle, quests, practice, solo
   const t = useT();
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const { settingsOpen, setSettingsOpen } = useShellUi();
-  const [practiceOpen, setPracticeOpen] = useState(false);
-  const [adviceOpen, setAdviceOpen] = useState(false);
-  const [whatIfOpen, setWhatIfOpen] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
   const copy = confirming ? CONFIRM[confirming] : null;
-  const assists = useSoloAssists(gameId, careerAssists).data;
-  async function soloAction(choice: 'fork' | 'save' | 'takeBack') {
-    try {
-      if (choice === 'takeBack') {
-        await tryTurnAgain(gameId, true);
-        notify('Take back', 'A new game starts from the start of this turn.');
-      } else if (choice === 'fork') {
-        await tryTurnAgain(gameId);
-        notify('Try again', 'A new game starts from the start of this turn.');
-      } else {
-        await saveAndLeave(gameId);
-        notify('Saved', 'Resume the game from Home.');
-        onSaved();
-      }
-    } catch (failure) {
-      notify(choice === 'fork' ? 'Try again' : choice === 'takeBack' ? 'Take back' : 'Save', failure instanceof Error ? failure.message : String(failure), 'error');
-    }
-  }
   return (
     <div className={styles.menu}>
-      <DropdownMenu.Root open={menuOpen} onOpenChange={setMenuOpen}>
+      <DropdownMenu.Root>
         <DropdownMenu.Trigger className={styles.menuButton} aria-label="Game menu">
           <Menu size={24} />
         </DropdownMenu.Trigger>
         <DropdownMenu.Portal>
           <DropdownMenu.Content className={styles.menuContent} align="end" sideOffset={8}>
-            {quests && <QuestTracker gameId={gameId} open={menuOpen} />}
             {commanderToggle && (
               <DropdownMenu.Item className={styles.menuItem} onSelect={commanderToggle.toggle}>
                 {t(commanderToggle.shown ? 'match.menu.commanderDamageHide' : 'match.menu.commanderDamageShow')}
@@ -1518,29 +1373,6 @@ function GameMenu({ gameId, currentTurn, commanderToggle, quests, practice, solo
             )}
             <DropdownMenu.Item className={styles.menuItem} onSelect={() => setSettingsOpen(true)}>Settings</DropdownMenu.Item>
             <DropdownMenu.Item className={styles.menuItem} onSelect={() => setShortcutsOpen(true)}>{t('match.shortcuts.title')}</DropdownMenu.Item>
-            {practice && (
-              <DropdownMenu.Item className={styles.menuItem} onSelect={() => setPracticeOpen(true)}>Practice tools</DropdownMenu.Item>
-            )}
-            {practice && (
-              <DropdownMenu.Item className={styles.menuItem} onSelect={() => setAdviceOpen(true)}>Ask the AI</DropdownMenu.Item>
-            )}
-            {careerAssists && assists?.hints && (
-              <DropdownMenu.Item className={styles.menuItem} onSelect={() => setAdviceOpen(true)}>
-                Ask for a hint ({assists.hintsLeft ?? 0} left)
-              </DropdownMenu.Item>
-            )}
-            {careerAssists && assists?.takeBack && (
-              <DropdownMenu.Item className={styles.menuItem} onSelect={() => setConfirming('takeBack')}>Take back this turn</DropdownMenu.Item>
-            )}
-            {solo && (
-              <DropdownMenu.Item className={styles.menuItem} onSelect={() => setConfirming('fork')}>Try this turn again</DropdownMenu.Item>
-            )}
-            {solo && (
-              <DropdownMenu.Item className={styles.menuItem} onSelect={() => setWhatIfOpen(true)}>Play an earlier turn…</DropdownMenu.Item>
-            )}
-            {solo && (
-              <DropdownMenu.Item className={styles.menuItem} onSelect={() => setConfirming('save')}>Save and leave</DropdownMenu.Item>
-            )}
             {rollback && (
               <DropdownMenu.Item
                 className={styles.menuItem}
@@ -1562,18 +1394,6 @@ function GameMenu({ gameId, currentTurn, commanderToggle, quests, practice, solo
       </DropdownMenu.Root>
       <KeyboardShortcuts open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
       <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
-      {practice && <PracticeTools gameId={gameId} open={practiceOpen} onOpenChange={setPracticeOpen} />}
-      {practice && <AdviceDialog gameId={gameId} open={adviceOpen} onOpenChange={setAdviceOpen} />}
-      {solo && <WhatIfDialog gameId={gameId} open={whatIfOpen} onOpenChange={setWhatIfOpen} currentTurn={currentTurn} />}
-      {careerAssists && !practice && (
-        <AdviceDialog
-          gameId={gameId}
-          open={adviceOpen}
-          onOpenChange={setAdviceOpen}
-          counted={{ hintsLeft: assists?.hintsLeft ?? 0 }}
-          onUsed={() => refreshAssists(gameId)}
-        />
-      )}
       <Dialog
         open={confirming !== null}
         onOpenChange={(open) => !open && setConfirming(null)}
@@ -1591,7 +1411,6 @@ function GameMenu({ gameId, currentTurn, commanderToggle, quests, practice, solo
                 if (choice === 'leave') onLeave();
                 else if (choice === 'concede') onConcede();
                 else if (choice === 'rollback' || choice === 'rollbackAi') rollback?.request();
-                else if (choice === 'fork' || choice === 'save' || choice === 'takeBack') void soloAction(choice);
               }}
             >
               {copy?.action}

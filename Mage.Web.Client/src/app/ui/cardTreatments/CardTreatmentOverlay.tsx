@@ -1,5 +1,5 @@
 import { useEffect, useRef, type CSSProperties } from 'react';
-import { useStill } from '../../career/motion';
+import { useStill } from '../../looks/motion';
 import { useTableLight } from './TableLightContext';
 import type { CardFinish, ResolvedLayerUrls } from './types';
 import styles from './CardTreatmentOverlay.module.css';

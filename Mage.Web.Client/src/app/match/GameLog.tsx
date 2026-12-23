@@ -8,7 +8,7 @@ import { parseDieRoll } from '../../core/game/dieRoll';
 import { explainLog } from '../../core/game/logRules';
 import type { GameNotice } from '../../core/game/gameSession';
 import {
-  buildLogRows, cardInk, collectCards, EMOTES, findLogCard, isEmote, mentionedCards, noticeEntry, parseChatMessage, presenceChange,
+  buildLogRows, cardInk, collectCards, EMOTES, findLogCard, mentionedCards, noticeEntry, parseChatMessage, presenceChange,
   recentTurnRows, type LogEntry, type LogIcon, type LogSegment,
 } from '../../core/game/gameLog';
 import type { CardView, ChatMessage, GameView } from '../../protocol/generated/views';
@@ -18,7 +18,7 @@ import { useSession } from '../stores/session';
 import { useSocial } from '../stores/social';
 import { IconButton } from '../ui/Button';
 import { PromptText } from '../ui/PromptText';
-import { useEmotes } from './emotes';
+import { useChatMute } from './chatMute';
 import { matchKeysBlocked } from './keyboard';
 import { useMatchUi } from './matchUi';
 import { usePresence } from './presence';
@@ -101,7 +101,6 @@ function useGameChat(
       setChatId(null);
       // after a new login the old session's membership is gone with it: leaving now would race the join again
       if (useSession.getState().loginCount !== loginCount) return;
-      useEmotes.getState().clear();
       usePresence.getState().clear();
       if (joined) api.chatLeave(joined).catch(() => undefined);
     };
@@ -133,9 +132,8 @@ function useGameChat(
         const presence = message.messageType === 'STATUS' ? presenceChange(entry.text) : null;
         if (presence) usePresence.getState().set(presence.name, presence.online);
         if (entry.tone !== 'chat') return;
-        const muted = !!useEmotes.getState().muted[gameId];
+        const muted = !!useChatMute.getState().muted[gameId];
         if (fromOther && muted) return;
-        if (entry.who && isEmote(entry.text)) useEmotes.getState().show(entry.who, entry.text);
         if (fromOther) setUnread((count) => count + 1);
       };
       // the game's own lines show with the board they belong to (pacing.ts): "X wins" after the swing that won it;
@@ -185,8 +183,8 @@ export function GameLog({ gameId, notices, canChat, view, replayLog, delayMs = 0
   const scope = useMatchUi((state) => state.logScope);
   const toggle = useMatchUi((state) => state.toggleLog);
   const setScope = useMatchUi((state) => state.setLogScope);
-  const muted = useEmotes((state) => !!state.muted[gameId]);
-  const toggleMute = useEmotes((state) => state.toggleMute);
+  const muted = useChatMute((state) => !!state.muted[gameId]);
+  const toggleMute = useChatMute((state) => state.toggleMute);
   const myName = useSession((state) => state.userName);
   const ignored = useSocial((state) => state.ignored);
   // every card seen this game, so lines about cards that left the table can still show them

@@ -19,7 +19,6 @@ function rules(css: string): { selector: string; body: string }[] {
 describe('pages outside the app shell', () => {
   // the body never scrolls (base.css): a page that scrolls itself must be exactly the window's height. With only a
   // min-height it grows with its content instead, overflow never kicks in, and the end of the page can't be reached
-  // (/admin, /about, /privacy and /terms all shipped like that once)
   test('a page that scrolls itself is not just at least the window tall', () => {
     const stuck: string[] = [];
     for (const file of cssFiles(src)) {
@@ -31,11 +30,5 @@ describe('pages outside the app shell', () => {
       }
     }
     expect(stuck).toEqual([]);
-  });
-
-  test('the admin console scrolls inside a window-high page', () => {
-    const page = rules(readFileSync(new URL('app/admin/AdminScreen.module.css', src), 'utf8')).find((rule) => rule.selector === '.page');
-    expect(page?.body).toMatch(/(^|[;\s])height:\s*100dvh/);
-    expect(page?.body).toMatch(/overflow-y:\s*auto/);
   });
 });

@@ -1,0 +1,9 @@
+/* Painted art: transparent pictures that keep their box and never catch the pointer. */
+
+.art {
+  display: block;
+  flex: none;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+}

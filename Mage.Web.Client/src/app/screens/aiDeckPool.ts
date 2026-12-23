@@ -1,11 +1,9 @@
 import { formatRules, isCommanderFormat } from '../../core/decks/formats';
 import { metaDecksFor, type MetaDeck, type MetaTier } from '../../core/decks/metaDecks';
-import type { SharedDeck } from '../../protocol/generated/views';
 import { META_PREFIX, type RosterDeck } from '../stores/decks';
 import type { RandomPool } from '../stores/play';
-import { sharedDeckId } from '../stores/sharedDecks';
 
-export type AiDeckCategory = 'all' | 'starter' | 'meta' | 'yours' | 'shared';
+export type AiDeckCategory = 'all' | 'starter' | 'meta' | 'yours';
 
 export interface AiDeckEntry {
   id: string;
@@ -15,7 +13,6 @@ export interface AiDeckEntry {
   formatLabel: string;
   tier?: MetaTier;
   colors: string[];
-  owner?: string;
   commander: boolean;
   setCode?: string;
   /** starters, format decks and saved decks participate in random AI selection */
@@ -41,13 +38,12 @@ export const EMPTY_AI_DECK_FILTER: AiDeckFilter = {
 };
 
 /**
- * Flatten every deck the AI can pilot (starters, format decks, saved decks, shared decks) into one searchable list
- * for the AI deck picker and random-pool controls (#383).
+ * Flatten every deck the AI can pilot (starters, format decks, saved decks) into one searchable list for the AI deck
+ * picker and random-pool controls (#383).
  */
-export function buildAiDeckEntries({ roster, metaDecks, shared = [], commanderOnly = false }: {
+export function buildAiDeckEntries({ roster, metaDecks, commanderOnly = false }: {
   roster: readonly RosterDeck[];
   metaDecks: readonly MetaDeck[];
-  shared?: readonly SharedDeck[];
   commanderOnly?: boolean;
 }): AiDeckEntry[] {
   const entries: AiDeckEntry[] = [];
@@ -105,23 +101,6 @@ export function buildAiDeckEntries({ roster, metaDecks, shared = [], commanderOn
     });
   }
 
-  for (const deck of shared) {
-    if (!deck.owner || !deck.deckId) continue;
-    const commander = isCommanderFormat(deck.format);
-    if (commanderOnly && !commander) continue;
-    entries.push({
-      id: sharedDeckId(deck.owner, deck.deckId),
-      name: deck.name ?? '',
-      category: 'shared',
-      format: deck.format ?? '',
-      formatLabel: deck.format ? formatRules(deck.format).label : '',
-      colors: [],
-      owner: deck.owner,
-      commander,
-      canExclude: false,
-    });
-  }
-
   return entries;
 }
 
@@ -138,7 +117,7 @@ export function filterAiDeckEntries(
     if (filter.color && !entry.colors.includes(filter.color)) return false;
     if (filter.onlyExcluded && !excludedIds.has(entry.id)) return false;
     if (needle) {
-      const hay = `${entry.name} ${entry.formatLabel} ${entry.owner ?? ''} ${entry.tier ?? ''}`.toLowerCase();
+      const hay = `${entry.name} ${entry.formatLabel} ${entry.tier ?? ''}`.toLowerCase();
       if (!hay.includes(needle)) return false;
     }
     return true;

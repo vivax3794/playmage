@@ -1,12 +1,11 @@
 import { ArrowLeft } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
-import { APP_NAME, DISCORD_URL } from '../brand';
+import { APP_NAME } from '../brand';
 import { CommitStamp } from '../CommitStamp';
 import { useServerInfo } from '../queries';
 import { registerMessages, useT } from '../i18n';
 import messages from '../i18n/en/about';
 import { RichText } from '../i18n/RichText';
-import { WhatsNewLink } from '../WhatsNewLink';
 import styles from './AboutScreen.module.css';
 
 const XMAGE_URL = 'https://github.com/magefree/mage';
@@ -33,10 +32,7 @@ export function AboutScreen() {
         <h1 className={styles.title}>{t('about.title', app)}</h1>
         <p className={styles.lede}>{t('about.lede', app)}</p>
         <p className={styles.version}>
-          <CommitStamp prefix={versionPrefix} serverCommit={serverInfo?.commit} serverVersion={serverInfo?.version} />{' '}
-          <WhatsNewLink />{' · '}
-          <Link to="/updates">{t('shell.updates')}</Link>{' · '}
-          <a href={DISCORD_URL} target="_blank" rel="noreferrer">{t('shell.discord')}</a>
+          <CommitStamp prefix={versionPrefix} serverCommit={serverInfo?.commit} serverVersion={serverInfo?.version} />
         </p>
 
         <section className={styles.section} aria-labelledby="about-wotc">
@@ -93,19 +89,6 @@ export function AboutScreen() {
             <li>{t('about.data.errors')}</li>
           </ul>
           <p>{t('about.data.chat')}</p>
-          <p>
-            <RichText
-              text={t('about.data.more')}
-              parts={{ privacy: <Link to="/privacy">{t('legal.privacyLink')}</Link>, terms: <Link to="/terms">{t('legal.termsLink')}</Link> }}
-            />
-          </p>
-        </section>
-
-        <section className={styles.section} aria-labelledby="about-support">
-          <h2 id="about-support">{t('about.support')}</h2>
-          <p>
-            <RichText text={t('about.support.text', app)} parts={{ support: <Link to="/support">{t('about.support.link')}</Link> }} />
-          </p>
         </section>
 
         <p className={styles.foot}><Link to="/">{t('about.backTo', app)}</Link></p>

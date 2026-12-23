@@ -3,7 +3,6 @@ import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { pwa } from './scripts/pwa-plugin'
-import { releaseNotes } from './scripts/release-notes-plugin'
 
 /** Libraries that change rarely get their own chunks, so an app release doesn't re-download them. */
 const VENDOR_CHUNKS: [chunk: string, packages: RegExp][] = [
@@ -70,7 +69,7 @@ process.env.VITE_APP_COMMIT = appCommit
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), pwa(appName), releaseNotes(appVersion)],
+  plugins: [react(), pwa(appName)],
   build: {
     // scripts/check-bundle-size.mjs reads the manifest to find each page's chunks
     manifest: true,

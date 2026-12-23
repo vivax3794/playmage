@@ -79,12 +79,6 @@
   height: 62%;
 }
 
-/* a supporter's thank-you: a brass ring around the disc */
-.ring {
-  outline: 2px solid var(--brass);
-  outline-offset: 3px;
-}
-
 .rope {
   position: absolute;
   inset: -8px;
@@ -116,24 +110,6 @@
   font-weight: 700;
   letter-spacing: var(--tracking-print-wide);
   line-height: 1;
-  text-transform: uppercase;
-  color: var(--ink-dim);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.flair {
-  margin-left: 6px;
-  color: var(--brass);
-  vertical-align: -1px;
-}
-
-/* the Career title, or a supporter's Patron */
-.title {
-  margin-top: -2px;
-  font-size: var(--text-xs);
-  letter-spacing: var(--tracking-print);
   text-transform: uppercase;
   color: var(--ink-dim);
   white-space: nowrap;
@@ -423,19 +399,6 @@
   letter-spacing: var(--tracking-print-wide);
   text-transform: uppercase;
   color: var(--ink-faint);
-}
-
-/* the title and the showcase badges share a line under the name */
-.titleRow {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-
-.titleRow .title {
-  min-width: 0;
-  margin-top: 0;
 }
 
 /*

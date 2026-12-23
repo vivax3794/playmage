@@ -3,20 +3,17 @@ import { useMemo, useState } from 'react';
 import { formatRules } from '../../core/decks/formats';
 import { ALL_META_TIERS, type MetaTier } from '../../core/decks/metaDecks';
 import { useT } from '../i18n';
-import { MIRROR_OPPONENT_ID } from '../solo/freePlay';
+import { MIRROR_OPPONENT_ID } from '../stores/opponentSource';
 import {
   EMPTY_AI_DECK_FILTER, filterAiDeckEntries, type AiDeckCategory, type AiDeckEntry, type AiDeckFilter,
 } from './aiDeckPool';
 import styles from './AiDeckPicker.module.css';
 
-export const GHOST_CHOICE = '__ghost__';
-
-const CATEGORIES: { value: AiDeckCategory; labelKey: 'ai.picker.cat.all' | 'ai.picker.cat.starter' | 'ai.picker.cat.meta' | 'ai.picker.cat.yours' | 'ai.picker.cat.shared' }[] = [
+const CATEGORIES: { value: AiDeckCategory; labelKey: 'ai.picker.cat.all' | 'ai.picker.cat.starter' | 'ai.picker.cat.meta' | 'ai.picker.cat.yours' }[] = [
   { value: 'all', labelKey: 'ai.picker.cat.all' },
   { value: 'starter', labelKey: 'ai.picker.cat.starter' },
   { value: 'meta', labelKey: 'ai.picker.cat.meta' },
   { value: 'yours', labelKey: 'ai.picker.cat.yours' },
-  { value: 'shared', labelKey: 'ai.picker.cat.shared' },
 ];
 
 const TIER_LABELS: Record<MetaTier, 'ai.pool.tier.meta' | 'ai.pool.tier.rogue' | 'ai.pool.tier.fun'> = {
@@ -64,11 +61,9 @@ export function AiDeckPicker({
     ? t('ai.deck.random')
     : value === MIRROR_OPPONENT_ID
       ? t('solo.mirror.option')
-      : value === GHOST_CHOICE
-        ? t('solo.ghost.option')
-        : selectedEntry
-          ? `${selectedEntry.name}${selectedEntry.formatLabel ? ` · ${selectedEntry.formatLabel}` : ''}`
-          : t('ai.deck.random');
+      : selectedEntry
+        ? `${selectedEntry.name}${selectedEntry.formatLabel ? ` · ${selectedEntry.formatLabel}` : ''}`
+        : t('ai.deck.random');
 
   return (
     <div className={styles.picker}>
@@ -108,14 +103,6 @@ export function AiDeckPicker({
             onClick={() => onChange(MIRROR_OPPONENT_ID)}
           >
             {t('solo.mirror.option')}
-          </button>
-          <button
-            type="button"
-            className={value === GHOST_CHOICE ? styles.chipOn : styles.chip}
-            aria-pressed={value === GHOST_CHOICE}
-            onClick={() => onChange(GHOST_CHOICE)}
-          >
-            {t('solo.ghost.option')}
           </button>
         </div>
       )}
@@ -198,10 +185,7 @@ export function AiDeckPicker({
                     className={styles.pickButton}
                     onClick={() => onChange(entry.id)}
                   >
-                    <span className={styles.deckName}>
-                      {entry.name}
-                      {entry.owner ? ` · ${entry.owner}` : ''}
-                    </span>
+                    <span className={styles.deckName}>{entry.name}</span>
                     <span className={styles.meta}>
                       {entry.formatLabel && <span>{entry.formatLabel}</span>}
                       {entry.tier && <span className={styles.tier}>{t(TIER_LABELS[entry.tier])}</span>}

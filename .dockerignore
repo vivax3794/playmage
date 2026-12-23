@@ -1,2 +1,0 @@
-# the Rust build output (gigabytes); the image builds the gateway itself
-rust/target

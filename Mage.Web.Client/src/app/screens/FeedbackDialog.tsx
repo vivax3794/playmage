@@ -5,7 +5,7 @@ import { useSession } from '../stores/session';
 import { notify } from '../stores/toasts';
 import { Button } from '../ui/Button';
 import { Dialog } from '../ui/Dialog';
-import styles from '../social/ReportDialog.module.css';
+import styles from './FeedbackDialog.module.css';
 
 const TYPES = [
   { value: 'bug', label: 'Something is broken' },

@@ -1,30 +1,24 @@
 import { describe, expect, test } from 'vitest';
 import about from './en/about';
-import career from './en/career';
+import ai from './en/ai';
 import core from './en/core';
 import events from './en/events';
 import match from './en/match';
-import legal from './en/legal';
 import settings from './en/settings';
-import whatsNew from './en/whatsNew';
-import support from './en/support';
 import social from './en/social';
-import home from './en/home';
-import league from './en/league';
 import guide from './en/guide';
-import updates from './en/updates';
 import changes from './en/changes';
 import es from './es';
 import { createTranslator, type Message } from './translate';
 
-const english: Record<string, Message> = { ...core, ...settings, ...events, ...about, ...career, ...match, ...legal, ...whatsNew, ...support, ...social, ...home, ...league, ...guide, ...updates, ...changes };
+const english: Record<string, Message> = { ...core, ...settings, ...events, ...about, ...ai, ...match, ...social, ...guide, ...changes };
 
 const placeholders = (message: Message) =>
   new Set((typeof message === 'string' ? [message] : Object.values(message)).flatMap((text) => [...(text ?? '').matchAll(/\{(\w+)\}/g)].map((match) => match[1])));
 
 describe('catalogs', () => {
   test('English namespaces do not reuse a key', () => {
-    const count = [core, settings, events, about, career, match, legal, whatsNew, support, social, home, league, guide, updates, changes].reduce((total, catalog) => total + Object.keys(catalog).length, 0);
+    const count = [core, settings, events, about, ai, match, social, guide, changes].reduce((total, catalog) => total + Object.keys(catalog).length, 0);
     expect(Object.keys(english)).toHaveLength(count);
   });
 
@@ -47,11 +41,11 @@ describe('catalogs', () => {
   });
 
   test.each([
-    ['en', english, '1 star on try 2', '3 stars on try 2'],
-    ['es', es, '1 estrella en el intento 2', '3 estrellas en el intento 2'],
-  ] as const)('puzzle results use words and plural forms in %s', (locale, messages, one, other) => {
+    ['en', english, '1 copy', '3 copies'],
+    ['es', es, '1 copia', '3 copias'],
+  ] as const)('plural messages pick their form in %s', (locale, messages, one, other) => {
     const t = createTranslator({ locale, messages, fallback: english });
-    expect(t('career.puzzle.boardResult', { count: 1, tries: 2 })).toBe(one);
-    expect(t('career.puzzle.boardResult', { count: 3, tries: 2 })).toBe(other);
+    expect(t('match.viewer.copies', { count: 1 })).toBe(one);
+    expect(t('match.viewer.copies', { count: 3 })).toBe(other);
   });
 });

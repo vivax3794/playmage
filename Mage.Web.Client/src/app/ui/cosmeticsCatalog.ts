@@ -1,18 +1,11 @@
 import { create } from 'zustand';
 import type { CareerCatalogItem } from '../../protocol/generated/views';
-import { readJson, writeJson } from '../stores/persist';
+import bundled from './data/cosmetics.json';
 
-/**
- * The cosmetics catalog (B293): every cosmetic progression gives, as the server serves it (careerCosmetics, from
- * Mage.Server resources/career/cosmetics.json), with names, rarity, how each looks and where it comes from. The last
- * catalog is kept in this browser so a match drawn before it loads still knows the sleeves and cloths. The supporters'
- * thank-you set isn't in it (support/thankYou.ts).
- */
+/** The cosmetics catalog: every look the client can draw, with names, rarity and how each looks. */
 
 export type CatalogKind = 'avatar' | 'title' | 'frame' | 'cmdframe' | 'sleeve' | 'playmat' | 'pet' | 'emote' | 'arrow' | 'spark' | 'stamp' | 'land' | 'cardstyle';
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'mythic';
-
-const CACHE_KEY = 'playmat.cosmetics';
 
 interface CatalogState {
   items: CareerCatalogItem[];
@@ -25,30 +18,20 @@ function stateOf(items: CareerCatalogItem[]): CatalogState {
   return { items, byKey: new Map(items.map((item) => [key(item.kind, item.id), item])) };
 }
 
-export const useCosmetics = create<CatalogState>(() => stateOf(readJson<CareerCatalogItem[]>(CACHE_KEY, [])));
+export const useCosmetics = create<CatalogState>(() => stateOf(bundled as CareerCatalogItem[]));
 
 const listeners = new Set<(items: CareerCatalogItem[]) => void>();
 
-/** Called with the catalog now and whenever a new one arrives (plain modules that keep lookups, like sleeveArt). */
+/** Called with the catalog now and whenever it's replaced (plain modules that keep lookups, like sleeveArt). */
 export function onCatalog(listener: (items: CareerCatalogItem[]) => void): void {
   listeners.add(listener);
   listener(useCosmetics.getState().items);
 }
 
+/** Replaces the catalog (tests). */
 export function setCatalog(items: CareerCatalogItem[]): void {
-  writeJson(CACHE_KEY, items);
   useCosmetics.setState(stateOf(items));
   listeners.forEach((listener) => listener(items));
-}
-
-let loading: Promise<void> | null = null;
-
-/** Fetches the catalog once per page load; failures keep the cached one. */
-export function loadCatalog(fetch: () => Promise<CareerCatalogItem[]>): Promise<void> {
-  loading ??= fetch().then(setCatalog, () => {
-    loading = null;
-  });
-  return loading;
 }
 
 export function catalogItem(kind: string | undefined, id: string | undefined | null): CareerCatalogItem | undefined {

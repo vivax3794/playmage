@@ -26,7 +26,7 @@ import { useChoiceKeyboard } from './useChoiceKeyboard';
 import { useMatchUi } from './matchUi';
 import { useKeyboardHints } from './useKeyboardHints';
 import { stampArt } from './touches';
-import { usePaintedArt } from '../career/careerArt';
+import { usePaintedArt } from '../looks/art';
 import styles from './Overlays.module.css';
 
 /**

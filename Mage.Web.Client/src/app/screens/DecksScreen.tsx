@@ -1,8 +1,8 @@
-import { ClipboardPaste, Cloud, CloudOff, Copy, Download, PencilLine, PencilRuler, RefreshCw, Star, Trash2 } from 'lucide-react';
-import { lazy, Suspense, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { ClipboardPaste, Copy, Download, PencilLine, PencilRuler, RefreshCw, Star, Trash2 } from 'lucide-react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { siteById } from '../../core/deckImport/sites';
-import { DeckOrganizer, SharedDecksButton, ShelfFilterBar } from '../decks/DeckShelf';
+import { DeckOrganizer, ShelfFilterBar } from '../decks/DeckShelf';
 import { ExportMenu } from '../decks/ExportMenu';
 import { SourceLine } from '../decks/import/SourceLine';
 import { UpdateDialog } from '../decks/import/UpdateDialog';
@@ -16,8 +16,6 @@ import { t as translate, useT } from '../i18n';
 import { RichText } from '../i18n/RichText';
 import { SLEEVE_COLORS, chosenSleeve, sleeveFor, useDecks, type RosterDeck } from '../stores/decks';
 import { useDeckRoster } from '../stores/useDeckRoster';
-import { useDeckSyncStatus } from '../stores/deckSyncStatus';
-import { useServerInfo } from '../queries';
 import { openImport, useImportSheet } from '../stores/importSheet';
 import { Button } from '../ui/Button';
 import { DeckBox } from '../ui/DeckBox';
@@ -27,15 +25,6 @@ import { Field } from '../ui/Field';
 import { notify } from '../stores/toasts';
 import { Zone } from '../ui/Zone';
 import styles from './DecksScreen.module.css';
-
-// sleeves unlocked in Career, for players who opted in
-const CareerSleeves = lazy(() => import('../career/CareerScreen').then((m) => ({ default: m.CareerSleeves })));
-// the supporter sleeve, on servers with accounts: owned, or a quiet teaser where the server takes support
-const SupporterSleeve = lazy(() => import('../support/SupporterPicks').then((m) => ({ default: m.SupporterSleeve })));
-const SupporterSleeveTeaser = lazy(() => import('../support/SupporterPicks').then((m) => ({ default: m.SupporterSleeveTeaser })));
-
-// sharing a deck as a ghost, and the ghosts you share (S047); they bring their messages with them
-const GhostActions = lazy(() => import('../solo/Ghosts').then((m) => ({ default: m.GhostActions })));
 
 /** Your deck shelf: import, sleeve, update and remove decks. */
 export function DecksScreen() {
@@ -57,9 +46,6 @@ export function DecksScreen() {
   const [sleevePreview, setSleevePreview] = useState<{ color: string; name: string } | null>(null);
   const selected = roster.find((deck) => deck.id === decks.selectedId) ?? null;
   const arrivedId = useImportSheet((state) => state.arrivedId);
-  // Career sleeves the account unlocked, whether or not Career was opened in this browser
-  const career = useServerInfo().data?.career === true;
-  const accounts = useServerInfo().data?.accounts === true;
   const navigate = useNavigate();
   const degraded = useDegradedSites();
   const { dragging, dropProps } = useImportDrop();
@@ -114,8 +100,6 @@ export function DecksScreen() {
         {...dropProps}
         aside={
           <>
-            <SyncNote />
-            <SharedDecksButton />
             <Button size="sm" icon={<Download size={16} />} onClick={() => openImport()}>{t('decks.import')}</Button>
             <Button size="sm" icon={<PencilRuler size={16} />} onClick={() => navigate('/decks/new')}>{t('decks.build')}</Button>
           </>
@@ -204,18 +188,7 @@ export function DecksScreen() {
                       }}
                     />
                   ))}
-                  {career && (
-                    <Suspense fallback={null}>
-                      <CareerSleeves current={chosenSleeve(decks.sleeves, selected)} swatchClass={styles.swatch} onPick={(color) => decks.setSleeve(selected.id, color)} onPreview={(color, name) => setSleevePreview({ color, name })} />
-                    </Suspense>
-                  )}
-                  {accounts && (
-                    <Suspense fallback={null}>
-                      <SupporterSleeve current={chosenSleeve(decks.sleeves, selected)} swatchClass={styles.swatch} onPick={(color) => decks.setSleeve(selected.id, color)} onPreview={(color, name) => setSleevePreview({ color, name })} />
-                    </Suspense>
-                  )}
                 </div>
-                {accounts && <Suspense fallback={null}><SupporterSleeveTeaser swatchClass={styles.swatch} /></Suspense>}
               </div>
             </div>
             <Button variant="print" icon={<PencilRuler size={16} />} onClick={() => navigate(`/decks/${encodeURIComponent(selected.id)}`)}>
@@ -238,9 +211,6 @@ export function DecksScreen() {
               {!selected.starter && (
                 <Button variant="print" size="sm" icon={<PencilLine size={16} />} onClick={() => setRenaming(selected)}>{t('decks.rename')}</Button>
               )}
-              <Suspense fallback={null}>
-                <GhostActions deckId={selected.id} deckName={selected.name} />
-              </Suspense>
             </div>
             {!selected.starter && <DeckOrganizer key={selected.id} deck={selected} />}
             {!selected.starter && (
@@ -348,19 +318,5 @@ function RenameForm({ deck, onClose }: { deck: RosterDeck; onClose(): void }) {
         <Button variant="decision" type="submit" busy={busy}>{t('decks.rename')}</Button>
       </div>
     </form>
-  );
-}
-
-/** On servers with accounts: whether the decks are saved to the account. */
-function SyncNote() {
-  const { status, error } = useDeckSyncStatus();
-  const t = useT();
-  if (status === 'off') return null;
-  const failed = status === 'error';
-  return (
-    <span className={[styles.sync, failed ? styles.syncFailed : ''].join(' ')} role="status" title={failed ? error ?? undefined : undefined}>
-      {failed ? <CloudOff size={15} aria-hidden="true" /> : <Cloud size={15} aria-hidden="true" />}
-      {t(status === 'syncing' ? 'decks.sync.saving' : failed ? 'decks.sync.failed' : 'decks.sync.saved')}
-    </span>
   );
 }

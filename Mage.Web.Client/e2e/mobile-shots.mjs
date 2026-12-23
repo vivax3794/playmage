@@ -47,7 +47,6 @@ const tournament = {
 
 let socket = null;
 const fixture = JSON.parse(await readFile(new URL('../src/core/rpc/__fixtures__/gameStatePatches.json', import.meta.url), 'utf8'));
-const replayInfo = { gameId: 'g1', tableName: 'Sample', turns: 4, events: 4, players: [{ name: 'Phone' }, { name: 'AI' }], result: 'Won' };
 
 /** Answers every call: sign-in works, searches return the cards, anything else is empty. */
 function mockServer(ws) {
@@ -61,20 +60,8 @@ function mockServer(ws) {
       serverGetMainRoomId: '00000000-0000-4000-8000-0000000000aa',
       searchCards: cards,
       getServerState: { serverVersion: 'test', maxGameRuns: 0, cardInfo: [] },
-      serverInfo: { career: true, accounts: false, serverName: 'Test' },
-      careerState: {
-        enabled: true,
-        profile: { collection: true, level: 7, xp: 1200, coins: 340, packTokens: 3, capsuleTokens: 2, cards: 180, wins: 12, losses: 5, renown: 40, showProgress: true, starter: 'ajani' },
-        rank: { tier: 2, tierName: 'Adept', badge: 'adept' },
-        recent: [],
-      },
-      careerLevels: { level: 7, xp: 1200, xpForNext: 1500, xpIntoLevel: 200, rewards: [], unlocks: [] },
-      careerQuests: { canReroll: true, today: '2026-11-05', quests: [] },
-      careerWeekly: { goals: [3, 6, 10], nextGoal: 6, week: '2026-W45', wins: 4 },
-      careerOpponents: [1, 2, 3, 4, 5, 6].map((i) => ({ id: `o${i}`, name: `Opponent ${i}`, tagline: 'Plays red and burns you out.', tier: Math.ceil(i / 2), tierName: 'Adept', unlocked: i < 5, colors: 'R', pips: 3, bounty: 20, winCoins: 15, lists: 1, style: ['aggro'] })),
+      serverInfo: { accounts: false, serverName: 'Test' },
       roomGetAllTables: [],
-      replayList: [replayInfo],
-      replayPage: { info: replayInfo, total: 4, events: fixture.views.map((view, i) => ({ t: i * 1500, view, log: { message: `Event ${i + 1}` } })) },
       getExpansionSets: [],
       tournamentFindById: tournament,
     };
@@ -127,16 +114,8 @@ async function inGame(page, mode = 'play') {
 
 const screens = {
   match: async (page) => inGame(page),
-  replay: async (page) => {
-    await page.evaluate(() => {
-      window.history.pushState({}, '', '/replay/g1');
-      window.dispatchEvent(new PopStateEvent('popstate'));
-    });
-    await page.waitForTimeout(2500);
-  },
   draft: async (page) => seeded(page, '/draft/d1', 'draft'),
   build: async (page) => seeded(page, '/build/t1', 'build'),
-  home: async () => {},
   decks: async (page) => page.goto(`${base}/decks`),
   builder: async (page) => {
     await page.goto(`${base}/decks`);
@@ -158,19 +137,9 @@ const screens = {
     await page.goto(`${base}/events`);
     await page.getByRole('button', { name: /host an event/i }).tap();
   },
-  career: async (page) => page.goto(`${base}/career`),
-  'career-opponents': async (page) => page.goto(`${base}/career/opponents`),
-  'career-shop': async (page) => page.goto(`${base}/career/shop`),
-  'career-progress': async (page) => page.goto(`${base}/career/progress`),
-  'career-collection': async (page) => page.goto(`${base}/career/collection`),
-  'career-capsules': async (page) => page.goto(`${base}/career/capsules`),
   lobby: async (page) => {
     await page.getByRole('button', { name: /^Lobby/ }).tap();
   },
-  inbox: async (page) => {
-    await page.getByRole('button', { name: /inbox|results/i }).first().tap();
-  },
-  train: async (page) => page.goto(`${base}/train`),
   'builder-numbers': async (page) => {
     await screens.builder(page);
     await page.getByRole('button', { name: /Click to add/ }).first().tap();

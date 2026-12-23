@@ -7,7 +7,6 @@ import { refreshTables, useServerState, useTables } from '../queries';
 import { useDecks } from '../stores/decks';
 import { useDeckRoster } from '../stores/useDeckRoster';
 import { useSession } from '../stores/session';
-import { SHARED_PREFIX, sharedDeckId, useSharedDecks, useSharingOn } from '../stores/sharedDecks';
 import { notify } from '../stores/toasts';
 import type { TableView } from '../../protocol/generated/views';
 import { Button, IconButton } from '../ui/Button';
@@ -17,12 +16,8 @@ import { warmDeck } from '../ui/imageCache';
 import { Zone } from '../ui/Zone';
 import { formatMenu, formatRules, gameTypesFor, isCommanderFormat } from '../../core/decks/formats';
 import { DEFAULT_ADVANCED, matchOptions, type TableAdvanced } from '../../core/game/tableSetup';
-import { DEFAULT_BROWSER_MODELS, findModel, type ModelQuant } from '../../core/ai/catalog';
-import { useBrowserAi } from '../../core/ai/browserAiManager';
-import { BrowserAiPicker } from './BrowserAiPicker';
 import { inviteLink } from '../../core/social/chatLine';
 import { ChatPanel } from '../social/ChatPanel';
-import { NameLevel } from '../social/LevelBadge';
 import { useChatRoom } from '../social/useChatRoom';
 import { useSocial } from '../stores/social';
 import { joinTable } from './joinTable';
@@ -191,7 +186,6 @@ function TableRow({ table, children }: { table: TableView; children?: React.Reac
           <li key={index} className={seat.playerName ? styles.seatTaken : styles.seatOpen} title={seat.playerName || 'Open seat'}>
             {seat.playerType && seat.playerType !== 'HUMAN' ? <Bot size={14} aria-hidden="true" /> : <UserRound size={14} aria-hidden="true" />}
             <span className={styles.seatName}>{seat.playerName || 'Open'}</span>
-            {seat.playerName && (!seat.playerType || seat.playerType === 'HUMAN') && <NameLevel name={seat.playerName} className={styles.seatLevel} />}
           </li>
         ))}
       </ul>
@@ -261,11 +255,6 @@ function HostDialog({ open, onOpenChange, deckId }: { open: boolean; onOpenChang
   const [seats, setSeats] = useState(2);
   const [wins, setWins] = useState(2);
   const [aiSeats, setAiSeats] = useState(0);
-  const [aiDeckChoice, setAiDeckChoice] = useState('default');
-  const [useBrowserNeural, setUseBrowserNeural] = useState(false);
-  const [browserModelId, setBrowserModelId] = useState('spellweaver-v1');
-  const [browserQuant, setBrowserQuant] = useState<ModelQuant>('q8_0');
-  const [browserIters, setBrowserIters] = useState(128);
   const [password, setPassword] = useState('');
   const [advanced, setAdvanced] = useState<TableAdvanced>(DEFAULT_ADVANCED);
   const [busy, setBusy] = useState(false);
@@ -291,20 +280,6 @@ function HostDialog({ open, onOpenChange, deckId }: { open: boolean; onOpenChang
   const maxSeats = Math.min(type?.maxPlayers ?? 2, 6);
   const seatCount = Math.min(maxSeats, Math.max(minSeats, seats));
   const commander = isCommanderFormat(deckType);
-  const sharingOn = useSharingOn();
-  const sharedQuery = useSharedDecks(open && aiSeats > 0);
-  const sharedDecks = useMemo(() => sharedQuery.data ?? [], [sharedQuery.data]);
-  const fittingShared = useMemo(() => {
-    const freeform = deckType === FREEFORM || deckType === 'Variant Magic - Freeform Commander';
-    return sharedDecks.filter((deck) =>
-      deck.owner && deck.deckId
-      && isCommanderFormat(deck.format) === commander
-      && (freeform || !deck.format || deck.format === deckType));
-  }, [sharedDecks, commander, deckType]);
-  const validAiDeckChoice = !aiDeckChoice.startsWith(SHARED_PREFIX)
-    || fittingShared.some((deck) => sharedDeckId(deck.owner!, deck.deckId!) === aiDeckChoice)
-    ? aiDeckChoice
-    : 'default';
   const menu = formatMenu(serverState?.deckTypes ?? []);
   const listed = menu.some((group) => group.types.includes(deckType));
 
@@ -317,12 +292,6 @@ function HostDialog({ open, onOpenChange, deckId }: { open: boolean; onOpenChang
       // the pictures download while the table fills, so the first hand lands with its art
       warmDeck(deck);
       const playerTypes = Array.from({ length: seatCount }, (_, index) => (index > 0 && index <= aiSeats ? 'COMPUTER_MAD' : 'HUMAN'));
-      const activeBrowserModel = useBrowserNeural && seatCount === 2 && aiSeats === 1 && !commander
-        ? (findModel(useBrowserAi.getState().catalog, browserModelId) ?? DEFAULT_BROWSER_MODELS[1])
-        : null;
-      if (activeBrowserModel) {
-        await useBrowserAi.getState().ensureModelLoaded(activeBrowserModel.id, browserQuant);
-      }
       const table = await api.roomCreateTable(roomId, matchOptions({
         name: name.trim() || `${userName}'s table`,
         gameType: chosenGame,
@@ -334,14 +303,6 @@ function HostDialog({ open, onOpenChange, deckId }: { open: boolean; onOpenChang
         advanced,
         // players you ignore can't sit at your table or watch it
         bannedUsers: useSocial.getState().ignored,
-        localAi: activeBrowserModel
-          ? {
-              modelId: activeBrowserModel.id,
-              quant: browserQuant,
-              iters: browserIters,
-              buckets: activeBrowserModel.buckets,
-            }
-          : undefined,
       }));
       if (!table?.tableId) throw new Error('The server did not create the table.');
       const wire = toWire(deck);
@@ -349,18 +310,12 @@ function HostDialog({ open, onOpenChange, deckId }: { open: boolean; onOpenChang
         throw new Error(`Your deck is not legal in ${formatRules(deckType).label}.`);
       }
       if (aiSeats > 0) {
-        // the AI brings the format's own decks, or starter decks of the right kind (plus shared decks if chosen); a deck that doesn't fit gets a copy of yours
-        const chosen = validAiDeckChoice.startsWith(SHARED_PREFIX) ? [validAiDeckChoice] : [];
-        const sharedPool = validAiDeckChoice === 'onlyShared' ? 'only' : validAiDeckChoice === 'includeShared' ? 'include' : 'off';
-        const rivals = await (await import('../stores/aiDecks')).aiDecks(chosen, aiSeats, commander, {
-          format: deckType,
-          sharedPool,
-          sharedDecks,
-        }).catch(() => []);
+        // the AI brings the format's own decks, or starter decks of the right kind; a deck that doesn't fit gets a copy of yours
+        const rivals = await (await import('../stores/aiDecks')).aiDecks([], aiSeats, commander, { format: deckType }).catch(() => []);
         rivals.forEach(warmDeck);
         for (let seat = 1; seat <= aiSeats; seat++) {
           const rival = rivals[seat - 1] ? toWire(rivals[seat - 1]) : wire;
-          const aiSeatName = activeBrowserModel && seat === 1 ? activeBrowserModel.name : `AI ${seat}`;
+          const aiSeatName = `AI ${seat}`;
           const joined = await api.roomJoinTable(roomId, table.tableId, aiSeatName, 'COMPUTER_MAD', 4, rival, password);
           if (!joined && rival !== wire) await api.roomJoinTable(roomId, table.tableId, aiSeatName, 'COMPUTER_MAD', 4, wire, password);
         }
@@ -434,50 +389,6 @@ function HostDialog({ open, onOpenChange, deckId }: { open: boolean; onOpenChang
             </select>
           </label>
         </div>
-        {aiSeats > 0 && sharingOn && (
-          <label className={styles.selectField}>
-            <span>AI decks</span>
-            <select value={validAiDeckChoice} onChange={(event) => setAiDeckChoice(event.target.value)}>
-              <option value="default">Random (format / starter decks)</option>
-              <option value="includeShared">Random (include shared decks)</option>
-              <option value="onlyShared">Random (shared decks first)</option>
-              {fittingShared.length > 0 && (
-                <optgroup label="Shared on this server">
-                  {fittingShared.map((deck) => (
-                    <option key={sharedDeckId(deck.owner!, deck.deckId!)} value={sharedDeckId(deck.owner!, deck.deckId!)}>
-                      {deck.name} · {deck.owner}
-                    </option>
-                  ))}
-                </optgroup>
-              )}
-            </select>
-          </label>
-        )}
-        {seatCount === 2 && aiSeats === 1 && !commander && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13, cursor: 'pointer' }}>
-              <input
-                type="checkbox"
-                checked={useBrowserNeural}
-                onChange={(e) => setUseBrowserNeural(e.target.checked)}
-              />
-              Use Browser Neural AI (Mana@Home model running on your device)
-            </label>
-            {useBrowserNeural && (
-              <BrowserAiPicker
-                compact
-                modelId={browserModelId}
-                quant={browserQuant}
-                iters={browserIters}
-                onChange={(patch) => {
-                  if (patch.modelId !== undefined) setBrowserModelId(patch.modelId);
-                  if (patch.quant !== undefined) setBrowserQuant(patch.quant);
-                  if (patch.iters !== undefined) setBrowserIters(patch.iters);
-                }}
-              />
-            )}
-          </div>
-        )}
         <Field label="Password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} hint="Leave empty for an open table." />
         <TableAdvancedFields
           value={advanced}
