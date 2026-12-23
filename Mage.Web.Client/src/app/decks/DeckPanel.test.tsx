@@ -22,8 +22,7 @@ const START: DeckCardLists = {
 };
 
 /** the panel with its deck held in state, the way the builder holds it */
-function Harness({ keepsExtras = true, onAtLimit = vi.fn(), onPreview = vi.fn(), seen }: {
-  keepsExtras?: boolean;
+function Harness({ onAtLimit = vi.fn(), onPreview = vi.fn(), seen }: {
   onAtLimit?: DeckPanelProps['onAtLimit'];
   onPreview?: DeckPanelProps['onPreview'];
   seen(deck: DeckCardLists): void;
@@ -43,8 +42,6 @@ function Harness({ keepsExtras = true, onAtLimit = vi.fn(), onPreview = vi.fn(),
       saving={false}
       limitFor={() => 4}
       onAtLimit={onAtLimit}
-      fixedFormat={false}
-      doneLabel="Decks"
       layout="split"
       onLayout={vi.fn()}
       onOpenBinder={vi.fn()}
@@ -56,7 +53,6 @@ function Harness({ keepsExtras = true, onAtLimit = vi.fn(), onPreview = vi.fn(),
       onInspect={vi.fn()}
       onDone={vi.fn()}
       onPlay={vi.fn()}
-      keepsExtras={keepsExtras}
     />
   );
 }
@@ -113,21 +109,6 @@ describe('DeckPanel', () => {
     await user.click(screen.getByRole('button', { name: /^Group by/ }));
     await user.click(screen.getByRole('menuitemradio', { name: 'Category' }));
     expect(await screen.findByRole('region', { name: 'Burn: 3' })).toBeTruthy();
-  });
-
-  test('a deck that saves only what is played has no maybeboard or categories', async () => {
-    useBuilderPrefs.getState().set({ groupBy: 'category' });
-    renderPanel({ keepsExtras: false });
-    const user = userEvent.setup();
-    expect(screen.queryByRole('tab', { name: /^Maybe/ })).toBeNull();
-
-    await user.click(screen.getByRole('button', { name: /^Group by type/ }));
-    expect(screen.queryByRole('menuitemradio', { name: 'Category' })).toBeNull();
-    await user.keyboard('{Escape}');
-
-    await user.click(screen.getByRole('button', { name: 'More for Lightning Bolt' }));
-    expect(screen.queryByRole('menuitem', { name: /^Category/ })).toBeNull();
-    expect(screen.queryByRole('menuitem', { name: /maybeboard/ })).toBeNull();
   });
 
   test('opening a card menu clears the hover preview and keeps the trigger open for selection', async () => {

@@ -1,5 +1,5 @@
 import { X } from 'lucide-react';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate, useParams } from 'react-router-dom';
 import type { CardView } from '../../protocol/generated/views';
@@ -30,35 +30,6 @@ import styles from './DeckBuilder.module.css';
 
 const DEFAULT_FORMAT = 'Constructed - Freeform';
 const SPLITTER_W = 14;
-
-/** What the card pool on the left gets from the builder (the collection of every card, or a player's own binder). */
-export interface BinderProps {
-  format: string;
-  identity: string[] | null;
-  counts: ReadonlyMap<string, number>;
-  limitOf(card: CardView): number;
-  onAdd(card: CardView): void;
-  onRemove(card: CardView): void;
-  onPreview(card: CardView | null, anchor?: DOMRect): void;
-  /** opens a card up close (#250) */
-  onInspect(card: CardView): void;
-}
-
-/**
- * A deck kept somewhere other than the deck library, built from a pool of owned cards (Career): its own binder, its own
- * saving, its own way back, a fixed format, and a cap per card on top of the format's.
- */
-export interface BuilderMode {
-  Binder: ComponentType<BinderProps>;
-  /** copies the player may put in, by card name */
-  allowance(name: string): number;
-  save(deck: DeckCardLists): void;
-  doneLabel: string;
-  onDone(): void;
-  onPlay(): void;
-  /** shown above the deck list, given the deck as it is on screen (the League's missing cards and Craft missing) */
-  Banner?: ComponentType<{ deck: DeckCardLists }>;
-}
 
 /**
  * The binder sheet covers most of the deck under it: Tab and Shift+Tab stay inside the sheet while it's open (Done and
@@ -131,8 +102,8 @@ function DeckLoader({ deckId }: { deckId: string }) {
   return <DeckBuilder key={deck.id} initial={deck} />;
 }
 
-/** The builder itself; `mode` builds a deck outside the library (Career). */
-export function DeckBuilder({ initial, mode }: { initial: DeckCardLists; mode?: BuilderMode }) {
+/** The builder itself. */
+export function DeckBuilder({ initial }: { initial: DeckCardLists }) {
   const navigate = useNavigate();
   const { deck, change: setDeck, undo, redo, canUndo, canRedo } = useDeckHistory(initial);
   const [zone, setZone] = useState<DeckZone>('cards');
@@ -210,34 +181,27 @@ export function DeckBuilder({ initial, mode }: { initial: DeckCardLists; mode?: 
   // autosave: the deck in storage always matches the screen, a moment later (and flushes on unmount so the last edit isn't lost)
   const [savedDeck, setSavedDeck] = useState(initial);
   const saving = deck !== savedDeck;
-  const pendingSave = useRef<{ deck: DeckCardLists; mode: BuilderMode | undefined } | null>(null);
+  const pendingSave = useRef<DeckCardLists | null>(null);
   useEffect(() => {
-    pendingSave.current = saving ? { deck, mode } : null;
+    pendingSave.current = saving ? deck : null;
     if (!saving) return;
     const timer = setTimeout(() => {
       pendingSave.current = null;
       const finished = finalizeDeck(deck, useCardInfoStore.getState().info);
-      if (mode) {
-        mode.save(finished);
-        setSavedDeck(deck);
-        return;
-      }
       void deckStorage.saveDeck(finished)
         .then(() => setSavedDeck(deck))
         .catch((reason) => notify("Couldn't save the deck", String(reason), 'error'));
     }, 500);
     return () => clearTimeout(timer);
-  }, [deck, saving, mode]);
+  }, [deck, saving]);
   useEffect(() => () => {
     const latest = pendingSave.current;
     if (latest) {
       pendingSave.current = null;
-      const finished = finalizeDeck(latest.deck, useCardInfoStore.getState().info);
-      if (latest.mode) latest.mode.save(finished);
-      else void deckStorage.saveDeck(finished).catch(() => undefined);
+      void deckStorage.saveDeck(finalizeDeck(latest, useCardInfoStore.getState().info)).catch(() => undefined);
     }
-    if (!mode) void useDecks.getState().refresh();
-  }, [mode]);
+    void useDecks.getState().refresh();
+  }, []);
 
   // copies in the deck and sideboard, by name: what the binder marks and the copy limit counts (the maybeboard never does)
   const counts = useMemo(() => {
@@ -246,16 +210,14 @@ export function DeckBuilder({ initial, mode }: { initial: DeckCardLists; mode?: 
     return map;
   }, [deckEntries]);
   const limitFor = useCallback((card: CardView | undefined, name: string) => {
-    const limit = format === 'Limited' ? Infinity : copyLimit(card, name, rules.singleton);
-    return mode ? Math.min(limit, mode.allowance(name)) : limit;
-  }, [format, rules.singleton, mode]);
+    return format === 'Limited' ? Infinity : copyLimit(card, name, rules.singleton);
+  }, [format, rules.singleton]);
   const limitOf = useCallback((card: CardView) => limitFor(card, card.name ?? ''), [limitFor]);
 
   // a card already at its limit says why nothing was added
   const atLimit = useCallback((card: CardView | undefined, name: string, limit: number) => {
-    if (mode && limit < copyLimit(card, name, rules.singleton)) notify(limit === 1 ? 'You own 1 copy' : `You own ${limit} copies`, `Every copy of ${name} you own is in the deck.`);
-    else notify(`${limit} copies at most`, `${name} is already at its limit.`);
-  }, [mode, rules.singleton]);
+    notify(`${limit} copies at most`, `${name} is already at its limit.`);
+  }, []);
   /** one copy of a printing into a zone, unless the deck already holds as many as it may (the maybeboard has no limit) */
   const addPrinting = useCallback((printing: PrintingRef, card: CardView | undefined, to: DeckZone, category?: string | null) => {
     const name = printing.cardName;
@@ -300,7 +262,6 @@ export function DeckBuilder({ initial, mode }: { initial: DeckCardLists; mode?: 
     ? { card, anchor, outside: kind === 'row' ? deckPaneRef.current?.getBoundingClientRect() : undefined }
     : null), []);
 
-  const Binder = mode?.Binder;
   return (
     <div
       ref={pageRef}
@@ -329,11 +290,7 @@ export function DeckBuilder({ initial, mode }: { initial: DeckCardLists; mode?: 
             <Button variant="quiet" size="sm" icon={<X size={16} />} onClick={closeBinder} aria-label="Close the binder">Done</Button>
           </div>
         )}
-        {Binder ? (
-          <Binder format={format} identity={identity} counts={counts} limitOf={limitOf} onAdd={add} onRemove={removeOne} onPreview={onPreview} onInspect={onInspect} />
-        ) : (
-          <Collection format={format === 'Limited' ? '' : format} identity={identity} counts={counts} limitOf={limitOf} onAdd={add} onRemove={removeOne} onPreview={onPreview} onInspect={onInspect} />
-        )}
+        <Collection format={format === 'Limited' ? '' : format} identity={identity} counts={counts} limitOf={limitOf} onAdd={add} onRemove={removeOne} onPreview={onPreview} onInspect={onInspect} />
       </div>
       {layout === 'split' && !phone && (
         <Splitter
@@ -360,10 +317,6 @@ export function DeckBuilder({ initial, mode }: { initial: DeckCardLists; mode?: 
           saving={saving}
           limitFor={limitFor}
           onAtLimit={atLimit}
-          keepsExtras={!mode}
-          fixedFormat={!!mode}
-          doneLabel={mode?.doneLabel ?? 'Decks'}
-          banner={mode?.Banner ? <mode.Banner deck={deck} /> : null}
           layout={layout}
           onLayout={phone ? null : onLayout}
           onOpenBinder={openBinder}
@@ -373,8 +326,8 @@ export function DeckBuilder({ initial, mode }: { initial: DeckCardLists; mode?: 
           onAddRow={addRow}
           onPreview={onDeckPreview}
           onInspect={onInspect}
-          onDone={mode ? mode.onDone : () => navigate('/decks')}
-          onPlay={mode ? mode.onPlay : () => {
+          onDone={() => navigate('/decks')}
+          onPlay={() => {
             useDecks.getState().select(deck.id!);
             navigate('/');
           }}

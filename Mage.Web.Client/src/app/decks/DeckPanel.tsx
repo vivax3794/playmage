@@ -52,11 +52,6 @@ export interface DeckPanelProps {
   limitFor(card: CardView | undefined, name: string): number;
   /** says why a card at its limit can't take another copy */
   onAtLimit(card: CardView | undefined, name: string, limit: number): void;
-  /** the format is the mode's (Career decks are Freeform), not the player's to pick */
-  fixedFormat: boolean;
-  doneLabel: string;
-  /** the mode's banner, under the deck's name */
-  banner?: ReactNode;
   layout: BuilderLayout;
   /** null where the layout can't change (a phone shows one pane at a time) */
   onLayout: ((layout: BuilderLayout) => void) | null;
@@ -71,23 +66,16 @@ export interface DeckPanelProps {
   onInspect(card: CardView): void;
   onDone(): void;
   onPlay(): void;
-  /**
-   * The deck keeps a maybeboard and categories. Free-play decks do; Career and League decks save only what the server
-   * plays, so there the two are left out rather than lost on the next load.
-   */
-  keepsExtras: boolean;
 }
 
 export function DeckPanel(props: DeckPanelProps) {
   const {
-    deck, zone, onZone, info, formats, rules, identity, saving, fixedFormat, doneLabel, banner, layout, onLayout, onOpenBinder,
-    onChange, history, onAtLimit, limitFor, onDropBinderCard, onAddRow, onPreview, onInspect, onDone, onPlay, keepsExtras,
+    deck, zone, onZone, info, formats, rules, identity, saving, layout, onLayout, onOpenBinder,
+    onChange, history, onAtLimit, limitFor, onDropBinderCard, onAddRow, onPreview, onInspect, onDone, onPlay,
   } = props;
   const format = deck.format || DEFAULT_FORMAT;
   const view = useBuilderPrefs((state) => state.view);
-  const storedGroupBy = useBuilderPrefs((state) => state.groupBy);
-  const groupBy: GroupBy = !keepsExtras && storedGroupBy === 'category' ? 'type' : storedGroupBy;
-  const zones = keepsExtras ? ZONES : ZONES.filter((each) => each !== 'maybeboard');
+  const groupBy = useBuilderPrefs((state) => state.groupBy);
   const tabsId = useId();
   const sortBy = useBuilderPrefs((state) => state.sortBy);
   const cardSize = useBuilderPrefs((state) => state.cardSize);
@@ -160,8 +148,8 @@ export function DeckPanel(props: DeckPanelProps) {
       zone={zone}
       commandZone={!!commandZone}
       canCommand={zone !== 'sideboard' && roomInCommand && canCommand(row.card, format)}
-      zones={zones}
-      categories={keepsExtras ? categories : null}
+      zones={ZONES}
+      categories={categories}
       category={categoryOf(deck, row.entry.cardName)}
       actions={actions}
       className={className}
@@ -211,7 +199,6 @@ export function DeckPanel(props: DeckPanelProps) {
         <div className={panel.meta}>
           <select
             className={panel.format}
-            disabled={fixedFormat}
             value={format}
             onChange={(event) => {
               const value = event.target.value;
@@ -252,7 +239,6 @@ export function DeckPanel(props: DeckPanelProps) {
           <span className={panel.saved} aria-live="polite">{saving ? 'Saving…' : 'Saved'}</span>
         </div>
       </header>
-      {banner}
       {problemsOpen && problems.length > 0 && (
         <ul className={styles.problems}>
           {problems.slice(0, 12).map((problem, index) => (
@@ -301,17 +287,17 @@ export function DeckPanel(props: DeckPanelProps) {
           role="tablist"
           aria-label="Deck zone"
           onKeyDown={(event) => {
-            const at = zones.indexOf(zone);
-            const next = event.key === 'ArrowRight' ? zones[(at + 1) % zones.length]
-              : event.key === 'ArrowLeft' ? zones[(at - 1 + zones.length) % zones.length]
-                : event.key === 'Home' ? zones[0] : event.key === 'End' ? zones[zones.length - 1] : null;
+            const at = ZONES.indexOf(zone);
+            const next = event.key === 'ArrowRight' ? ZONES[(at + 1) % ZONES.length]
+              : event.key === 'ArrowLeft' ? ZONES[(at - 1 + ZONES.length) % ZONES.length]
+                : event.key === 'Home' ? ZONES[0] : event.key === 'End' ? ZONES[ZONES.length - 1] : null;
             if (!next) return;
             event.preventDefault();
             onZone(next);
             document.getElementById(`${tabsId}-${next}`)?.focus();
           }}
         >
-          {zones.map((each) => (
+          {ZONES.map((each) => (
             <ZoneTab
               key={each}
               id={`${tabsId}-${each}`}
@@ -327,7 +313,6 @@ export function DeckPanel(props: DeckPanelProps) {
         </div>
         <ViewControls
           groupBy={groupBy}
-          groupOptions={keepsExtras ? null : ['category']}
           layout={layout}
           onLayout={onLayout}
           history={history}
@@ -378,7 +363,7 @@ export function DeckPanel(props: DeckPanelProps) {
       </DeckDropArea>
 
       <footer className={panel.foot}>
-        <button type="button" className={panel.back} onClick={onDone} aria-label={doneLabel} title={`Back to ${doneLabel.toLowerCase()}`}>
+        <button type="button" className={panel.back} onClick={onDone} aria-label="Decks" title="Back to decks">
           <ChevronLeft size={18} aria-hidden="true" />
         </button>
         <ExportMenu getDeck={() => deck} side="top" />
@@ -388,17 +373,13 @@ export function DeckPanel(props: DeckPanelProps) {
           </DropdownMenu.Trigger>
           <DropdownMenu.Portal>
             <DropdownMenu.Content className={styles.menu} side="top" align="start" sideOffset={6} collisionPadding={12} onCloseAutoFocus={(event) => event.preventDefault()}>
-              {!fixedFormat && (
-                <>
-                  <DropdownMenu.Item className={styles.menuItem} onSelect={() => openImport(null, intoDeck('replace'))}>
-                    <Replace size={16} aria-hidden="true" /> Replace from a list…
-                  </DropdownMenu.Item>
-                  <DropdownMenu.Item className={styles.menuItem} onSelect={() => openImport(null, intoDeck('add'))}>
-                    <ListPlus size={16} aria-hidden="true" /> Add from a list…
-                  </DropdownMenu.Item>
-                  <DropdownMenu.Separator className={styles.menuSeparator} />
-                </>
-              )}
+                <DropdownMenu.Item className={styles.menuItem} onSelect={() => openImport(null, intoDeck('replace'))}>
+                  <Replace size={16} aria-hidden="true" /> Replace from a list…
+                </DropdownMenu.Item>
+                <DropdownMenu.Item className={styles.menuItem} onSelect={() => openImport(null, intoDeck('add'))}>
+                  <ListPlus size={16} aria-hidden="true" /> Add from a list…
+                </DropdownMenu.Item>
+                <DropdownMenu.Separator className={styles.menuSeparator} />
               <DropdownMenu.Item className={styles.menuItem} disabled={mainCount === 0} onSelect={() => setInsightsOpen(true)}>
                 <BarChart3 size={16} aria-hidden="true" /> Numbers
               </DropdownMenu.Item>
@@ -408,11 +389,9 @@ export function DeckPanel(props: DeckPanelProps) {
               <DropdownMenu.Item className={styles.menuItem} disabled={!deck.id} onSelect={() => setAnswersOpen(true)}>
                 <ListChecks size={16} aria-hidden="true" /> Saved answers
               </DropdownMenu.Item>
-              {!fixedFormat && (
-                <DropdownMenu.Item className={styles.menuItem} disabled={mainCount + sideCount === 0} onSelect={() => setCoverOpen(true)}>
-                  <ImageIcon size={16} aria-hidden="true" /> Cover
-                </DropdownMenu.Item>
-              )}
+              <DropdownMenu.Item className={styles.menuItem} disabled={mainCount + sideCount === 0} onSelect={() => setCoverOpen(true)}>
+                <ImageIcon size={16} aria-hidden="true" /> Cover
+              </DropdownMenu.Item>
             </DropdownMenu.Content>
           </DropdownMenu.Portal>
         </DropdownMenu.Root>
@@ -554,10 +533,9 @@ const VIEWS: { kind: DeckViewKind; label: string; icon: ReactNode }[] = [
 ];
 
 /** How the deck is drawn: the view, its grouping and sorting, the card size, the layout, and undo. */
-function ViewControls({ groupBy, groupOptions, layout, onLayout, history, add }: {
+function ViewControls({ groupBy, layout, onLayout, history, add }: {
   groupBy: GroupBy;
   /** groupings this deck can't offer */
-  groupOptions: GroupBy[] | null;
   layout: BuilderLayout;
   onLayout: ((layout: BuilderLayout) => void) | null;
   history: DeckPanelProps['history'];
@@ -588,7 +566,7 @@ function ViewControls({ groupBy, groupOptions, layout, onLayout, history, add }:
           <DropdownMenu.Content className={styles.menu} side="bottom" align="end" sideOffset={6} collisionPadding={12}>
             <DropdownMenu.Label className={styles.menuLabel}>Group by</DropdownMenu.Label>
             <DropdownMenu.RadioGroup value={groupBy} onValueChange={(value) => set({ groupBy: value as GroupBy })}>
-              {(Object.keys(GROUP_BY_LABELS) as GroupBy[]).filter((key) => !groupOptions?.includes(key)).map((key) => (
+              {(Object.keys(GROUP_BY_LABELS) as GroupBy[]).map((key) => (
                 <DropdownMenu.RadioItem key={key} value={key} className={styles.menuItem}>
                   <span className={styles.menuTick} aria-hidden="true"><DropdownMenu.ItemIndicator><Check size={14} /></DropdownMenu.ItemIndicator></span>
                   {GROUP_BY_LABELS[key]}
