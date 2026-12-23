@@ -37,8 +37,8 @@ export default {
   'changes.shapes.halfZoom.caption': 'Ice on the stack, zoomed',
 
   'changes.stack': 'The stack',
-  'changes.stack.column.text': 'The stack is a column of name bars, newest on top, and arrows point at each object\'s targets. An ability looks like its source on the battlefield: its art and name, with what the ability does written below. A modal spell looks the same way, showing only the modes chosen. Zoomed, either shows the card it comes from, as it is now, with the chosen modes and targets beside it.',
-  'changes.stack.ability.caption': "Garruk's −1 on the stack, zoomed: Garruk as he is now",
+  'changes.stack.column.text': 'The stack is a column of name bars, newest on top, and arrows point at each object\'s targets. An ability looks like its source on the battlefield: its art and name, with what the ability does written below. A modal spell looks the same way, showing only the modes chosen. Zoomed, either shows the card it comes from, as it is now, with the chosen modes and targets beside it. For an ability, the rules beside the card are that ability alone, marked triggered or activated.',
+  'changes.stack.ability.caption': "Garruk's −1 on the stack, zoomed: Garruk as he is now, beside him the −1 alone",
   'changes.stack.modes.caption': "Kozilek's Command as cast: the two modes chosen, and the card zoomed",
   'changes.stack.column.caption': 'Lightning Bolt and two Guttersnipe triggers',
   'changes.stack.pile.text': 'Pointing at an object on the stack pulls its targets out of their piles on the battlefield.',

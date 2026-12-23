@@ -9,6 +9,7 @@ import { halvesOf } from '../../core/game/cardHalves';
 import { readableTurn } from '../../core/game/cardShape';
 import { formatRule } from '../../core/game/rulesText';
 import { AbilityCard } from '../ui/AbilityCard';
+import { abilityKind } from '../ui/abilityKind';
 import { useLookedUpPrinting } from '../decks/cardInfo';
 import { showsBackFace } from '../../core/images/imageLinks';
 import { CardFace } from '../ui/CardFace';
@@ -58,8 +59,9 @@ export function CardZoom({ large = false, big = false, view, attackTargets }: {
   const settledCard = zoom && !dragging && settled === zoom ? zoom.card : null;
   // an ability on the stack zooms as its source: the permanent as it is now, else the card as printed
   const hovered = settledCard ? subjectOf(settledCard, view) : null;
-  // what the card's keywords and mechanics mean, beside it
-  const terms = useMemo(() => (hovered ? explainCard(hovered).terms : []), [hovered]);
+  // what the keywords and mechanics in the rules beside it mean: the ability's, when the card stands for one
+  const explained = settledCard && hovered !== settledCard ? settledCard : hovered;
+  const terms = useMemo(() => (explained ? explainCard(explained).terms : []), [explained]);
 
   // the card is placed inside the stage; the column beside it can be taller: lift the column until it fits
   const zoomRef = useRef<HTMLDivElement>(null);
@@ -116,19 +118,22 @@ export function CardZoom({ large = false, big = false, view, attackTargets }: {
   const card = subject as PermanentView;
   // an ability without a source to show (an emblem's, a delayed trigger's)
   const ability = isStackAbility(subject);
+  // an ability on the stack shown as its source, as on paper: the card is the picture, the column is the ability
+  const using = subject !== shown.card && isStackAbility(shown.card) ? shown.card : null;
   const permanent = !ability && !card.faceDown && !!card.id && onBattlefield(view, card.id);
   // a face-down permanent the player may not look at comes without a name
   const unseen = Boolean(card.faceDown && !card.name);
   // a split card, Room or Adventure card: its rules half by half
-  const halves = ability || unseen ? null : halvesOf(card, permanent ? card.original ?? lookedUp : null);
+  const halves = ability || unseen || using ? null : halvesOf(card, permanent ? card.original ?? lookedUp : null);
   // a permanent changed from its printing: the scan stays as printed, the column marks what changed (a Room isn't
   // compared: its printing holds both doors)
   const base = permanent && !halves ? changedFrom(card, lookedUp) : null;
-  const changes = base ? cardChanges(card, base) : null;
+  const changes = base && !using ? cardChanges(card, base) : null;
   // a Clone is drawn as what it copies; the card it really is goes beside it (a token copy has no card of its own)
   const itself = permanent && card.copy && card.original && card.original.name !== card.name ? card.original : null;
   const back = card.secondCardFace;
-  const { rules: allRules, state, hints } = splitRules(card);
+  const { state } = splitRules(card);
+  const { rules: allRules, hints } = splitRules(using ?? card);
   // a spell's chosen modes are listed with their targets among the facts
   const cardRules = allRules.filter((line) => !formatRule(line).chosen);
   const stickers = permanent ? stickersOf(card, base) : [];
@@ -166,7 +171,7 @@ export function CardZoom({ large = false, big = false, view, attackTargets }: {
   const rulesShown = !ability && !unseen && !!card.name;
   // the type line as it is now, what an effect changed marked
   const types = (changes ?? cardChanges(card, null)).types;
-  const cost = (card.manaCostLeftStr ?? []).join('');
+  const cost = using ? '' : (card.manaCostLeftStr ?? []).join('');
 
   return (
     <div ref={zoomRef} className={[styles.zoom, large ? styles.large : ''].join(' ')} style={{ left, top }} aria-hidden="true">
@@ -207,16 +212,22 @@ export function CardZoom({ large = false, big = false, view, attackTargets }: {
       {(rulesShown || facts.length > 0 || hints.length > 0 || terms.length > 0) && (
         <aside ref={columnRef} className={styles.column} style={{ left: panelLeft - left, width: panelWidth }}>
           {rulesShown && (
-            <section className={styles.rules} data-zoom-rules="">
+            <section className={styles.rules} data-zoom-rules="" data-ability={using ? '' : undefined}>
               {!halves && (
                 <div className={styles.head}>
                   <h3 className={styles.title}>
                     <span>{card.displayName ?? card.name}</span>
                     {cost && <span className={styles.cost}><PromptText text={cost} /></span>}
                   </h3>
-                  <p className={styles.types}>
-                    <Words words={types.left} />
-                    {types.right.length > 0 && <> — <Words words={types.right} /></>}
+                  <p className={[styles.types, using ? styles.abilityKind : ''].join(' ')}>
+                    {using
+                      ? t(abilityKind(using))
+                      : (
+                        <>
+                          <Words words={types.left} />
+                          {types.right.length > 0 && <> — <Words words={types.right} /></>}
+                        </>
+                      )}
                   </p>
                 </div>
               )}

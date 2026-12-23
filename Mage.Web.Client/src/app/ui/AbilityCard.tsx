@@ -4,17 +4,11 @@ import { storyRules } from '../../core/game/castHalf';
 import { splitRules } from '../../core/game/glossary';
 import { chosenModes } from '../../core/game/stackTargets';
 import type { CardView, StackAbilityView } from '../../protocol/generated/views';
-import { useT, type MessageKey } from '../i18n';
+import { useT } from '../i18n';
+import { abilityKind } from './abilityKind';
 import { CardFace } from './CardFace';
 import { RulesLine } from './RulesText';
 import styles from './AbilityCard.module.css';
-
-function kindOf(card: CardView): MessageKey {
-  const type = card.abilityType ?? '';
-  if (type.startsWith('TRIGGERED')) return 'ui.ability.triggered';
-  if (type.startsWith('ACTIVATED')) return 'ui.ability.activated';
-  return 'ui.ability';
-}
 
 /** The ability's rules, then the server's live hints, which follow the rules with an icon name in front (#173). */
 function abilityLines(ability: CardView): string[] {
@@ -59,7 +53,7 @@ export function AbilityCard({ ability, half, sleeve, style, className }: {
   const name = half?.name ?? source?.displayName ?? source?.name ?? t('ui.ability');
   const modes = chosenModes(ability);
   const text = (
-    <AbilityText name={name} kind={t(kindOf(ability))} lines={modes.length > 0 ? modes : abilityLines(ability)} card={source} />
+    <AbilityText name={name} kind={t(abilityKind(ability))} lines={modes.length > 0 ? modes : abilityLines(ability)} card={source} />
   );
   if (source?.expansionSetCode) {
     return <CardFace card={source} compact nameless artFocus={half?.side} sleeve={sleeve} style={style} className={className} overlay={text} />;

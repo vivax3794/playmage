@@ -130,10 +130,15 @@ describe('captured boards', () => {
     unmet.unmount();
   });
 
-  test('an ability on the stack zooms as its source permanent, as it is now', async () => {
+  test('an ability on the stack zooms as its source permanent, its rules the ability alone', async () => {
     const { zoom, unmount } = await zoomed('planeswalker', 1, 'Ability');
-    expect(zoom.querySelector('[data-zoom-rules]')?.textContent).toContain('Garruk Wildspeaker');
-    expect(zoom.textContent).not.toContain('Activated ability');
+    const rules = zoom.querySelector('[data-zoom-rules]')!;
+    expect(rules.hasAttribute('data-ability')).toBe(true);
+    expect(rules.textContent).toContain('Garruk Wildspeaker');
+    expect(rules.textContent).toContain('Activated ability');
+    expect(rules.textContent).toContain('Create a 3/3 green Beast creature token');
+    // the loyalty abilities that aren't on the stack stay off the panel
+    expect(rules.textContent).not.toContain('Untap two target lands');
     expect(zoom.querySelector('figure')).toBeNull();
     unmount();
   });
@@ -201,10 +206,11 @@ describe('captured boards', () => {
     unmount();
   });
 
-  test("a Room door's trigger zooms as the Room, both doors in its rules", async () => {
+  test("a Room door's trigger zooms as the Room, its rules the trigger", async () => {
     const { zoom, unmount } = await zoomed('room-unlock', 0, 'Ability');
     expect(zoom.querySelector('[data-read-turn="90"]')).toBeTruthy();
-    expect([...zoom.querySelectorAll('[data-half]')].map((half) => half.getAttribute('data-half'))).toEqual(['Unholy Annex', 'Ritual Chamber']);
+    expect(zoom.querySelector('[data-half]')).toBeNull();
+    expect(zoom.querySelector('[data-zoom-rules]')?.textContent).toContain('Triggered ability');
     unmount();
   });
 

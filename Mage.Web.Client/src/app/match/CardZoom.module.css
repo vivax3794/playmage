@@ -163,6 +163,16 @@
   color: var(--ink-soft);
 }
 
+/* in place of the type line: the rules below are one of the card's abilities, not the card */
+.abilityKind {
+  font-family: var(--font-print);
+  font-weight: 700;
+  letter-spacing: var(--tracking-print-wide);
+  text-transform: uppercase;
+  font-size: 13px;
+  color: var(--ink);
+}
+
 .lines {
   display: grid;
   gap: 8px;
