@@ -3,18 +3,8 @@
  * the server's own messages stay in English.
  */
 export default {
-  // a game the Rust engine plays (EngineBadge)
-  'match.engine.rust': 'Rust engine',
-  'match.engine.beta': 'Beta',
-  'match.engine.rust.tooltip': "This game runs on Playmat's Rust engine (beta).",
-  'match.engine.notice.title': 'Playing on the Rust engine',
-  'match.engine.notice.body': "This game runs on Playmat's new Rust engine instead of the Java one. It's quicker, but it's new: if a card or a prompt acts strangely, let us know.",
-  'match.engine.notice.settings': 'You can turn it off in Settings → Gameplay.',
-  'match.engine.notice.dontShow': "Don't show this again",
-  'match.engine.notice.ok': 'Got it',
   // match keyboard help
   'match.shortcuts.title': "Keyboard shortcuts",
-  'match.shortcuts.primaryKeys': "Space / Enter",
   'match.shortcuts.primary': "Use the main action (except yes/no questions), or activate a card or button reached with the keyboard.",
   'match.shortcuts.holdSpaceKeys': "Hold Space",
   'match.shortcuts.holdPrimary': "Hold {key}",
@@ -46,13 +36,6 @@ export default {
   'match.handLater': { one: 'Show {count} more card', other: 'Show {count} more cards' },
   // the badge on a stack of identical permanents
   'match.stack.count': '×{count}',
-
-  // a school duel's tips
-  'match.lesson.tip': 'School tip',
-  'match.lesson.kicker': 'The school',
-  'match.lesson.gotIt': 'Got it',
-  'match.lesson.quiet': 'No more tips',
-  'match.lesson.sideboard': 'Sideboarding',
 
   // the turn ladder
   'match.turn': 'Turn {turn}',
@@ -193,11 +176,7 @@ export default {
   'match.end.draw': 'Draw',
   'match.end.over': 'Game over',
 
-  // quick emotes (B298)
-  'match.emote.open': 'Emotes',
-  'match.emote.wait': 'One emote every few seconds',
-  'match.emote.failed': "That emote didn't go through.",
-  'match.emote.bubble': '{name}: {phrase}',
+  // the result between games
   'match.end.wonGame': 'You won the game.',
   'match.end.lostGame': 'You lost the game.',
   'match.end.drawGame': 'The game is a draw.',
@@ -210,24 +189,6 @@ export default {
   'match.end.backToResult': 'Back to result',
   'match.end.opponentDeck': "Opponent's deck: {deck}",
   'match.end.opponentDecks': 'Opponent decks: {decks}',
-
-  // what-if / play an earlier turn (#423)
-  'match.whatIf.title': 'Play an earlier turn',
-  'match.whatIf.description': 'Start a new game from the start of any saved turn below, with the same cards in the same places. Your current game is saved automatically so you can resume it later from the Saved games card on Home.',
-  'match.whatIf.descriptionWithTurn': 'Start a new game from the start of any saved turn below, with the same cards in the same places. Your current game is saved automatically at the start of turn {turn} — resume it anytime from the Saved games card on Home.',
-  'match.whatIf.currentTurn': 'Currently on turn {turn}',
-  'match.whatIf.thisTurn': 'Current turn',
-  'match.whatIf.loading': 'Loading saved turns…',
-  'match.whatIf.failed': "The saved turns couldn't be loaded.",
-  'match.whatIf.empty': 'No turns have been saved yet: the game saves a snapshot at the start of each turn.',
-  'match.whatIf.playFromHere': 'Play from here',
-  'match.whatIf.started': 'Starting a new game from the start of turn {turn}. Your previous game is saved under Saved games on Home.',
-  'match.whatIf.close': 'Close',
-
-  // the game menu's quest tracker
-  'match.quests': 'Quests',
-  'match.quests.count': '{now}/{target}',
-  'match.quests.gained': '{now} of {target}, {gained} from this game',
 
   // the score while sideboarding
   'match.score.won': 'You won game {game} · {wins}–{losses}',

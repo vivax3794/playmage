@@ -2,8 +2,6 @@
 export default {
   'settings.title': 'Settings',
   'settings.restore': 'Restore defaults',
-  // the dialog's footer: "Playmage v1.2.3"
-  'settings.version': '{app} {version}',
   'settings.sections': 'Settings sections',
   'settings.tab.play': 'Gameplay',
   'settings.tab.controls': 'Controls',
@@ -31,28 +29,6 @@ export default {
   'settings.looks.art.painting': "The playmat's painting",
   'settings.looks.art.note': 'Printed faintly across both halves.',
   'settings.looks.default': 'Default',
-
-  'settings.account.email': 'Email address',
-  // {email} is the masked address, like n***@example.com
-  'settings.account.email.verified': '{email}, confirmed. You can recover your account with it.',
-  'settings.account.email.unverified': '{email}, not confirmed yet. Confirm it to recover your account and receive supporter perks.',
-  'settings.account.email.none': 'Your account has no email address. Ask the server\'s staff to add one.',
-  'settings.account.email.noMail': "This server can't send email, so addresses can't be confirmed here.",
-  'settings.account.data': 'Your data',
-  'settings.account.data.detail': 'Everything the server keeps about your account, as a JSON file: the account, decks, Career, ratings, reports and feedback.',
-  'settings.account.download': 'Download my data',
-  'settings.account.delete': 'Delete my account',
-  'settings.account.delete.detail': "Deletes your account and everything that belongs to it, for good. It can't be undone: download your data first if you want to keep it.",
-  // {name} is the account name
-  'settings.account.delete.title': 'Delete {name}?',
-  'settings.account.delete.text': 'Your account, decks, Career, ratings, reports and feedback are deleted for good, and you are signed out. Type your account name and your password to confirm.',
-  'settings.account.delete.github': 'You sign in with GitHub, so the password may stay empty: typing your account name is enough.',
-  'settings.account.delete.oidc': 'You sign in with the identity provider, so the password may stay empty: typing your account name is enough.',
-  'settings.account.delete.name': 'Account name',
-  'settings.account.delete.password': 'Password',
-  'settings.account.delete.confirm': 'Delete my account for good',
-  'settings.account.delete.cancel': 'Keep my account',
-  'settings.account.legal': 'How this server handles your data',
 
   'settings.style': 'Play style',
   'settings.style.streamlined': 'Streamlined',
@@ -107,9 +83,6 @@ export default {
   'settings.autoAssignDamage.detail': "When only one damage split makes sense, it is assigned without asking.",
   'settings.autoAssignTrample': "Assign trample damage for me",
   'settings.autoAssignTrample.detail': "Trample deals lethal damage to blockers and the rest to the player without asking.",
-  'settings.rustEngine': 'Play on the Rust engine',
-  'settings.rustEngine.detail': "AI duels run on Playmat's new Rust engine when every card in both decks is supported; others stay on Java. A chip on the board shows when it's on.",
-  'settings.beta': 'Beta',
   'settings.hideStarterDecks': 'Hide starter decks',
   'settings.ladderBothTurns': 'Both turns on the turn ladder',
   'settings.ladderBothTurns.detail': "Show the opponent's turn and yours side by side, each with its stops. Off, the ladder shows only the turn being played and takes less room beside the stack.",
@@ -168,9 +141,6 @@ export default {
   'settings.combatFx.simple': 'Plain',
   'settings.paintedArt': 'Painted art',
   'settings.paintedArt.detail': 'AI-generated pictures for Career icons, avatars, crests, sleeves, card backs and playmat prints. Off, the simple drawn versions show instead.',
-  'settings.pictureStore': 'Card pictures on this device',
-  'settings.pictureStore.detail': '{count} pictures, {size} MB. Kept so games open without waiting on the network.',
-  'settings.pictureStore.clear': 'Clear',
   'settings.motion.detail': "Cards fly between zones and settle on the mat. Your system's reduced-motion setting always wins.",
 
   'settings.alerts.intro': 'While {app} is in a background tab, the tab title counts what waits for you.',
