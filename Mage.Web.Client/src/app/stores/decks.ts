@@ -3,7 +3,7 @@ import { formatRules, isCommanderFormat } from '../../core/decks/formats';
 import { deckStorage, type DeckSummary } from '../../core/decks/DeckStorageService';
 import { DeckSerializer } from '../../core/decks/DeckSerializer';
 import { copyName } from '../../core/decks/exportFormats';
-import type { DeckCardLists, DeckImportSource } from '../../core/decks/types';
+import type { DeckCardLists } from '../../core/decks/types';
 import { cleanTags, NO_SHELF_FILTER, type ShelfFilter } from '../../core/decks/tags';
 import { pickMetaDeck, type MetaDeck, type MetaDeckIndex } from '../../core/decks/metaDecks';
 import { readJson, writeJson } from './persist';
@@ -32,8 +32,6 @@ export interface RosterDeck {
   starter: StarterDeck | null;
   /** a saved copy of a starter deck (it keeps the starter's name), made when the starter was first played */
   fromStarter?: boolean;
-  /** the deck website it was imported from */
-  source?: DeckImportSource;
   /** the player's labels (#200) */
   tags: string[];
   /** still being worked on (#200) */
@@ -68,7 +66,6 @@ function summaryToRoster(deck: DeckSummary): RosterDeck {
     cover: deck.coverCard ?? null,
     colors,
     starter: null,
-    source: deck.source,
     tags: cleanTags(deck.tags),
     draft: !!deck.draft,
     favorite: !!deck.favorite,
@@ -113,8 +110,6 @@ export interface DeckLibraryState {
   loadForPlay(id: string): Promise<{ deck: DeckCardLists; id: string; meta?: MetaDeck }>;
   /** a deck from the import sheet, saved as a new deck and selected */
   saveImported(deck: DeckCardLists): Promise<string>;
-  /** a deck brought up to date with its site, under its own id */
-  saveUpdated(deck: DeckCardLists): Promise<void>;
   remove(id: string): Promise<void>;
   /** a saved copy of a deck under a new name ("Burn (copy)"), with the same sleeve; selected, returns its id */
   duplicate(id: string): Promise<string>;
@@ -289,11 +284,6 @@ export const useDecks = create<DeckLibraryState>((set, get) => ({
     return id;
   },
 
-  async saveUpdated(deck) {
-    await deckStorage.saveDeck(deck);
-    await get().refresh();
-  },
-
   async remove(id) {
     await deckStorage.deleteDeck(id);
     await get().refresh();
@@ -306,8 +296,7 @@ export const useDecks = create<DeckLibraryState>((set, get) => ({
     const sleeve = get().sleeves[id];
     const starter = id.startsWith(STARTER_PREFIX);
     const name = copyName(deck.name, taken);
-    // a copy is the player's own deck: it no longer follows the site it was imported from
-    const copy: DeckCardLists = { ...deck, id: undefined, name, source: undefined, createdAt: undefined };
+    const copy: DeckCardLists = { ...deck, id: undefined, name, createdAt: undefined };
     if (starter) copy.format = starterFormat(get().starters, id);
     const newId = await deckStorage.saveDeck(copy, { forceNew: true });
     await get().refresh();

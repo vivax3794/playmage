@@ -162,11 +162,9 @@ export default {
   'decks.fromStarter': { one: 'Copied from starter · {count} card', other: 'Copied from starter · {count} cards' },
   'decks.import': 'Import',
   'decks.build': 'Build a deck',
-  'decks.dropHint': 'Drop a deck file, link or list',
+  'decks.dropHint': 'Drop a deck file or list',
   // {keys} is replaced by the paste shortcut, drawn as keys
-  'decks.empty': 'Bring a deck you already have: press {keys} anywhere here with a link from Archidekt, Moxfield or another deck site, or a list.',
-  'decks.updateFrom': 'Update from {site}',
-  'decks.pasteNewList': 'Paste a new list',
+  'decks.empty': 'Bring a deck you already have: copy its list and press {keys} anywhere here.',
   'decks.sleeves': 'Sleeves',
   'decks.sleeve.choose': 'Change sleeve',
   'decks.sleeve.title': 'Sleeve for {deck}',

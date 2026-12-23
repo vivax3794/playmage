@@ -1,10 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
-import { Check, ClipboardPaste, ExternalLink, FileUp, Link2, TriangleAlert } from 'lucide-react';
+import { Check, ClipboardPaste, FileUp, TriangleAlert } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toDeck, type CardIssue, type ImportDraft } from '../../../core/deckImport/draft';
 import { alternatesFor } from '../../../core/deckImport/resolve';
-import { DECK_SITES, exportLinkFor, siteById, type DeckSite } from '../../../core/deckImport/sites';
 import type { CardView } from '../../../protocol/generated/views';
 import type { DeckCardInfo } from '../../../core/decks/types';
 import { useServerState } from '../../queries';
@@ -12,7 +11,7 @@ import { sleeveFor, useDecks, type RosterDeck } from '../../stores/decks';
 import { useImportSheet } from '../../stores/importSheet';
 import { usePlay } from '../../stores/play';
 import { notify } from '../../stores/toasts';
-import { Button, ButtonLink } from '../../ui/Button';
+import { Button } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
 import { DeckBox } from '../../ui/DeckBox';
 import { MatPrint } from '../../ui/MatPrint';
@@ -23,10 +22,7 @@ import { deckColors, entryKey, finalizeDeck, groupDeck, manaCurve, printingOf } 
 import { ManaCost } from '../../ui/ManaCost';
 import { ManaCurve } from '../ManaCurve';
 import { useValidation } from '../useValidation';
-import { APP_NAME } from '../../brand';
-import { SiteMark } from './SiteMark';
-import { PASTE_KEYS } from './text';
-import { cardLookup, useImportFlow, type ImportStep } from './useImportFlow';
+import { cardLookup, useImportFlow } from './useImportFlow';
 import { useDefaultSleeve } from '../../looks/looks';
 import { sleeveOf } from '../../ui/sleeves';
 import styles from './ImportSheet.module.css';
@@ -34,7 +30,7 @@ import styles from './ImportSheet.module.css';
 
 const shortFormat = (format: string) => format.replace(/^Constructed - /, '').replace(/^Variant Magic - /, '');
 
-/** The one place decks come in: a link from a deck website, a pasted list or a deck file. */
+/** The one place decks come in: a pasted list or a deck file. */
 export function ImportSheet() {
   const open = useImportSheet((state) => state.open);
   const session = useImportSheet((state) => state.session);
@@ -44,7 +40,7 @@ export function ImportSheet() {
   const flow = useImportFlow();
   const { seed: start, step, backToInput } = flow;
 
-  // every open starts from its seed (a paste, a drop, a bookmarklet deck, or nothing)
+  // every open starts from its seed (a paste, a drop, or nothing)
   const seeded = useRef(0);
   useEffect(() => {
     if (!open || seeded.current === session) return;
@@ -63,7 +59,7 @@ export function ImportSheet() {
       title={title}
       width="xl"
       // Esc and the arrow step back to the input before the sheet closes; reading a deck has Cancel instead
-      onBack={step.kind === 'assisted' || step.kind === 'preview' ? backToInput : undefined}
+      onBack={step.kind === 'preview' ? backToInput : undefined}
     >
       <StepView flow={flow} onDone={close} />
     </Dialog>
@@ -77,9 +73,7 @@ function StepView({ flow, onDone }: { flow: Flow; onDone(): void }) {
     case 'input':
       return <InputStep flow={flow} failure={flow.step.failure} />;
     case 'loading':
-      return <LoadingStep site={flow.step.site ? siteById(flow.step.site) : undefined} onCancel={flow.cancel} />;
-    case 'assisted':
-      return <AssistedStep flow={flow} step={flow.step} />;
+      return <LoadingStep onCancel={flow.cancel} />;
     case 'preview':
       return <PreviewStep flow={flow} draft={flow.step.draft} onDone={onDone} />;
   }
@@ -89,9 +83,7 @@ function InputStep({ flow, failure }: { flow: Flow; failure?: string }) {
   const field = useRef<HTMLTextAreaElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
-  const { recognized, degraded } = flow;
-  const site = recognized.kind === 'site' ? siteById(recognized.site) : undefined;
-  const direct = site && site.tier === 'direct' && !degraded.has(site.id);
+  const { recognized } = flow;
 
   // back from a step: the last input is selected, so a new paste replaces it
   useEffect(() => {
@@ -125,7 +117,7 @@ function InputStep({ flow, failure }: { flow: Flow; failure?: string }) {
         const file = event.dataTransfer.files?.[0];
         if (file) void readFile(file);
         else {
-          const dropped = event.dataTransfer.getData('text/uri-list').split(/\r?\n/).find((line) => line && !line.startsWith('#')) || event.dataTransfer.getData('text/plain');
+          const dropped = event.dataTransfer.getData('text/plain');
           if (dropped) {
             flow.setText(dropped);
             void flow.submit(dropped);
@@ -133,7 +125,7 @@ function InputStep({ flow, failure }: { flow: Flow; failure?: string }) {
         }
       }}
     >
-      <label className={styles.fieldLabel} htmlFor="import-input">Deck link or list</label>
+      <label className={styles.fieldLabel} htmlFor="import-input">Deck list</label>
       <div className={styles.inputWrap}>
         <textarea
           id="import-input"
@@ -141,12 +133,12 @@ function InputStep({ flow, failure }: { flow: Flow; failure?: string }) {
           className={styles.input}
           value={flow.text}
           spellCheck={false}
-          placeholder={'https://archidekt.com/decks/…\n\nor a list:\n4 Lightning Bolt\n20 Mountain\n\nSideboard\n2 Smash to Smithereens'}
+          placeholder={'4 Lightning Bolt\n20 Mountain\n\nSideboard\n2 Smash to Smithereens'}
           aria-describedby="import-hint"
           aria-invalid={failure ? true : undefined}
           onChange={(event) => flow.setText(event.target.value)}
           onPaste={(event) => {
-            // a pasted link or list goes straight through, no extra click
+            // a pasted list goes straight through, no extra click
             const pasted = event.clipboardData.getData('text/plain');
             const element = event.currentTarget;
             const replacesAll = !flow.text.trim() || (element.selectionStart === 0 && element.selectionEnd === element.value.length);
@@ -157,18 +149,12 @@ function InputStep({ flow, failure }: { flow: Flow; failure?: string }) {
             }
           }}
           onKeyDown={(event) => {
-            if (event.key === 'Enter' && (event.metaKey || event.ctrlKey || recognized.kind === 'site' || recognized.kind === 'unknownUrl')) {
+            if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
               event.preventDefault();
               void flow.submit();
             }
           }}
         />
-        {site && (
-          <div className={styles.recognized} role="status">
-            <SiteMark site={site} />
-            <span><b>{site.name} deck</b> · {direct ? 'reads in one step' : 'copy and paste'}</span>
-          </div>
-        )}
         {recognized.kind === 'list' && (
           <div className={styles.recognized} role="status">
             <ClipboardPaste size={16} aria-hidden="true" />
@@ -177,23 +163,8 @@ function InputStep({ flow, failure }: { flow: Flow; failure?: string }) {
         )}
       </div>
       <p id="import-hint" className={failure ? styles.failure : styles.hint} role={failure ? 'alert' : undefined}>
-        {failure ?? `Paste a link from a deck site, or a list with one card per line, like “4 Lightning Bolt”. Lists from Arena, MTGO and XMage work too. You can also drop a deck file here.`}
+        {failure ?? `Paste a list with one card per line, like “4 Lightning Bolt”. Lists from Arena, MTGO and XMage work too. You can also drop a deck file here.`}
       </p>
-
-      <p className={styles.sitesLegend}>Sites marked <Link2 size={12} aria-hidden="true" className={styles.siteTier} /> read in one step. The others take a copy and a paste.</p>
-      <div className={styles.sites} aria-label={`Deck sites ${APP_NAME} reads`}>
-        {DECK_SITES.map((entry) => {
-          const lit = site?.id === entry.id;
-          const oneStep = entry.tier === 'direct' && !degraded.has(entry.id);
-          return (
-            <span key={entry.id} className={[styles.site, lit ? styles.siteLit : ''].join(' ')}>
-              <SiteMark site={entry} size="sm" />
-              <span className={styles.siteName}>{entry.name}</span>
-              {oneStep && <Link2 size={12} aria-label="reads in one step" className={styles.siteTier} />}
-            </span>
-          );
-        })}
-      </div>
 
       <footer className={styles.foot}>
         <Button variant="quiet" icon={<FileUp size={16} />} onClick={() => fileInput.current?.click()}>Choose a file</Button>
@@ -209,98 +180,23 @@ function InputStep({ flow, failure }: { flow: Flow; failure?: string }) {
           }}
         />
         <Button variant="decision" disabled={recognized.kind === 'empty'} onClick={() => void flow.submit()}>
-          {recognized.kind === 'site' && direct ? `Read from ${site!.name}` : 'Continue'}
+          Continue
         </Button>
       </footer>
     </div>
   );
 }
 
-function LoadingStep({ site, onCancel }: { site?: DeckSite; onCancel(): void }) {
+function LoadingStep({ onCancel }: { onCancel(): void }) {
   return (
     <div className={[styles.body, styles.loadingBody].join(' ')} role="status" aria-live="polite">
       <div className={styles.ghostBox} aria-hidden="true">
-        <span className={styles.ghostWindow}>{site && <SiteMark site={site} size="lg" />}</span>
+        <span className={styles.ghostWindow} />
         <span className={styles.ghostPlate}><i /><i /></span>
       </div>
-      <p className={styles.loadingText}>{site ? `Reading the deck from ${site.name}…` : 'Matching the cards…'}</p>
+      <p className={styles.loadingText}>Matching the cards…</p>
       {/* focus waits on Cancel, not on the sheet's outline, while the deck is read */}
       <Button variant="quiet" onClick={onCancel} autoFocus>Cancel</Button>
-    </div>
-  );
-}
-
-function AssistedStep({ flow, step }: { flow: Flow; step: Extract<ImportStep, { kind: 'assisted' }> }) {
-  const site = siteById(step.site)!;
-  const [opened, setOpened] = useState(false);
-  const [back, setBack] = useState(false);
-  const [hint, setHint] = useState<string | null>(null);
-  const target = useRef<HTMLDivElement>(null);
-  const exportUrl = exportLinkFor(site, step.url, step.remoteId);
-
-  // when the player comes back from the site, the paste target is waiting for them
-  useEffect(() => {
-    if (!opened) return;
-    function onFocus() {
-      setBack(true);
-      target.current?.focus();
-    }
-    window.addEventListener('focus', onFocus);
-    return () => window.removeEventListener('focus', onFocus);
-  }, [opened]);
-
-  useEffect(() => {
-    function onPaste(event: ClipboardEvent) {
-      const text = event.clipboardData?.getData('text/plain') ?? '';
-      event.preventDefault();
-      void flow.finishAssisted(text).then((done) => {
-        if (!done) setHint(/^\s*https?:\/\//.test(text) ? 'That’s the link again. Copy the deck list itself from the export.' : 'That doesn’t look like a deck list. Copy the whole export and paste again.');
-      });
-    }
-    document.addEventListener('paste', onPaste);
-    return () => document.removeEventListener('paste', onPaste);
-  }, [flow]);
-
-  return (
-    <div className={[styles.body, styles.assistedBody].join(' ')}>
-      <div className={styles.assistedHead}>
-        <SiteMark site={site} size="lg" />
-        <div>
-          <h3 className={styles.assistedTitle}>Bring it over from {site.name}</h3>
-          <p className={styles.assistedNote}>
-            {step.failure ? step.failure.message : `${site.name} doesn’t let other apps read its decks, so this one takes a copy and a paste.`}
-          </p>
-        </div>
-      </div>
-      <ol className={styles.steps}>
-        <li className={opened ? styles.stepDone : ''}>
-          <span className={styles.stepNo}>{opened ? <Check size={14} /> : 1}</span>
-          <div>
-            <ButtonLink href={exportUrl} target="_blank" rel="noopener noreferrer" icon={<ExternalLink size={15} />} onClick={() => setOpened(true)}>
-              Open the deck on {site.name}
-            </ButtonLink>
-          </div>
-        </li>
-        <li>
-          <span className={styles.stepNo}>2</span>
-          <div>{site.exportHint}</div>
-        </li>
-        <li>
-          <span className={styles.stepNo}>3</span>
-          <div>Come back here and press <kbd className={styles.kbd}>{PASTE_KEYS}</kbd>.</div>
-        </li>
-      </ol>
-      <div
-        ref={target}
-        tabIndex={0}
-        className={[styles.pasteTarget, back ? styles.pasteWaiting : ''].join(' ')}
-        aria-label={`Paste the ${site.name} list here`}
-      >
-        <ClipboardPaste size={22} aria-hidden="true" />
-        <span>{back ? `Press ${PASTE_KEYS} to finish` : 'The list lands here'}</span>
-      </div>
-      {hint && <p className={styles.failure} role="alert">{hint}</p>}
-      <p className={styles.hint}>Tip: the “Send to {APP_NAME}” bookmark in Settings brings decks over in one click.</p>
     </div>
   );
 }
@@ -388,7 +284,6 @@ function PreviewStep({ flow, draft, onDone }: { flow: Flow; draft: ImportDraft; 
   const validated = useMemo(() => (into ? { ...deck, cards: [] } : deck), [into, deck]);
   const validation = useValidation(validated, draft.format);
   const issues = flow.issues;
-  const site = siteById(draft.source?.site);
 
   const formats = useMemo(() => {
     const all = (server.data?.deckTypes ?? []).filter((type) => type.startsWith('Constructed - ') || COMMANDER_FORMATS.test(type));
@@ -415,7 +310,7 @@ function PreviewStep({ flow, draft, onDone }: { flow: Flow; draft: ImportDraft; 
       if (target.kind === 'into') {
         target.apply(finished);
         onDone();
-        notify(target.mode === 'replace' ? 'Deck replaced' : 'Cards added', `${counts.main} cards from ${site?.name ?? 'the list'}.`);
+        notify(target.mode === 'replace' ? 'Deck replaced' : 'Cards added', `${counts.main} cards from the list.`);
         return;
       }
       const id = await useDecks.getState().saveImported(finished);
@@ -511,13 +406,6 @@ function PreviewStep({ flow, draft, onDone }: { flow: Flow; draft: ImportDraft; 
               flow.updateDraft((current) => ({ ...current, name }));
             }}
           />
-          {draft.source && site && (
-            <p className={styles.source}>
-              From <a href={draft.source.url} target="_blank" rel="noopener noreferrer">{site.name}</a>
-              {draft.author && <> · by {draft.author}</>}
-              {draft.description && <> · {draft.description}</>}
-            </p>
-          )}
         </div>
 
         <div className={styles.formatRow}>
@@ -549,8 +437,8 @@ function PreviewStep({ flow, draft, onDone }: { flow: Flow; draft: ImportDraft; 
         <fieldset className={styles.printings}>
           <legend className={styles.fieldLabel}>Printings</legend>
           <label>
-            <input type="radio" name="printings" checked={draft.printings === 'site'} onChange={() => void flow.setPrintings('site')} />
-            {draft.source && site ? `Keep ${site.name}’s` : 'Keep the list’s'}
+            <input type="radio" name="printings" checked={draft.printings === 'list'} onChange={() => void flow.setPrintings('list')} />
+            Keep the list’s
           </label>
           <label>
             <input type="radio" name="printings" checked={draft.printings === 'preferred'} onChange={() => void flow.setPrintings('preferred')} />

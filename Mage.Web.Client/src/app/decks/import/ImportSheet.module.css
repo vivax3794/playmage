@@ -38,7 +38,7 @@
   margin-right: auto;
 }
 
-/* input: one field takes a link, a list or a dropped file */
+/* input: one field takes a list or a dropped file */
 
 .inputBody {
   display: flex;
@@ -112,81 +112,6 @@
   font-weight: 600;
 }
 
-/* a site's mark: two letters, screen-printed in a rounded square */
-.mark {
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  border-radius: 6px;
-  background: rgb(var(--ink-rgb) / 0.1);
-  box-shadow: inset 0 0 0 1.5px var(--ink-faint);
-  color: var(--ink-strong);
-  font-family: var(--font-print);
-  font-weight: 700;
-  letter-spacing: 0.02em;
-}
-
-.mark_sm {
-  width: 22px;
-  height: 22px;
-  font-size: 12px;
-  border-radius: 5px;
-}
-
-.mark_md {
-  width: 28px;
-  height: 28px;
-  font-size: 14px;
-}
-
-.mark_lg {
-  width: 56px;
-  height: 56px;
-  font-size: 26px;
-  border-radius: 12px;
-}
-
-.sites {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 18px;
-}
-
-/* printed marks with names, not buttons: the row says what the client reads */
-.site {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--ink-dim);
-  font-size: var(--text-xs);
-  transition: color var(--dur-quick) ease;
-}
-
-.siteLit {
-  color: var(--ink-strong);
-}
-
-.siteLit .mark {
-  background: rgb(var(--ink-rgb) / 0.2);
-  box-shadow: inset 0 0 0 1.5px var(--ink-strong);
-}
-
-.sitesLegend {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--ink-dim);
-  font-size: var(--text-xs);
-}
-
-.siteName {
-  font-weight: 600;
-}
-
-.siteTier {
-  color: var(--sage);
-}
-
 /* loading: the deck box being printed */
 
 .loadingBody {
@@ -246,106 +171,6 @@
   font-size: var(--text-lg);
   letter-spacing: 0.02em;
   color: var(--ink-soft);
-}
-
-/* assisted: copy the list from a site that blocks us */
-
-.assistedBody {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  max-width: 720px;
-  padding-top: var(--space-3);
-  overflow: auto;
-}
-
-.assistedHead {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-}
-
-.assistedTitle {
-  font-size: var(--text-xl);
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
-}
-
-.assistedNote {
-  margin-top: 2px;
-  color: var(--ink-soft);
-}
-
-.steps {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.steps li {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  font-size: var(--text-md);
-}
-
-.stepNo {
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 1.5px var(--ink-faint);
-  font-family: var(--font-print);
-  font-weight: 700;
-  color: var(--ink-soft);
-}
-
-.stepDone .stepNo {
-  background: color-mix(in srgb, var(--sage) 22%, transparent);
-  box-shadow: inset 0 0 0 1.5px var(--sage);
-  color: var(--sage);
-}
-
-.kbd {
-  padding: 1px 7px;
-  border-radius: 5px;
-  background: var(--mat-600);
-  box-shadow: inset 0 -2px 0 rgb(var(--shade-rgb) / 0.35), inset 0 0 0 1px var(--ink-faint);
-  font-family: var(--font-ui);
-  font-size: var(--text-sm);
-  font-weight: 600;
-}
-
-.pasteTarget {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-3);
-  min-height: 120px;
-  border-radius: var(--radius-zone);
-  box-shadow: inset 0 0 0 1.5px var(--ink-faint);
-  background-image: repeating-linear-gradient(135deg, transparent 0 10px, rgb(var(--ink-rgb) / 0.03) 10px 20px);
-  color: var(--ink-dim);
-  font-family: var(--font-print);
-  font-size: var(--text-xl);
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-}
-
-.pasteTarget:focus-visible {
-  outline: none;
-}
-
-/* back from the site: this is the decision now */
-.pasteWaiting {
-  box-shadow: inset 0 0 0 2px var(--decision), 0 0 0 6px var(--decision-glow);
-  color: var(--decision-strong);
-  animation: waiting 1.6s var(--ease-lift) infinite;
 }
 
 /* preview: the deck as it will land on the shelf, and what still needs the player */
@@ -548,16 +373,6 @@
 .nameInput:focus-visible {
   outline: none;
   border-bottom-color: var(--ink-strong);
-}
-
-.source {
-  margin-top: var(--space-2);
-  color: var(--ink-soft);
-  font-size: var(--text-sm);
-}
-
-.source a {
-  color: var(--ink-strong);
 }
 
 .formatLine {
@@ -825,8 +640,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ghostPlate i,
-  .pasteWaiting {
+  .ghostPlate i {
     animation: none;
   }
 }
@@ -840,10 +654,6 @@
 
 @keyframes shimmer {
   to { background-position: -200% 0; }
-}
-
-@keyframes waiting {
-  50% { box-shadow: inset 0 0 0 2px var(--decision), 0 0 0 10px transparent; }
 }
 
 .fixName .fixReason {

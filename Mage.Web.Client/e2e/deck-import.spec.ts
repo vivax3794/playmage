@@ -1,16 +1,12 @@
-import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 
 /**
- * Deck import against a running local server: a pasted list with a typo is fixed and played; a deck from
- * a site that blocks other apps comes over by copy and paste; the "Send to Playmage" bookmarklet hands a
- * deck over through the URL fragment, across sign-in.
- * Run with MAGE_E2E_REQUIRE_SERVER=1. The @network test reads a real Archidekt deck and also needs
- * MAGE_E2E_NETWORK=1.
+ * Deck import against a running local server: a pasted list with a typo is fixed and played, and a pasted link
+ * is turned away as not a list.
+ * Run with MAGE_E2E_REQUIRE_SERVER=1.
  */
 
 const requireServer = process.env.MAGE_E2E_REQUIRE_SERVER === '1';
-const network = process.env.MAGE_E2E_NETWORK === '1';
 
 async function signIn(page: Page, path = '/decks') {
   await page.goto(path);
@@ -61,72 +57,10 @@ test.describe('deck import', () => {
     await page.getByRole('button', { name: 'Concede' }).click();
   });
 
-  test('a site that blocks other apps: copy and paste, then update by pasting', async ({ page }) => {
+  test('a link is not a list', async ({ page }) => {
     await signIn(page);
     await page.getByRole('button', { name: 'Import', exact: true }).click();
-    await page.getByLabel('Deck link or list').fill('https://moxfield.com/decks/E3zZUHuCBUiC2dExO6wn4A');
-    await expect(page.getByText('Moxfield deck')).toBeVisible();
-    await page.getByRole('button', { name: 'Continue' }).click();
-
-    await expect(page.getByRole('heading', { name: /bring it over from moxfield/i })).toBeVisible();
-    await expect(page.getByRole('link', { name: /open the deck on moxfield/i })).toHaveAttribute('href', 'https://moxfield.com/decks/E3zZUHuCBUiC2dExO6wn4A');
-    // back from the site, the paste target waits for the list
-    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-    await paste(page, 'https://moxfield.com/decks/E3zZUHuCBUiC2dExO6wn4A');
-    await expect(page.getByText(/that’s the link again/i)).toBeVisible();
-    await paste(page, 'Deck\n4 Lightning Bolt (M11) 149\n56 Mountain\n\nSideboard\n2 Pyroblast');
-    await expect(page.getByLabel('Deck name')).toHaveValue('Moxfield deck', { timeout: 20_000 });
-    await expect(page.getByRole('link', { name: 'Moxfield' })).toHaveAttribute('href', 'https://moxfield.com/decks/E3zZUHuCBUiC2dExO6wn4A');
-    await page.getByRole('button', { name: 'Save', exact: true }).click();
-
-    await expect(page.getByText('Deck imported')).toBeVisible();
-    await expect(page.getByText(/from moxfield/i)).toBeVisible();
-    // Moxfield decks update by pasting a fresh list
-    await page.getByRole('button', { name: 'Paste a new list' }).click();
-    await expect(page.getByRole('dialog', { name: /replace moxfield deck/i })).toBeVisible();
-  });
-
-  test('Send to Playmage: the bookmarklet carries a deck across sign-in', async ({ page, baseURL }) => {
-    const source = readFileSync(new URL('../src/app/decks/import/bookmarklet.source.js', import.meta.url), 'utf8')
-      .replaceAll('__APP_ORIGIN__', new URL(baseURL!).origin);
-    // a stand-in for a TappedOut deck page and its text export
-    await page.route('https://tappedout.net/**', (route) => {
-      const url = new URL(route.request().url());
-      if (url.searchParams.get('fmt') === 'txt') {
-        return route.fulfill({ contentType: 'text/plain', body: '4x Lightning Bolt\n56x Mountain\n\nSideboard:\n2x Pyroblast\n' });
-      }
-      return route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Bolt Tribal</title><h1>Bolt Tribal</h1>' });
-    });
-    await page.goto('https://tappedout.net/mtg-decks/bolt-tribal/');
-    await page.evaluate(() => {
-      (window as unknown as { opened: string[] }).opened = [];
-      window.open = (url) => {
-        (window as unknown as { opened: string[] }).opened.push(String(url));
-        return null;
-      };
-    });
-    await page.evaluate(source);
-    await expect.poll(() => page.evaluate(() => (window as unknown as { opened: string[] }).opened[0] ?? '')).toContain('/import#deck=');
-    const opened = await page.evaluate(() => (window as unknown as { opened: string[] }).opened[0]);
-
-    // not signed in yet: sign-in keeps the deck in the fragment
-    await page.goto(opened);
-    await page.getByLabel('Player name').fill(`bm${Date.now() % 100000}`);
-    await page.getByRole('button', { name: 'Sit down' }).click();
-    await expect(page.getByLabel('Deck name')).toHaveValue('Bolt Tribal', { timeout: 20_000 });
-    await expect(page.getByRole('link', { name: 'TappedOut' })).toBeVisible();
-    // the fragment is gone from the address once read
-    expect(new URL(page.url()).hash).toBe('');
-  });
-
-  test('a deck link from a site the server reads @network', async ({ page }) => {
-    test.skip(!network, 'reads a real deck from Archidekt (MAGE_E2E_NETWORK=1)');
-    await signIn(page);
-    await paste(page, 'https://archidekt.com/decks/3872725/murktide');
-    await expect(page.getByLabel('Deck name')).toHaveValue('Murktide', { timeout: 20_000 });
-    await expect(page.getByText('Every card matched.')).toBeVisible();
-    await page.getByRole('button', { name: 'Save', exact: true }).click();
-    await page.getByRole('button', { name: 'Update from Archidekt' }).click();
-    await expect(page.getByText(/nothing changed on archidekt/i)).toBeVisible({ timeout: 20_000 });
+    await page.getByLabel('Deck list').fill('https://moxfield.com/decks/E3zZUHuCBUiC2dExO6wn4A');
+    await expect(page.getByRole('button', { name: 'Continue' })).toBeDisabled();
   });
 });

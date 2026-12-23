@@ -18,17 +18,6 @@ export interface DeckCoverCard {
   name?: string;
 }
 
-export interface DeckImportSource {
-  /** a site id from core/deckImport/sites */
-  site: string;
-  url: string;
-  remoteId: string;
-  importedAt: number;
-  remoteUpdatedAt?: number;
-  /** the deck's name when it was imported; an update renames the deck only if the player kept that name */
-  importedName?: string;
-}
-
 /** A number of copies of a card, by name, in a sideboard plan. */
 export interface PlanCard {
   name: string;
@@ -70,8 +59,6 @@ export interface DeckCardLists {
   draft?: boolean;
   /** pinned to the top of the shelf and deck pickers (#567) */
   favorite?: boolean;
-  /** the deck website this deck was imported from, so it can be updated later */
-  source?: DeckImportSource;
   colors?: {
     white: boolean;
     blue: boolean;

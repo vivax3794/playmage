@@ -1,16 +1,10 @@
-import { ClipboardPaste, Copy, Download, Layers, PencilLine, PencilRuler, RefreshCw, Star, Trash2 } from 'lucide-react';
+import { ClipboardPaste, Copy, Download, Layers, PencilLine, PencilRuler, Star, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { siteById } from '../../core/deckImport/sites';
 import { DeckOrganizer, ShelfFilterBar } from '../decks/DeckShelf';
 import { ExportMenu } from '../decks/ExportMenu';
-import { SourceLine } from '../decks/import/SourceLine';
-import { UpdateDialog } from '../decks/import/UpdateDialog';
 import { useImportDrop, useImportPaste } from '../decks/import/useImportShortcuts';
-import { useDegradedSites } from '../decks/import/useImportFlow';
 import { PASTE_KEYS } from '../decks/import/text';
-import { deckStorage } from '../../core/decks/DeckStorageService';
-import { applyUpdate } from '../../core/deckImport/diff';
 import { filterShelf } from '../../core/decks/tags';
 import { t as translate, useT } from '../i18n';
 import { RichText } from '../i18n/RichText';
@@ -28,7 +22,7 @@ import { notify } from '../stores/toasts';
 import { Zone } from '../ui/Zone';
 import styles from './DecksScreen.module.css';
 
-/** Your deck shelf: import, sleeve, update and remove decks. */
+/** Your deck shelf: import, sleeve and remove decks. */
 export function DecksScreen() {
   const decks = useDecks();
   const t = useT();
@@ -42,24 +36,18 @@ export function DecksScreen() {
   const favorites = useMemo(() => shelf.filter((deck) => deck.favorite), [shelf]);
   const others = useMemo(() => shelf.filter((deck) => !deck.favorite), [shelf]);
   const [removing, setRemoving] = useState<RosterDeck | null>(null);
-  const [updating, setUpdating] = useState<string | null>(null);
   const [renaming, setRenaming] = useState<RosterDeck | null>(null);
   const [sleeveOpen, setSleeveOpen] = useState(false);
   const defaultSleeve = useDefaultSleeve();
   const selected = roster.find((deck) => deck.id === decks.selectedId) ?? null;
   const arrivedId = useImportSheet((state) => state.arrivedId);
   const navigate = useNavigate();
-  const degraded = useDegradedSites();
   const { dragging, dropProps } = useImportDrop();
   useImportPaste();
 
   useEffect(() => {
     if (!decks.loaded) void decks.refresh();
   }, [decks]);
-
-  const source = selected?.source;
-  const sourceSite = siteById(source?.site);
-  const updatable = !!sourceSite && sourceSite.tier === 'direct' && !degraded.has(sourceSite.id);
 
   async function duplicate(deck: RosterDeck) {
     try {
@@ -75,23 +63,6 @@ export function DecksScreen() {
     if (window.matchMedia('(max-width: 720px)').matches) {
       requestAnimationFrame(() => document.getElementById('deck-detail')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
     }
-  }
-
-  /** A site that blocks us: paste a fresh copy of the list, which replaces this deck's cards. */
-  function pasteNewList(deck: RosterDeck) {
-    if (!deck.source) return;
-    openImport({ kind: 'text', text: deck.source.url }, {
-      kind: 'into',
-      mode: 'replace',
-      deckName: deck.name,
-      apply: (fresh) => {
-        void (async () => {
-          const saved = await deckStorage.loadDeck(deck.id);
-          if (!saved) return;
-          await useDecks.getState().saveUpdated({ ...applyUpdate(saved, fresh), id: deck.id });
-        })();
-      },
-    });
   }
 
   return (
@@ -160,16 +131,6 @@ export function DecksScreen() {
           <div className={styles.detailBody}>
             <h2 className={styles.detailName}>{selected.name}</h2>
             <p className={styles.detailNote}>{selected.note}</p>
-            {source && sourceSite && (
-              <div className={styles.source}>
-                <SourceLine source={source} />
-                {updatable ? (
-                  <Button icon={<RefreshCw size={16} />} onClick={() => setUpdating(selected.id)}>{t('decks.updateFrom', { site: sourceSite.name })}</Button>
-                ) : (
-                  <Button icon={<ClipboardPaste size={16} />} onClick={() => pasteNewList(selected)}>{t('decks.pasteNewList')}</Button>
-                )}
-              </div>
-            )}
             <div>
               <h3 className={styles.subLabel}>{t('decks.sleeves')}</h3>
               <div className={styles.sleeveRow}>
@@ -209,8 +170,6 @@ export function DecksScreen() {
           <p className={styles.detailNote}>{t('decks.pick')}</p>
         )}
       </Zone>
-
-      <UpdateDialog deckId={updating} onClose={() => setUpdating(null)} />
 
       <RenameDialog deck={renaming} onClose={() => setRenaming(null)} />
 

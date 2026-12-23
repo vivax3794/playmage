@@ -7,7 +7,6 @@ import './styles/base.css';
 import { installGlobalErrorHandlers } from '../core/telemetry/reporter';
 import { AppShell } from './AppShell';
 import { queryClient } from './queries';
-import { ImportRoute } from './decks/import/ImportRoute';
 import { LoginScreen } from './screens/LoginScreen';
 import { RequestDialog } from './RequestDialog';
 import { RouteError } from './screens/RouteError';
@@ -85,7 +84,6 @@ const router = createBrowserRouter([
         children: [
           { path: '/', element: <Navigate to="/tables" replace /> },
           { path: '/decks', lazy: () => import('./screens/DecksScreen').then((m) => ({ Component: m.DecksScreen })) },
-          { path: '/import', element: <ImportRoute /> },
           { path: '/decks/:deckId', lazy: () => import('./decks/DeckBuilderScreen').then((m) => ({ Component: m.DeckBuilderScreen })) },
           { path: '/events', lazy: () => import('./screens/EventsScreen').then((m) => ({ Component: m.EventsScreen })) },
           { path: '/event/:tournamentId', lazy: () => import('./events/EventScreen').then((m) => ({ Component: m.EventScreen })) },

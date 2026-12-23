@@ -1,4 +1,4 @@
-import type { DeckCardLists, DeckImportSource } from "./types.js";
+import type { DeckCardLists } from "./types.js";
 import { DeckSerializer } from "./DeckSerializer.js";
 import { newId } from "../util/uuid.js";
 
@@ -22,8 +22,6 @@ export interface DeckSummary {
         red: boolean;
         green: boolean;
     };
-    /** the deck website the deck was imported from */
-    source?: DeckImportSource;
     /** the player's labels (#200) */
     tags?: string[];
     /** still being worked on (#200) */
@@ -71,8 +69,6 @@ interface DeckMeta {
         red: boolean;
         green: boolean;
     };
-    /** the deck website the deck was imported from */
-    source?: DeckImportSource;
     /** the player's labels (#200) */
     tags?: string[];
     /** still being worked on (#200) */
@@ -134,7 +130,6 @@ export class LocalDeckStorage implements IDeckStorage {
             sideboardCount: deck.sideboard.reduce((sum, c) => sum + c.amount, 0),
             coverCard: deck.coverCard,
             colors: deck.colors,
-            source: deck.source,
             tags: deck.tags,
             draft: deck.draft,
             favorite: deck.favorite,
@@ -235,7 +230,6 @@ export class LocalDeckStorage implements IDeckStorage {
             sideboardCount: m.sideboardCount,
             coverCard: m.coverCard,
             colors: m.colors,
-            source: m.source,
             tags: m.tags,
             draft: m.draft,
             favorite: m.favorite,

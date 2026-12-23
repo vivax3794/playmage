@@ -10,7 +10,6 @@ const BURN: DeckCardLists = {
   format: 'Constructed - Modern',
   cards: [{ amount: 4, cardName: 'Lightning Bolt', setCode: 'M10', cardNumber: '146' }],
   sideboard: [],
-  source: { site: 'moxfield', url: 'https://moxfield.com/decks/x', remoteId: 'x', importedAt: 1 },
 };
 
 const META = {
@@ -89,13 +88,12 @@ describe('deck library', () => {
     expect(copyId).not.toBe(id);
     const copy = await deckStorage.loadDeck(copyId);
     expect(copy).toMatchObject({ name: 'Burn (copy)', format: 'Constructed - Modern', cards: BURN.cards });
-    expect(copy?.source).toBeUndefined();
     expect(useDecks.getState().selectedId).toBe(copyId);
     expect(useDecks.getState().sleeves[copyId]).toBe('#3b1f2b');
     expect(useDecks.getState().saved.map((deck) => deck.name).sort()).toEqual(['Burn', 'Burn (copy)']);
 
     // the original is untouched, and a second copy gets the next free name
-    expect((await deckStorage.loadDeck(id))?.source?.site).toBe('moxfield');
+    expect((await deckStorage.loadDeck(id))?.name).toBe('Burn');
     const second = await useDecks.getState().duplicate(id);
     expect((await deckStorage.loadDeck(second))?.name).toBe('Burn (copy 2)');
   });

@@ -192,11 +192,6 @@ describe('import drafts', () => {
     expect(deck.coverCard).toEqual({ setCode: '2X2', cardNumber: '190', name: "Atraxa, Praetors' Voice" });
     expect(counts).toMatchObject({ main: 1, commanders: 1, side: 0, sideboardDropped: 1, maybeboard: 1 });
   });
-
-  it('keeps where the deck came from', async () => {
-    const draft = await startDraft({ ...readList('4 Lightning Bolt'), source: { site: 'archidekt', url: 'https://archidekt.com/decks/1', remoteId: '1', remoteUpdatedAt: 5 } }, fakeLookup());
-    expect(toDeck(draft).deck.source).toMatchObject({ site: 'archidekt', remoteId: '1', remoteUpdatedAt: 5, importedAt: expect.any(Number) });
-  });
 });
 
 describe('a name for a list without one', () => {

@@ -42,5 +42,5 @@ export function commitUrl(commit: string, repo: string | null = SOURCE_REPO_URL)
   return repo ? `${repo}/commit/${commit}` : null;
 }
 
-/** Where the site lives, for links people share (table invites, the deck bookmarklet). */
+/** Where the site lives, for links people share (table invites). */
 export const PUBLIC_ORIGIN = typeof window === 'undefined' ? '' : window.location.origin;

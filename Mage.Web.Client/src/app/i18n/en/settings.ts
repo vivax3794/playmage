@@ -10,7 +10,6 @@ export default {
   'settings.tab.display': 'Display',
   'settings.tab.sound': 'Sound',
   'settings.tab.alerts': 'Alerts',
-  'settings.tab.import': 'Import',
   'settings.tab.looks': 'Looks',
   'settings.looks.intro': 'Only you see these. Servers don\'t send sleeves, so you also pick one for every opponent.',
   'settings.looks.side': 'Whose look',
@@ -186,14 +185,6 @@ export default {
   'settings.choice.first': 'Always first',
   'settings.choice.last': 'Always last',
   'settings.choice.remember': 'Remembered',
-
-  'settings.bookmarklet.intro': "A bookmark that brings the deck you’re looking at on Moxfield, MTGGoldfish, AetherHub, TappedOut or Deckstats here. Those sites don’t let other apps read their decks, so the bookmark reads the page in your browser.",
-  'settings.bookmarklet.drag': 'Drag this to your bookmarks bar',
-  'settings.bookmarklet.name': 'Send to {app}',
-  'settings.bookmarklet.step1': 'Drag {link} to your bookmarks bar.',
-  'settings.bookmarklet.step2': 'Open a deck on any deck site.',
-  'settings.bookmarklet.step3': 'Click the bookmark. The deck opens here, ready to save.',
-  'settings.bookmarklet.privacy': "It reads only the page it runs on. The deck travels inside the link, so no server sees it.",
 
   'settings.playmat.cloth.green': 'Green',
   'settings.playmat.cloth.navy': 'Navy',

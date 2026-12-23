@@ -1,26 +1,12 @@
 import type { CardView } from '../../protocol/generated/views';
-import type { DeckCardInfo, DeckCardLists, DeckCoverCard, DeckImportSource } from '../decks/types';
-import type { DeckSiteId } from './sites';
+import type { DeckCardInfo, DeckCardLists } from '../decks/types';
 import { importKey, resolveCards, type CardLookup, type FixStore, type PrintingPolicy } from './resolve';
 import { parseList, type ListSection, type ParsedList } from './parseList';
 
-/** Where an imported deck came from, kept with the deck so it can be updated later. */
-export interface DeckSource extends DeckImportSource {
-  site: DeckSiteId;
-}
-
-/** A deck read from a site or a list, before matching cards: what both import paths produce. */
+/** A deck list as read, before matching cards. */
 export interface DeckReading {
   list: ParsedList;
   name?: string;
-  author?: string;
-  /** an XMage deck type, when the site said which format */
-  format?: string;
-  description?: string;
-  cover?: DeckCoverCard;
-  source?: Omit<DeckSource, 'importedAt'>;
-  /** maybeboard cards the site left out before we saw them */
-  maybeCount?: number;
 }
 
 /** An import in progress: the reading, the card each line matched, and the lines the player left out. */
@@ -93,12 +79,12 @@ export async function startDraft(
   lookup: CardLookup,
   options: { fixes?: FixStore; printings?: PrintingPolicy; fallbackName?: string } = {},
 ): Promise<ImportDraft> {
-  const printings = options.printings ?? 'site';
+  const printings = options.printings ?? 'list';
   const cards = await resolveCards(importedLines(reading.list), lookup, { fixes: options.fixes, printings });
   return {
     ...reading,
     name: reading.name?.trim() || options.fallbackName || suggestDeckName(reading.list, cards) || 'Imported deck',
-    format: reading.format || (reading.list.commanders.length > 0 ? COMMANDER_FORMAT : DEFAULT_FORMAT),
+    format: reading.list.commanders.length > 0 ? COMMANDER_FORMAT : DEFAULT_FORMAT,
     cards,
     leftOut: new Set(),
     printings,
@@ -180,12 +166,9 @@ export function toDeck(draft: ImportDraft): { deck: DeckCardLists; counts: Draft
   const deck: DeckCardLists = {
     name: draft.name.trim() || 'Imported deck',
     format: draft.format,
-    author: draft.author,
-    description: draft.description,
     cards: main,
     sideboard: side,
-    coverCard: draft.cover ?? (commanders[0]?.setCode ? { setCode: commanders[0].setCode!, cardNumber: commanders[0].cardNumber!, name: commanders[0].cardName } : undefined),
-    source: draft.source ? { ...draft.source, importedAt: Date.now(), importedName: draft.name.trim() || 'Imported deck' } : undefined,
+    coverCard: commanders[0]?.setCode ? { setCode: commanders[0].setCode!, cardNumber: commanders[0].cardNumber!, name: commanders[0].cardName } : undefined,
   };
   return {
     deck,
@@ -193,7 +176,7 @@ export function toDeck(draft: ImportDraft): { deck: DeckCardLists; counts: Draft
       main: sum(main),
       side: commanderDeck ? 0 : sum(side),
       commanders: sum(commanders),
-      maybeboard: sum(draft.list.maybe) + (draft.maybeCount ?? 0),
+      maybeboard: sum(draft.list.maybe),
       sideboardDropped: commanderDeck ? sum(draft.list.side) + sum(draft.list.companion) : 0,
       missing,
     },

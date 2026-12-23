@@ -32,7 +32,6 @@ import { ManaCurve } from './ManaCurve';
 import { PrintingPicker } from './PrintingPicker';
 import { SavedAnswersDialog } from './SavedAnswersDialog';
 import { SideboardPlansDialog } from './SideboardPlansDialog';
-import { SourceLine } from './import/SourceLine';
 import { useValidation } from './useValidation';
 import styles from './DeckBuilder.module.css';
 import panel from './DeckPanel.module.css';
@@ -166,7 +165,7 @@ export function DeckPanel(props: DeckPanelProps) {
       mode,
       deckName: deck.name || 'this deck',
       apply: (fresh) => onChange((current) => (mode === 'replace'
-        ? { ...current, cards: fresh.cards, sideboard: fresh.sideboard, format: fresh.format || current.format, source: fresh.source ?? current.source }
+        ? { ...current, cards: fresh.cards, sideboard: fresh.sideboard, format: fresh.format || current.format }
         : appendDeckCardLists(current, fresh))),
     };
   }
@@ -340,7 +339,6 @@ export function DeckPanel(props: DeckPanelProps) {
             <PanelSection id="lands" title="Basic lands" summary={landSummary(deck, info)}>
               <BasicLands deck={deck} info={info} rules={rules} identity={identity} onChange={onChange} />
             </PanelSection>
-            {deck.source && <SourceLine source={deck.source} className={styles.source} />}
           </div>
         </div>
         <div className={panel.cards}>

@@ -28,7 +28,7 @@ export interface FixStore {
   set(key: string, choice: PrintingChoice): void;
 }
 
-export type PrintingPolicy = 'site' | 'preferred';
+export type PrintingPolicy = 'list' | 'preferred';
 
 const BATCH = 200;
 /** Unmatched names asked about one by one (renamedCard); a list full of typos shouldn't send hundreds. */
@@ -78,7 +78,7 @@ async function lookupAll(lookup: CardLookup, queries: WireCard[]): Promise<(Card
 
 /**
  * The card each imported line stands for, by importKey; null when nothing matched.
- * "preferred" ignores the site's printings and takes the server's preferred printing of each card.
+ * "preferred" ignores the list's printings and takes the server's preferred printing of each card.
  */
 export async function resolveCards(
   entries: DeckCardInfo[],

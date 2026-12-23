@@ -1,7 +1,5 @@
 import * as Tabs from '@radix-ui/react-tabs';
-import { BookmarkPlus } from 'lucide-react';
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import bookmarkletSource from '../decks/import/bookmarklet.source.js?raw';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { Row, Switch } from './SettingsRows';
 import { StopsSettingsTab } from './StopsSettingsTab';
 import { canRemoveOne, removeRule, removeRuleCommands, resetCommand, type AutoRule, type AutoRuleKind } from '../../core/game/autoAnswer';
@@ -14,11 +12,10 @@ import { useShellUi } from '../stores/shellUi';
 import { AI_ACTION_DELAY_MAX, clampAiActionDelay, DEFAULT_NOTIFY_ON, DEFAULT_SETTINGS, FULL_CONTROL, STREAMLINED, useSettings, type NotificationKind, type PlaySettings } from '../stores/settings';
 
 const NOTIFICATION_KINDS: readonly NotificationKind[] = ['whispers', 'turn', 'gameStart', 'draft', 'tableJoins'];
-import { APP_NAME, PUBLIC_ORIGIN } from '../brand';
+import { APP_NAME } from '../brand';
 import { CommitStamp } from '../CommitStamp';
 import { formatNumber, registerMessages, useT, type MessageKey, type Translate } from '../i18n';
 import messages from '../i18n/en/settings';
-import { RichText } from '../i18n/RichText';
 import { Button } from '../ui/Button';
 import { Dialog } from '../ui/Dialog';
 import { useServerInfo } from '../queries';
@@ -77,7 +74,6 @@ export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
           <Tabs.Trigger value="looks" className={styles.trigger}>{t('settings.tab.looks')}</Tabs.Trigger>
           <Tabs.Trigger value="sound" className={styles.trigger}>{t('settings.tab.sound')}</Tabs.Trigger>
           <Tabs.Trigger value="alerts" className={styles.trigger}>{t('settings.tab.alerts')}</Tabs.Trigger>
-          <Tabs.Trigger value="import" className={styles.trigger}>{t('settings.tab.import')}</Tabs.Trigger>
         </Tabs.List>
 
         <Tabs.Content value="play" className={styles.panel}>
@@ -257,10 +253,6 @@ export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
           <Row label={t('settings.triggerSounds')} detail={t('settings.triggerSounds.detail')}>{toggle('triggerSounds')}</Row>
         </Tabs.Content>
 
-        <Tabs.Content value="import" className={styles.panel}>
-          <Bookmarklet />
-        </Tabs.Content>
-
         <Tabs.Content value="controls" className={styles.panel}>
           <Suspense fallback={null}>
             <ControlsSettingsTab />
@@ -361,39 +353,6 @@ const ROW_LABEL: Record<AutoRuleKind, MessageKey> = {
 function rowLabel(t: Translate, kind: AutoRuleKind, game: number | null): string {
   const label = t(ROW_LABEL[kind]);
   return game === null ? label : t('settings.answers.ofGame', { label, number: game });
-}
-
-/** "Send to Playmage": a bookmark that brings the deck on the page over in one click. */
-function Bookmarklet() {
-  const link = useRef<HTMLAnchorElement>(null);
-  const t = useT();
-  useEffect(() => {
-    // React won't render javascript: links, so the bookmark's address is set by hand
-    const code = bookmarkletSource
-      .replace(/\/\*[\s\S]*?\*\//g, '')
-      .replace(/^\s*\/\/.*$/gm, '')
-      .replace(/\n\s+/g, '\n')
-      .trim()
-      .replaceAll('__APP_ORIGIN__', PUBLIC_ORIGIN)
-      .replaceAll('__APP_NAME__', APP_NAME.replace(/[\\'"]/g, ''));
-    link.current?.setAttribute('href', `javascript:${encodeURIComponent(code)}`);
-  }, []);
-  return (
-    <div className={styles.bookmarklet}>
-      <p className={styles.intro}>
-        {t('settings.bookmarklet.intro')}
-      </p>
-      <a ref={link} className={styles.bookmarkletLink} draggable onClick={(event) => event.preventDefault()} title={t('settings.bookmarklet.drag')}>
-        <BookmarkPlus size={18} aria-hidden="true" /> {t('settings.bookmarklet.name', { app: APP_NAME })}
-      </a>
-      <ol className={styles.bookmarkletSteps}>
-        <li><RichText text={t('settings.bookmarklet.step1')} parts={{ link: <b>{t('settings.bookmarklet.name', { app: APP_NAME })}</b> }} /></li>
-        <li>{t('settings.bookmarklet.step2')}</li>
-        <li>{t('settings.bookmarklet.step3')}</li>
-      </ol>
-      <p className={styles.rowDetail}>{t('settings.bookmarklet.privacy')}</p>
-    </div>
-  );
 }
 
 /** the synthesizer belongs to the match screen; load it only when someone tries the volume */

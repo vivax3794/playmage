@@ -1,12 +1,10 @@
 import { create } from 'zustand';
-import type { DeckPayload } from '../../core/deckImport/payload';
 import type { DeckCardLists } from '../../core/decks/types';
 
-/** What the import sheet opens with: typed or pasted text, a dropped file, or a deck the bookmarklet sent. */
+/** What the import sheet opens with: typed or pasted text, or a dropped file. */
 export type ImportSeed =
   | { kind: 'text'; text: string }
-  | { kind: 'file'; name: string; text: string }
-  | { kind: 'payload'; payload: DeckPayload };
+  | { kind: 'file'; name: string; text: string };
 
 /** Where the imported deck goes: a new deck on the shelf, or into the deck open in the builder. */
 export type ImportTarget =
@@ -26,7 +24,7 @@ interface ImportSheetState {
   markArrived(id: string): void;
 }
 
-/** The one import sheet, opened from the Decks shelf, Home, the deck builder, a paste, a drop or /import. */
+/** The one import sheet, opened from the Decks shelf, Home, the deck builder, a paste or a drop. */
 export const useImportSheet = create<ImportSheetState>((set, get) => ({
   open: false,
   session: 0,

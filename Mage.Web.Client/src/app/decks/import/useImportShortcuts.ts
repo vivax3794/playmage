@@ -7,7 +7,7 @@ import { isEditableEventTarget } from '../../ui/keys';
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
 
 /**
- * ⌘V / Ctrl+V anywhere on the screen (outside a text field or a dialog) with a deck link or list on the
+ * ⌘V / Ctrl+V anywhere on the screen (outside a text field or a dialog) with a deck list on the
  * clipboard opens the import sheet with it. Uses the paste event, so the browser never asks for clipboard access.
  */
 export function useImportPaste(target: ImportTarget = { kind: 'new' }) {
@@ -28,7 +28,7 @@ export function useImportPaste(target: ImportTarget = { kind: 'new' }) {
   }, []);
 }
 
-/** Reads whatever was dropped (a deck file, a link dragged from another tab, selected text) and opens the sheet. */
+/** Reads whatever was dropped (a deck file or selected text) and opens the sheet. */
 export async function importDropped(data: DataTransfer, target: ImportTarget = { kind: 'new' }): Promise<boolean> {
   const file = data.files?.[0];
   if (file) {
@@ -39,8 +39,7 @@ export async function importDropped(data: DataTransfer, target: ImportTarget = {
     openImport({ kind: 'file', name: file.name, text: await file.text() }, target);
     return true;
   }
-  const link = data.getData('text/uri-list').split(/\r?\n/).find((line) => line && !line.startsWith('#'));
-  const text = link || data.getData('text/plain');
+  const text = data.getData('text/plain');
   if (recognize(text).kind === 'empty') return false;
   openImport({ kind: 'text', text }, target);
   return true;
@@ -48,7 +47,7 @@ export async function importDropped(data: DataTransfer, target: ImportTarget = {
 
 function carriesImport(event: DragEvent): boolean {
   const types = Array.from(event.dataTransfer?.types ?? []);
-  return types.includes('Files') || types.includes('text/uri-list') || types.includes('text/plain');
+  return types.includes('Files') || types.includes('text/plain');
 }
 
 /** Drop-target props for a shelf: highlights while something importable is dragged over it. */
