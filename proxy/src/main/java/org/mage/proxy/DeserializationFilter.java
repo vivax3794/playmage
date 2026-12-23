@@ -62,7 +62,7 @@ final class DeserializationFilter implements ObjectInputFilter {
 
     private Status refuse(String what) {
         if (reported.size() < MAX_REPORTED && reported.add(what)) {
-            System.err.println("[proxy] deserialization " + (enforce ? "refused: " : "would be refused: ") + Gateway.forLog(what));
+            System.err.println("[proxy] deserialization " + (enforce ? "refused: " : "would be refused: ") + what.replaceAll("\\p{Cntrl}", ""));
         }
         return enforce ? Status.REJECTED : Status.ALLOWED;
     }

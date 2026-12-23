@@ -162,7 +162,7 @@ final class StockSession implements MageClient {
     String failureDetail(long since, long waitMs) {
         String detail = serverMessages.await(since, waitMs);
         if (detail == null) {
-            detail = ErrorClassifier.stripServerErrorPrefix(session.getLastError());
+            detail = ServerMessageMailbox.stripServerErrorPrefix(session.getLastError());
         }
         if (detail == null || detail.isEmpty() || detail.equalsIgnoreCase("No message")) {
             return null;
@@ -354,9 +354,9 @@ final class StockSession implements MageClient {
             callback.decompressData();
             ClientCallbackMethod method = callback.getMethod();
             if (method == ClientCallbackMethod.SHOW_USERMESSAGE) {
-                String text = CallbackEvents.userMessageText(callback.getData());
+                String text = ServerMessageMailbox.userMessageText(callback.getData());
                 if (text != null) {
-                    serverMessages.capture(ErrorClassifier.stripServerErrorPrefix(text));
+                    serverMessages.capture(ServerMessageMailbox.stripServerErrorPrefix(text));
                 }
             }
             // messages before the login finished (news, disclaimer) go out after it

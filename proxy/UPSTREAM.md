@@ -16,6 +16,10 @@ git subtree pull --prefix=proxy <path to the Nexus clone> proxy-only
 The split walks Nexus's whole history (about 53,000 commits, mostly XMage's) and takes about five minutes. Splitting
 again gives the same commits, so the pull merges only what's new. Update the commit and date above after a pull.
 
+Most of Nexus's proxy is gone here (its own WebSocket protocol, its session class, its test page and tools): a Nexus
+change to one of those files comes back as a modify/delete conflict. Resolve it by deleting the file again, and port
+the change by hand if it fixes something our files share.
+
 ## Playmat
 
 Playmat's WebSocket bridge, readable at the bookmark `playmat-client` under
@@ -23,13 +27,16 @@ Playmat's WebSocket bridge, readable at the bookmark `playmat-client` under
 
 ## Files
 
-Every file under `proxy/` is Nexus's unless listed here.
-
 | File | From |
 |------|------|
 | `LICENSE.txt` | Nexus's repository root |
-| `UPSTREAM.md`, `.gitignore`, `scripts/xmage-repo.sh` | ours |
+| `CallbackSequencer`, `CardCatalog`, `DeckJson`, `DeckValidation`, `org/jboss/mx/util/ObjectNameFactory` and their tests, `log4j.properties`, test resources | Nexus's |
+| `DeserializationFilter` | Nexus's, logging without Nexus's gateway |
+| `ServerMessageMailbox` and its test | Nexus's, with the helpers of Nexus's `CallbackEvents` and `ErrorClassifier` that read the server's messages |
+| `DeckValidationTest` | Nexus's, with the banned deck's Alpha printings numbered as in the rest of the file |
+| `Config` and its test | Nexus's, down to the options the proxy has |
 | `pom.xml` | Nexus's, built against one XMage release's jars (`scripts/xmage-repo.sh`) for Java 17 |
-| `GameCommands.java`, `MatchOptionsParser.java` | Nexus's, without the calls only Nexus's patched XMage has (`cheatSetup`, `setSkipInitShuffling`, `setSkipStartingPlayerChoice`) |
-| `RestoreIds.java` | Nexus's, with `Entry` qualified so javac 21 resolves it |
-| `DeckValidationTest.java` | Nexus's, with the banned deck's Alpha printings numbered as in the rest of the file |
+| `StockSession` | the session half of Nexus's `ProxyClient` (callback order, outdated updates, handshake messages, keep-alive, grace period) |
+| `JsonCodec`, `CardNameCache`, `PromptMarkers`, `EndGameInfo`, `OptionsMapper` and their tests | Playmat's bridge |
+| `RpcCall`, `RpcMethod`, `RpcException`, `RpcRegistry`, `RpcServer` | Playmat's bridge (`rpc/`, `WebSocketServerImpl`), for a proxy |
+| everything else | ours |

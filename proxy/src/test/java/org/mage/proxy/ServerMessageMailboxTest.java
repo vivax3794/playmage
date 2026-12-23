@@ -2,6 +2,9 @@ package org.mage.proxy;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -48,5 +51,44 @@ class ServerMessageMailboxTest {
         long start = System.currentTimeMillis();
         box.capture("");
         assertNull(box.await(start, 20));
+    }
+
+    private static class Titled {
+        String title = "Table";
+        String message = "Wrong password";
+    }
+
+    private static class Unlabelled {
+        String header = "Join";
+        String detail = "Table is full";
+    }
+
+    @Test
+    void anErrorListJoinsItsLines() {
+        Object data = new ArrayList<>(Arrays.asList("Error while connecting to server", "Wrong password"));
+        assertEquals("Error while connecting to server\nWrong password", ServerMessageMailbox.userMessageText(data));
+    }
+
+    @Test
+    void anObjectGivesItsMessageField() {
+        assertEquals("Wrong password", ServerMessageMailbox.userMessageText(new Titled()));
+    }
+
+    @Test
+    void anObjectWithoutAMessageFieldGivesTheFieldThatReadsLikeARejection() {
+        assertEquals("Table is full", ServerMessageMailbox.userMessageText(new Unlabelled()));
+    }
+
+    @Test
+    void noDataGivesNoText() {
+        assertNull(ServerMessageMailbox.userMessageText(null));
+        assertNull(ServerMessageMailbox.userMessageText(new ArrayList<String>()));
+    }
+
+    @Test
+    void serverErrorsLoseTheirPrefix() {
+        assertEquals("Wrong password", ServerMessageMailbox.stripServerErrorPrefix("Server error: Wrong password"));
+        assertEquals("Wrong client version", ServerMessageMailbox.stripServerErrorPrefix("Remote task error: Wrong client version"));
+        assertEquals("Table is full", ServerMessageMailbox.stripServerErrorPrefix("Table is full"));
     }
 }
