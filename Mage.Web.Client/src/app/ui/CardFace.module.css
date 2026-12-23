@@ -141,6 +141,20 @@
   opacity: 1;
 }
 
+/* a legendary permanent: its name in gold, a crown before it (paper prints a crowned frame) */
+.compactName[data-legendary] {
+  color: #f2cf6b;
+  text-shadow: 0 0 0.6em rgb(0 0 0 / 0.9), 0 1px 1px rgb(0 0 0 / 0.9);
+}
+
+.crown {
+  width: 1.05em;
+  height: 1.05em;
+  margin-right: 0.25em;
+  vertical-align: -0.15em;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.9));
+}
+
 /* text frame shown until the picture arrives */
 .frame {
   position: absolute;

@@ -1,3 +1,4 @@
+import { Crown } from 'lucide-react';
 import { useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { printsPowerToughness } from '../../core/game/cards';
 import { ownNumber } from '../../core/game/counters';
@@ -122,6 +123,7 @@ export function CardFace({
   const isTapped = tapped ?? Boolean(printed.tapped);
   const resolvedFace: Face = face === 'back' || showsBackFace(card) ? 'back' : 'front';
   const cropped = Boolean(compact && !hidden && !painted && !activeStyle);
+  const legendary = Boolean((card as Partial<CardView>).superTypes?.includes('LEGENDARY'));
   const pictureSize: ImageSize = cropped ? 'art_crop' : size;
   const printing = useCardImage(hidden || painted || styled ? null : card, resolvedFace, pictureSize);
   const targetSrc = styled ?? painted ?? printing;
@@ -307,7 +309,15 @@ export function CardFace({
             )}
             {showImage && painted && <span className={styles.landBand} aria-hidden="true"><span>{name}</span></span>}
             {showImage && cropped && !nameless && (
-              <span className={styles.compactName} data-stats={printsPowerToughness(card) || ownNumber(card) !== null || card.subTypes?.includes('SAGA' as SubType) || undefined} aria-hidden="true">{name}</span>
+              <span
+                className={styles.compactName}
+                data-stats={printsPowerToughness(card) || ownNumber(card) !== null || card.subTypes?.includes('SAGA' as SubType) || undefined}
+                data-legendary={legendary || undefined}
+                aria-hidden="true"
+              >
+                {legendary && <Crown className={styles.crown} strokeWidth={2.4} />}
+                {name}
+              </span>
             )}
             {showImage && activeStyle && !activeStyle.framed && (
               <span className={styles.styleOverlay} aria-hidden="true">

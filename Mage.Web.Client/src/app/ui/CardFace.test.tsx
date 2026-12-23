@@ -118,6 +118,18 @@ describe('compact face (the battlefield)', () => {
     expect(container.textContent).toContain('Grizzly Bears');
   });
 
+  it('crowns a legendary permanent\'s name, and only a legendary one\'s', () => {
+    const legend = { name: 'Isamaru, Hound of Konda', expansionSetCode: 'CHK', cardNumber: '19', superTypes: ['LEGENDARY' as const], cardTypes: ['CREATURE' as const] };
+    const bears = { name: 'Grizzly Bears', expansionSetCode: '10E', cardNumber: '268', cardTypes: ['CREATURE' as const] };
+    markDecoded(urlFor(legend, 'front', 'art_crop'));
+    markDecoded(urlFor(bears, 'front', 'art_crop'));
+    const crowned = render(<CardFace card={legend} size="small" compact />).container;
+    expect(crowned.querySelector('[data-legendary] svg')).toBeTruthy();
+    expect(crowned.querySelector('[data-legendary]')?.textContent).toBe('Isamaru, Hound of Konda');
+    const plain = render(<CardFace card={bears} size="small" compact />).container;
+    expect(plain.querySelector('[data-legendary]')).toBeNull();
+  });
+
   it('shows a face-down card\'s back', () => {
     const { container } = render(<CardFace card={{ name: '' }} hidden compact />);
     expect(container.firstElementChild?.hasAttribute('data-compact')).toBe(false);
