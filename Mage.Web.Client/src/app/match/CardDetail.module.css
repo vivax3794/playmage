@@ -47,26 +47,6 @@
   animation: lift 420ms var(--ease-place);
 }
 
-.cardInteractive {
-  box-shadow: none;
-}
-
-.styleBadge {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 5px 14px;
-  border-radius: 999px;
-  border: 1px solid rgb(var(--brass-rgb) / 0.4);
-  background: rgb(var(--shade-rgb) / 0.45);
-  color: var(--brass-ink);
-  font-family: var(--font-print);
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
 .cardActions {
   display: flex;
   flex-wrap: wrap;

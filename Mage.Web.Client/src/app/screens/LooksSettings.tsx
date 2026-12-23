@@ -1,28 +1,22 @@
 import { Crown, Stamp } from 'lucide-react';
-import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import type { CareerCatalogItem, PlayerLook } from '../../protocol/generated/views';
 import { useI18n, useT, type MessageKey } from '../i18n';
 import { Art } from '../looks/Art';
 import { PlateFrame } from '../looks/PlateFrame';
 import { useLooks, type LookSide } from '../looks/looks';
 import { clothOf, clothSwatch } from '../match/playmats';
-import { resolveCardStyle } from '../ui/cardStyles';
 import { CardFace } from '../ui/CardFace';
 import { catalogName, catalogOf, rarityOf, RARITY_COLORS, useCatalog, type CatalogKind } from '../ui/cosmeticsCatalog';
-import { LandStyleContext, PAINTED_STYLE } from '../ui/landStyles';
-import { TiltCard } from '../ui/cardTreatments/TiltCard';
-import { FINISH_LABELS, TREATMENT_LABELS } from '../ui/cardTreatments/types';
 import styles from './LooksSettings.module.css';
 
-type Section = 'avatar' | 'frame' | 'table' | 'battlefield' | 'lands' | 'cardStyles';
+type Section = 'avatar' | 'frame' | 'table' | 'battlefield';
 
 const SECTIONS: { id: Section; label: MessageKey }[] = [
   { id: 'avatar', label: 'settings.looks.avatar' },
   { id: 'frame', label: 'settings.looks.frame' },
   { id: 'table', label: 'settings.looks.table' },
   { id: 'battlefield', label: 'settings.looks.battlefield' },
-  { id: 'lands', label: 'settings.looks.lands' },
-  { id: 'cardStyles', label: 'settings.looks.cardStyles' },
 ];
 
 /** Settings, Looks: every piece of the cosmetics catalog, worn by your side or by every opponent. */
@@ -66,8 +60,6 @@ export function LooksSettings() {
         {section === 'frame' && <FrameShelf {...shelf} />}
         {section === 'table' && <TableShelf {...shelf} />}
         {section === 'battlefield' && <BattlefieldShelf {...shelf} />}
-        {section === 'lands' && <LandShelf {...shelf} />}
-        {section === 'cardStyles' && <CardStyleShelf {...shelf} />}
       </div>
     </div>
   );
@@ -279,86 +271,6 @@ function BattlefieldShelf({ look, catalog, choose }: ShelfProps) {
                 <BattlefieldSample kind={kind} item={item} />
               </Tile>
             ))}
-          </div>
-        </Shelf>
-      ))}
-    </>
-  );
-}
-
-/** A set's symbol from Scryfall, or its code when there is none. */
-function SetMark({ set }: { set?: string }) {
-  const [failed, setFailed] = useState(false);
-  if (!set || failed) return <b className={styles.setCode}>{set ?? '—'}</b>;
-  return <img className={styles.setSymbol} src={`https://svgs.scryfall.io/sets/${set.toLowerCase()}.svg`} alt="" decoding="async" loading="lazy" onError={() => setFailed(true)} />;
-}
-
-/** A painted land style's Forest, as the table draws it. */
-function PaintedLand({ style }: { style: string }) {
-  const styleOf = useMemo(() => () => `${PAINTED_STYLE}${style}`, [style]);
-  return (
-    <span className={styles.card}>
-      <LandStyleContext.Provider value={styleOf}>
-        <CardFace card={{ name: 'Forest', ownerId: 'you' }} size="normal" />
-      </LandStyleContext.Provider>
-    </span>
-  );
-}
-
-function LandShelf({ look, catalog, choose }: ShelfProps) {
-  const t = useT();
-  return (
-    <Shelf id="lands">
-      <div className={styles.tiles} role="radiogroup" aria-label={t('settings.looks.lands')}>
-        <PlainTile on={!look.lands} label={t('settings.looks.default')} onPick={() => choose({ lands: undefined })}>
-          <SetMark />
-        </PlainTile>
-        {catalogOf('land', catalog).map((item) => (
-          <Tile key={item.id} item={item} on={look.lands === item.id} onPick={() => choose({ lands: item.id })}>
-            {item.set ? <SetMark set={item.set} /> : <PaintedLand style={item.id!} />}
-          </Tile>
-        ))}
-      </div>
-    </Shelf>
-  );
-}
-
-/** One shelf a capsule set; each style is worn on its own card, and picking a worn one takes it off. */
-function CardStyleShelf({ look, catalog, choose }: ShelfProps) {
-  const t = useT();
-  const locale = useI18n((state) => state.locale);
-  const worn = look.cardStyles ?? {};
-  const cardStyles = catalogOf('cardstyle', catalog);
-  const sets = [...new Set(cardStyles.map((item) => item.series ?? ''))];
-  const setName = (series: string) => catalogName(catalog.find((item) => item.kind === 'sleeve' && item.series === series), locale) || series;
-  const wear = (card: string, id: string | null) => {
-    const next = { ...worn };
-    if (id) next[card] = id;
-    else delete next[card];
-    choose({ cardStyles: Object.keys(next).length > 0 ? next : undefined });
-  };
-  return (
-    <>
-      <p className={styles.note}>{t('settings.looks.cardStyles.note')}</p>
-      {sets.map((series) => (
-        <Shelf key={series} id={`style-${series}`} title={setName(series)}>
-          <div className={styles.tiles} role="group" aria-labelledby={`looks-style-${series}`}>
-            {cardStyles.filter((item) => item.series === series).map((item) => {
-              const card = item.card ?? item.name ?? '';
-              const on = worn[card] === item.id;
-              const resolved = item.id ? resolveCardStyle(item.id, card) : undefined;
-              const special = Boolean(resolved && (resolved.framed || resolved.finish !== 'matte'));
-              return (
-                <Tile key={item.id} item={item} on={on} onPick={() => wear(card, on ? null : item.id!)}>
-                  <TiltCard className={styles.cardStyle} disabled={!special} maxDeg={10}>
-                    <CardFace card={{ name: card }} size="small" treatmentOverride={resolved} />
-                  </TiltCard>
-                  {special && resolved && (
-                    <span className={styles.cardStyleTag}>{TREATMENT_LABELS[resolved.treatment]} · {FINISH_LABELS[resolved.finish]}</span>
-                  )}
-                </Tile>
-              );
-            })}
           </div>
         </Shelf>
       ))}

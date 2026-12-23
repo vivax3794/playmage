@@ -9,7 +9,6 @@ import { AbilityCard, ModesCard, StoryCard } from '../ui/AbilityCard';
 import { ScanHalf } from '../ui/ScanHalf';
 import { useAbilityHalf } from './abilityHalf';
 import { CardFace } from '../ui/CardFace';
-import { useCardStyleFxMode } from '../ui/cardTreatments/TableLightContext';
 import { zoneKeys } from './boardModel';
 import { useFlip } from './flip';
 import { isMatchObjectKey, preventMatchObjectMouseFocus } from './keyboard';
@@ -95,7 +94,6 @@ function StackItem({ item, index, total, clickable, selected, sleeve, onClick, o
   view: GameView | null | undefined;
 }) {
   const ref = useRef<HTMLLIElement>(null);
-  const fxMode = useCardStyleFxMode();
   const setZoom = useMatchUi((state) => state.setZoom);
   const setSourceHover = useMatchUi((state) => state.setSourceHover);
   const setHoveredStackId = useMatchUi((state) => state.setHoveredStackId);
@@ -145,7 +143,7 @@ function StackItem({ item, index, total, clickable, selected, sleeve, onClick, o
             ? <StoryCard spell={item} sleeve={sleeve} />
             : half?.kind === 'scan'
               ? <ScanHalf spell={item} half={half} sleeve={sleeve} />
-              : <CardFace card={face} sleeve={sleeve} size="normal" entering={fxMode !== 'still'} />}
+              : <CardFace card={face} sleeve={sleeve} size="normal" />}
       {index === 0 && <span className={styles.next}>Resolving next</span>}
     </li>
   );

@@ -199,41 +199,6 @@
   height: 40px;
 }
 
-.setSymbol {
-  width: auto;
-  height: 40px;
-  max-width: 64px;
-  filter: invert(1) drop-shadow(0 1px 2px rgb(0 0 0 / 0.6));
-}
-
-.setCode {
-  color: var(--ink-soft);
-  font-family: var(--font-print);
-  font-size: var(--text-lg);
-  letter-spacing: var(--tracking-print-wide);
-}
-
-.cardStyle {
-  display: block;
-  width: 72px;
-  aspect-ratio: 63 / 88;
-  border-radius: 5px;
-  box-shadow: 0 3px 10px rgb(0 0 0 / 0.45);
-}
-
-.cardStyleTag {
-  max-width: 100px;
-  overflow: hidden;
-  color: var(--brass-ink);
-  font-family: var(--font-print);
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-overflow: ellipsis;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .tile {
     transition: none;

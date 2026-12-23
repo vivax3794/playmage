@@ -3,7 +3,7 @@ import { useContext, useEffect, useLayoutEffect, useRef, useState, type CSSPrope
 import { printsPowerToughness } from '../../core/game/cards';
 import { ownNumber } from '../../core/game/counters';
 import { useCardImage } from '../../core/images/useCardImage';
-import { decodeImageNow, isDecoded, markDecoded, resolveDecodedFallback, warmStyleLayers } from './imageCache';
+import { decodeImageNow, isDecoded, markDecoded, resolveDecodedFallback } from './imageCache';
 import { showsBackFace, type CardFace as Face, type ImageSize } from '../../core/images/imageLinks';
 import type { CardType, CardView, PermanentView, SubType } from '../../protocol/generated/views';
 import { frameOf } from './cardFrame';
@@ -12,11 +12,7 @@ import { ManaCost } from './ManaCost';
 import { cardBackOf } from './cardBack';
 import { useCosmetics } from './cosmeticsCatalog';
 import { sleeveBackOf } from './sleeveArt';
-import { LandStyleContext, landStylist, styledLand, type StylableCard } from './landStyles';
-import { styledToken, TokenArtContext } from './tokenArt';
-import { useResolvedCardStyle } from './cardStyles';
-import { CardTreatmentOverlay, PopoutOverhang } from './cardTreatments/CardTreatmentOverlay';
-import type { ResolvedCardStyle } from './cardTreatments/types';
+import { styledToken, TokenArtContext, tokenChooser, type DrawnCard } from './tokenArt';
 import { useSettings } from '../stores/settings';
 import styles from './CardFace.module.css';
 
@@ -32,7 +28,7 @@ const INSTANT_LOAD_MS = 180;
 export type CardImagePriority = 'high' | 'eager' | 'lazy';
 
 export interface CardFaceProps {
-  card: StylableCard & {
+  card: DrawnCard & {
     manaCostLeftStr?: string[];
     manaCost?: string;
     typeText?: string;
@@ -41,7 +37,6 @@ export interface CardFaceProps {
     rules?: string[];
     cardTypes?: CardType[];
     subTypes?: SubType[];
-    tapped?: boolean;
   };
   /** 'front' is the face the card shows (its back when transformed); 'back' asks for the back face */
   face?: Face;
@@ -57,20 +52,9 @@ export interface CardFaceProps {
   sleeve?: string;
   /** show the back of the card (hidden information) */
   hidden?: boolean;
-  /** draw the printed card even when its player wears a card style for it */
-  printed?: boolean;
-  /** optional explicit treatment override (used by previews, Atelier Lab, and Booster Fun foil cards) */
-  treatmentOverride?: ResolvedCardStyle | null;
-  /** optional explicit tapped state for light-angle shading when card.tapped isn't present */
-  tapped?: boolean;
-  /** optional entrance flourish on mount (ETB / reveal) */
-  entering?: boolean;
   /** drawn over the card, inside its rounded edge (an ability's text over its source's text box) */
   overlay?: ReactNode;
-  /**
-   * The battlefield's face: the card's art and name in a rim of its current colour, its rules left to the zoom. A card
-   * style or painted land its player wears shows as usual.
-   */
+  /** The battlefield's face: the card's art and name in a rim of its current colour, its rules left to the zoom. */
   compact?: boolean;
   /** with compact: the art without the card's name, for a face that writes its own (an ability on the stack) */
   nameless?: boolean;
@@ -91,10 +75,6 @@ export function CardFace({
   priority = 'eager',
   sleeve,
   hidden,
-  printed: asPrinted,
-  treatmentOverride,
-  tapped,
-  entering,
   overlay,
   compact,
   nameless,
@@ -103,42 +83,24 @@ export function CardFace({
   style,
 }: CardFaceProps) {
   const t = useT();
-  // in a match, a basic land shows its player's land style (landStyles.ts); everywhere else the context is empty
-  const landStyleOf = useContext(LandStyleContext);
-  const stylist = landStyleOf ? landStylist(printed) : undefined;
-  const landed = stylist ? styledLand(printed, landStyleOf!(stylist)) : printed;
-  // ...and a token its player's chosen picture (tokenArt.ts)
+  // in a match, a token shows its player's chosen picture (tokenArt.ts); everywhere else the context is empty
   const tokenArtOf = useContext(TokenArtContext);
-  const tokenPlayer = tokenArtOf ? landStylist(printed) : undefined;
-  const card = tokenPlayer ? styledToken(landed, tokenArtOf!(tokenPlayer)) : landed;
-  // a painted land style's own card (with painted art on) takes the place of the printing's picture
-  const paintedArt = useSettings((state) => state.settings.paintedArt);
-  const painted = !hidden && paintedArt && face !== 'back' ? card.paintedLand : undefined;
-  // a card style worn on this card (capsule machines, cardStyles.ts): full-art or framed treatment with finish
-  const wornStyle = useResolvedCardStyle(printed, asPrinted);
-  const activeStyle = !hidden && face !== 'back' && !showsBackFace(card) && !painted
-    ? (treatmentOverride === undefined ? wornStyle : treatmentOverride ?? undefined)
-    : undefined;
-  const styled = activeStyle?.art;
-  const isTapped = tapped ?? Boolean(printed.tapped);
+  const tokenPlayer = tokenArtOf ? tokenChooser(printed) : undefined;
+  const card = tokenPlayer ? styledToken(printed, tokenArtOf!(tokenPlayer)) : printed;
   const resolvedFace: Face = face === 'back' || showsBackFace(card) ? 'back' : 'front';
-  const cropped = Boolean(compact && !hidden && !painted && !activeStyle);
+  const cropped = Boolean(compact && !hidden);
   const legendary = Boolean((card as Partial<CardView>).superTypes?.includes('LEGENDARY'));
   const pictureSize: ImageSize = cropped ? 'art_crop' : size;
-  const printing = useCardImage(hidden || painted || styled ? null : card, resolvedFace, pictureSize);
-  const targetSrc = styled ?? painted ?? printing;
+  const targetSrc = useCardImage(hidden ? null : card, resolvedFace, pictureSize);
 
-  // Identity of this card+face so a mounted CardFace changing sizes (e.g., permanent resizing across 140px, or
-  // toggling a card style) retains its previous decoded image while the new one decodes, without ever keeping a
-  // stale image from a different card.
+  // Identity of this card+face so a mounted CardFace changing sizes (e.g., permanent resizing across 140px) retains
+  // its previous decoded image while the new one decodes, without ever keeping a stale image from a different card.
   const cardIdentity = `${card.expansionSetCode ?? card.setCode ?? ''}:${card.cardNumber ?? ''}:${card.name ?? ''}:${resolvedFace}${cropped ? ':crop' : ''}`;
 
   // Synchronous check for another already-decoded resolution of this exact card+face:
   // - equal/higher res (e.g. hand `normal` for battlefield `small`) satisfies immediately at zero network cost
   // - lower res (e.g. binder `normal` for hover `large`) paints immediately on frame 0 while `targetSrc` decodes
-  const fallbackMatch = !hidden && !painted && !styled
-    ? resolveDecodedFallback(card, resolvedFace, pictureSize)
-    : null;
+  const fallbackMatch = !hidden ? resolveDecodedFallback(card, resolvedFace, pictureSize) : null;
 
   const [loadedEntry, setLoadedEntry] = useState<{ identity: string; src: string } | null>(null);
   // the picture that fades in: only a cold-loaded one that kept the card waiting
@@ -157,11 +119,6 @@ export function CardFace({
     }, RETRY_DELAYS_MS[retryCount]);
     return () => clearTimeout(timer);
   }, [failedSrc, targetSrc, retryCount]);
-
-  // Warm Atelier style layers in the background so hovering/inspecting treated cards has zero texture pop-in
-  useEffect(() => {
-    if (activeStyle) warmStyleLayers(activeStyle, 'low');
-  }, [activeStyle]);
 
   const targetReady = typeof targetSrc === 'string'
     && targetSrc !== failedSrc
@@ -244,7 +201,7 @@ export function CardFace({
 
   return (
     <div
-      className={[styles.sleeve, activeStyle?.layers.fg ? 'popout-hover' : '', className ?? ''].join(' ')}
+      className={[styles.sleeve, className ?? ''].join(' ')}
       style={{ ...(sleeve ? { '--sleeve': sleeve } : {}), ...(cropped ? { '--frame': frameOf(card as CardView) } : {}), ...style } as CSSProperties}
       data-compact={cropped || undefined}
       data-flip={cropped && (card as Partial<PermanentView>).flipCard ? ((card as Partial<PermanentView>).flipped ? 'flipped' : 'up') : undefined}
@@ -252,8 +209,6 @@ export function CardFace({
       data-loaded={loaded || undefined}
       data-fade={(loaded && fadedSrc === displaySrc) || undefined}
       data-back={hidden || undefined}
-      data-treatment={activeStyle?.treatment}
-      data-finish={activeStyle?.finish}
     >
       <div className={styles.card}>
         {hidden ? (
@@ -307,7 +262,6 @@ export function CardFace({
                 onError={() => setFailedSrc(displaySrc)}
               />
             )}
-            {showImage && painted && <span className={styles.landBand} aria-hidden="true"><span>{name}</span></span>}
             {showImage && cropped && !nameless && (
               <span
                 className={styles.compactName}
@@ -319,31 +273,10 @@ export function CardFace({
                 {name}
               </span>
             )}
-            {showImage && activeStyle && !activeStyle.framed && (
-              <span className={styles.styleOverlay} aria-hidden="true">
-                <span className={styles.stylePlate}>
-                  <span className={styles.styleName}>{name}</span>
-                  <ManaCost cost={card.manaCostLeftStr ?? card.manaCost} size="sm" />
-                </span>
-                {card.typeText && <span className={styles.styleType}>{card.typeText}</span>}
-                {printsPowerToughness(card) && <span className={styles.stylePt}>{card.power}/{card.toughness}</span>}
-              </span>
-            )}
-            {showImage && activeStyle && (
-              <CardTreatmentOverlay
-                finish={activeStyle.finish}
-                layers={activeStyle.layers}
-                tapped={isTapped}
-                entering={entering}
-              />
-            )}
             {overlay}
           </>
         )}
       </div>
-      {!hidden && showImage && activeStyle?.layers.fg && (
-        <PopoutOverhang src={activeStyle.layers.fg} bleed={activeStyle.layers.popoutBleed} />
-      )}
     </div>
   );
 }

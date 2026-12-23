@@ -1,6 +1,5 @@
 import { imageResolver } from '../../core/images/useCardImage';
 import { showsBackFace, type CardFace, type CardImageRef, type ImageSize } from '../../core/images/imageLinks';
-import type { ResolvedCardStyle } from './cardTreatments/types';
 
 /**
  * Card pictures already downloaded and decoded in this session. A card face whose picture is here shows it on its
@@ -249,30 +248,9 @@ async function load(src: string, priority: WarmPriority): Promise<void> {
 export const MATCH_SIZES: ImageSize[] = ['art_crop', 'small', 'normal', 'large'];
 
 /**
- * Warms all art and layer assets of an Atelier card style (base art, foreground pop-out, diorama planes, foil mask,
- * fx map) so hovering or inspecting a styled card has zero texture pop-in.
- */
-export function warmStyleLayers(style: ResolvedCardStyle | null | undefined, priority: WarmPriority = 'low') {
-  if (!style) return;
-  const urls = [
-    style.art,
-    style.layers.fg,
-    style.layers.bg,
-    style.layers.mg,
-    style.layers.frame,
-    style.layers.vfx,
-    style.layers.foilMask,
-    style.layers.fx,
-  ];
-  for (const url of urls) {
-    if (url) void warmImage(url, priority);
-  }
-}
-
-/**
  * Warm every picture of these cards at the sizes the match shows (board and zoom). Links that are still being looked
- * up are warmed as soon as the resolver learns them. In the Android app every size is also stored on the device.
- * Each size is warmed for every card before the next size, so the board's pictures come before the zoom's.
+ * up are warmed as soon as the resolver learns them. Each size is warmed for every card before the next size, so the
+ * board's pictures come before the zoom's.
  */
 export function warmCards(cards: Iterable<CardImageRef>, sizes: ImageSize[] = MATCH_SIZES, priority: WarmPriority = 'high') {
   watchLinks(cards, sizes, (src) => void warmImage(src, priority));

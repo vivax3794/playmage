@@ -1,10 +1,11 @@
 import { create } from 'zustand';
 import type { CareerCatalogItem } from '../../protocol/generated/views';
 import bundled from './data/cosmetics.json';
+import capsules from './data/capsule-cosmetics.json';
 
 /** The cosmetics catalog: every look the client can draw, with names, rarity and how each looks. */
 
-export type CatalogKind = 'avatar' | 'title' | 'frame' | 'cmdframe' | 'sleeve' | 'playmat' | 'pet' | 'emote' | 'arrow' | 'spark' | 'stamp' | 'land' | 'cardstyle';
+export type CatalogKind = 'avatar' | 'title' | 'frame' | 'cmdframe' | 'sleeve' | 'playmat' | 'pet' | 'emote' | 'arrow' | 'spark' | 'stamp';
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'mythic';
 
 interface CatalogState {
@@ -18,17 +19,9 @@ function stateOf(items: CareerCatalogItem[]): CatalogState {
   return { items, byKey: new Map(items.map((item) => [key(item.kind, item.id), item])) };
 }
 
-const base = bundled as CareerCatalogItem[];
-
-export const useCosmetics = create<CatalogState>(() => stateOf(base));
+export const useCosmetics = create<CatalogState>(() => stateOf([...bundled, ...capsules] as CareerCatalogItem[]));
 
 const listeners = new Set<(items: CareerCatalogItem[]) => void>();
-
-// the capsule machines' items (card styles, their sets' sleeves, the mixed machine's pieces) come in their own chunk;
-// a catalog a test has set stays
-void import('../looks/capsules').then(({ CAPSULE_ITEMS }) => {
-  if (useCosmetics.getState().items === base) setCatalog([...base, ...CAPSULE_ITEMS]);
-});
 
 /** Called with the catalog now and whenever it's replaced (plain modules that keep lookups, like sleeveArt). */
 export function onCatalog(listener: (items: CareerCatalogItem[]) => void): void {

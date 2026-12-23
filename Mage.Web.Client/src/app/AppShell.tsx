@@ -18,7 +18,6 @@ import { Toaster } from './ui/Toaster';
 import { IconButton } from './ui/Button';
 import { Mark } from './ui/Mark';
 import { Stitch } from './ui/Stitch';
-import { TableLightScope } from './ui/cardTreatments/TableLightScope';
 import styles from './AppShell.module.css';
 
 const NAV: { to: string; label: MessageKey; end?: boolean }[] = [
@@ -171,9 +170,7 @@ export function AppShell() {
         </div>
       </header>
       <main className={styles.main}>
-        <TableLightScope>
-          <Outlet />
-        </TableLightScope>
+        <Outlet />
       </main>
       <footer className={styles.buildFoot} aria-label="Build information">
         <CommitStamp compact serverCommit={serverInfo?.commit} serverVersion={serverInfo?.version} />

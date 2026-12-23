@@ -217,32 +217,6 @@ export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
           <Row label={t('settings.compactBoard')} detail={t('settings.compactBoard.detail')}>{toggle('compactBoard')}</Row>
           <Row label={t('settings.muteEmotes')} detail={t('settings.muteEmotes.detail')}>{toggle('muteEmotes')}</Row>
           <Row label={t('settings.paintedArt')} detail={t('settings.paintedArt.detail')}>{toggle('paintedArt')}</Row>
-          <Row label={t('settings.cardStyles')} detail={t('settings.cardStyles.detail')}>
-            <select
-              className={styles.select}
-              value={settings.paintedArt ? settings.cardStyles : 'off'}
-              disabled={!settings.paintedArt}
-              aria-label={t('settings.cardStyles')}
-              onChange={(event) => update({ cardStyles: event.target.value as PlaySettings['cardStyles'] })}
-            >
-              <option value="all">{t('settings.cardStyles.all')}</option>
-              <option value="mine">{t('settings.cardStyles.mine')}</option>
-              <option value="off">{t('settings.cardStyles.off')}</option>
-            </select>
-          </Row>
-          <Row label={t('settings.cardStyleFx')} detail={t('settings.cardStyleFx.detail')}>
-            <select
-              className={styles.select}
-              value={settings.paintedArt && settings.cardStyles !== 'off' && settings.animations ? settings.cardStyleFx : 'still'}
-              disabled={!settings.paintedArt || settings.cardStyles === 'off' || !settings.animations}
-              aria-label={t('settings.cardStyleFx')}
-              onChange={(event) => update({ cardStyleFx: event.target.value as PlaySettings['cardStyleFx'] })}
-            >
-              <option value="fancy">{t('settings.cardStyleFx.fancy')}</option>
-              <option value="subtle">{t('settings.cardStyleFx.subtle')}</option>
-              <option value="still">{t('settings.cardStyleFx.still')}</option>
-            </select>
-          </Row>
         </Tabs.Content>
 
         <Tabs.Content value="playmat" className={styles.panel}>

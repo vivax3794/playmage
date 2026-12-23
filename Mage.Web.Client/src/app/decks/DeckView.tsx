@@ -1,10 +1,9 @@
-import { Minus, Pencil, Plus, Sparkles, TriangleAlert } from 'lucide-react';
+import { Minus, Pencil, Plus, TriangleAlert } from 'lucide-react';
 import { memo, useState, type CSSProperties, type DragEvent, type KeyboardEvent, type ReactNode } from 'react';
 import type { CardView } from '../../protocol/generated/views';
 import { withinIdentity } from '../../core/decks/formats';
 import { CardFace } from '../ui/CardFace';
 import { ManaCost } from '../ui/ManaCost';
-import { useMyCardStyles } from '../ui/cardStyles';
 import type { DeckViewKind } from './builderPrefs';
 import type { GroupBy, ViewGroup } from './deckGroups';
 import type { DeckRow, DeckZone } from './deckModel';
@@ -143,7 +142,6 @@ const ListRow = memo(function ListRow({ row, zone, identity, menu, onAdd, onRemo
     >
       <span className={styles.rowCount}>{row.entry.amount}</span>
       <span className={styles.rowName}>{name}</span>
-      <StyledMark card={name} />
       {offColor(row, zone, identity) && <TriangleAlert size={14} className={styles.offColor} aria-label="Outside your commander's colors" />}
       {row.card && <ManaCost cost={row.card.manaCostLeftStr} size="sm" />}
       <span className={styles.rowActions}>
@@ -185,9 +183,3 @@ const CardTile = memo(function CardTile({ row, zone, identity, menu, onAdd, onRe
     </li>
   );
 });
-
-/** A card wearing one of the account's card styles (capsule machines) is marked in the list. */
-function StyledMark({ card }: { card: string }) {
-  const worn = useMyCardStyles()?.[card];
-  return worn ? <Sparkles size={13} className={styles.styledMark} aria-label="Wears a card style" /> : null;
-}

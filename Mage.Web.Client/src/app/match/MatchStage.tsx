@@ -102,10 +102,7 @@ import { isTriggerOrderPrompt } from '../../core/game/autoAnswer';
 import { myTriggers } from '../../core/game/triggerOrder';
 import { PermanentStack } from './PermanentStack';
 import { clothOf, clothStyle } from './playmats';
-import { arrowTints, landStyleKey, lookCloth, pairsOf, sparkColorOf, stampOf, theirClothBox } from './touches';
-import { CardStyleContext, CardStyleFinishesContext } from '../ui/cardStyles';
-import { TableLightScope } from '../ui/cardTreatments/TableLightScope';
-import { LandStyleContext } from '../ui/landStyles';
+import { arrowTints, lookCloth, pairsOf, sparkColorOf, stampOf, theirClothBox } from './touches';
 import { mergeChoices, TokenArtContext, type TokenChoices } from '../ui/tokenArt';
 import { useTokenArt } from '../stores/tokenArt';
 import { useCosmetics } from '../ui/cosmeticsCatalog';
@@ -710,7 +707,6 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
   // keyed by text, so a new game view doesn't hand the effects and every card a new lookup (the catalog arriving
   // changes the text)
   const sparkKey = seated.map((one) => `${one.player.playerId}=${sparkColorOf(lookOf(one.player)) ?? ''}`).join(',');
-  const landKey = seated.map((one) => `${one.player.playerId}=${landStyleKey(lookOf(one.player)) ?? ''}`).join(',');
   const sparks = useMemo(() => pairsOf(sparkKey), [sparkKey]);
   // token art: each player's chosen token pictures, mine from this browser (with the deck's), others' from their look
   const myTokenArt = useMyTokenArt();
@@ -723,30 +719,6 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
     for (const [id, choices] of JSON.parse(tokenKey) as [string, TokenChoices | null][]) if (choices) byPlayer.set(id, choices);
     return byPlayer.size > 0 ? (playerId: string) => byPlayer.get(playerId) : null;
   }, [tokenKey]);
-  const landStyleOf = useMemo(() => {
-    const lands = pairsOf(landKey);
-    return lands.size > 0 ? (playerId: string) => lands.get(playerId) : null;
-  }, [landKey]);
-  // card styles (capsule machines): each player's worn paintings, keyed by text like the land styles
-  const cardStylesSetting = useSettings((state) => state.settings.cardStyles);
-  const styleKey = JSON.stringify(seated.map((one) => [
-    one.player.playerId,
-    cardStylesSetting === 'mine' && !(one === board.me && board.me.isMe) ? null : lookOf(one.player)?.cardStyles ?? null,
-  ]));
-  const cardStylesOf = useMemo(() => {
-    const byPlayer = new Map<string, Record<string, string>>();
-    for (const [id, worn] of JSON.parse(styleKey) as [string, Record<string, string> | null][]) if (worn) byPlayer.set(id, worn);
-    return (playerId: string) => byPlayer.get(playerId);
-  }, [styleKey]);
-  const finishKey = JSON.stringify(seated.map((one) => [
-    one.player.playerId,
-    cardStylesSetting === 'mine' && !(one === board.me && board.me.isMe) ? null : lookOf(one.player)?.cardStyleFinishes ?? null,
-  ]));
-  const cardStyleFinishesOf = useMemo(() => {
-    const byPlayer = new Map<string, Record<string, string>>();
-    for (const [id, finishes] of JSON.parse(finishKey) as [string, Record<string, string> | null][]) if (finishes) byPlayer.set(id, finishes);
-    return (playerId: string) => byPlayer.get(playerId);
-  }, [finishKey]);
   const stamps = useMemo(() => {
     void catalog;
     return {
@@ -758,8 +730,7 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
   const [plateRef, plateRight] = useRightEdge();
 
   return (
-    // basic lands show their players' land styles anywhere on the stage (B301, ui/landStyles.ts)
-    <LandStyleContext.Provider value={landStyleOf}><TokenArtContext.Provider value={tokenArtOf}><CardStyleContext.Provider value={cardStylesOf}><CardStyleFinishesContext.Provider value={cardStyleFinishesOf}><TableLightScope><Stage style={matStyle}>
+    <TokenArtContext.Provider value={tokenArtOf}><Stage style={matStyle}>
       {(stage) => {
         // the stage widens with the window and the field takes the extra width; a portrait window gets the tall layout
         // "Match size" grows the creatures and the hand for a laptop screen (#147)
@@ -1105,7 +1076,7 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
           </div>
         );
       }}
-    </Stage></TableLightScope></CardStyleFinishesContext.Provider></CardStyleContext.Provider></TokenArtContext.Provider></LandStyleContext.Provider>
+    </Stage></TokenArtContext.Provider>
   );
 }
 

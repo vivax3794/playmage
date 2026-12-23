@@ -16,9 +16,6 @@ import { showsBackFace } from '../../core/images/imageLinks';
 import { CardFace } from '../ui/CardFace';
 import { warmCards } from '../ui/imageCache';
 import { useT } from '../i18n';
-import { useResolvedCardStyle } from '../ui/cardStyles';
-import { InteractiveCardStage } from '../ui/cardTreatments/InteractiveCardStage';
-import { useCardStyleFxMode } from '../ui/cardTreatments/TableLightContext';
 import { PromptText } from '../ui/PromptText';
 import { RulesLine } from '../ui/RulesText';
 import { useSettings } from '../stores/settings';
@@ -97,19 +94,11 @@ export function CardZoom({ large = false, big = false, view, attackTargets, last
 
   // show the hovered card only once the pointer has rested on it
   const shown = zoom && !dragging && settled === zoom ? zoom : null;
-  const fxMode = useCardStyleFxMode();
   const subject = shown ? hovered : null;
-  const resolvedStyle = useResolvedCardStyle(subject && !isStackAbility(subject) ? subject as PermanentView : undefined);
   const shownPermanent = subject && !isStackAbility(subject) && subject.id && onBattlefield(view, subject.id)
     ? subject as PermanentView
     : null;
   const lookedUp = useLookedUpPrinting(shownPermanent);
-  const useHeroShader = Boolean(
-    resolvedStyle
-    && fxMode !== 'still'
-    && !showsBackFace(subject ?? {})
-    && (resolvedStyle.framed || resolvedStyle.finish !== 'matte' || resolvedStyle.layers.fg),
-  );
   // a card that left its place while hovered (cast from hand, died) never reports the pointer leaving it
   // ...or that changed zone under the same id (a spell becoming a permanent): only the hovered element counts
   const element = shown?.anchor
@@ -193,9 +182,7 @@ export function CardZoom({ large = false, big = false, view, attackTargets, last
                 className={styles.turned}
                 style={turn ? { width, height, left: (boxWidth - width) / 2, top: (boxHeight - height) / 2, transform: `rotate(${turn}deg)` } : undefined}
               >
-                {useHeroShader && resolvedStyle
-                  ? <InteractiveCardStage cardStyle={resolvedStyle} name={card.displayName ?? card.name ?? ''} mode="auto" style={{ width }} />
-                  : <CardFace card={card} size="large" priority="high" sleeve={shown.sleeve} style={{ width }} hidden={unseen} />}
+                <CardFace card={card} size="large" priority="high" sleeve={shown.sleeve} style={{ width }} hidden={unseen} />
               </div>
               {stickers.length > 0 && (
                 <div className={styles.stickers}>
@@ -210,7 +197,7 @@ export function CardZoom({ large = false, big = false, view, attackTargets, last
           )}
         {itself && (
           <figure className={styles.printing} style={{ width: width * 0.62 }}>
-            <CardFace card={itself} size="normal" priority="high" printed />
+            <CardFace card={itself} size="normal" priority="high" />
             <figcaption>{t('match.zoom.copyOf')}</figcaption>
           </figure>
         )}

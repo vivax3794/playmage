@@ -4,8 +4,6 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { CardImageRef } from '../../core/images/imageLinks';
 import { useSession } from '../stores/session';
-import { useSettings } from '../stores/settings';
-import { useLooks } from '../looks/looks';
 import { usePrintingFavorites } from './printingFavorites';
 import { PrintingPicker } from './PrintingPicker';
 
@@ -19,15 +17,13 @@ describe('PrintingPicker', () => {
   beforeEach(() => {
     usePrintingFavorites.getState().reset();
     useSession.setState({ phase: 'signedIn', userName: 'IZZAKAR' });
-    useSettings.getState().update({ paintedArt: true, cardStyles: 'all' });
-    useLooks.setState({ mine: { cardStyles: { Brainstorm: 'full-art-brainstorm' } } });
   });
 
   afterEach(() => {
     vi.restoreAllMocks();
   });
 
-  test('shows each release as printed instead of overriding every printing with a worn full-art card style', async () => {
+  test('shows each release newest first', async () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     client.setQueryData(['expansionSets'], [
       { setCode: 'ICE', name: 'Ice Age', releaseDate: 19950601 },
@@ -57,7 +53,6 @@ describe('PrintingPicker', () => {
       'https://cards.scryfall.io/normal/STA/13.jpg',
       'https://cards.scryfall.io/normal/ICE/61.jpg',
     ]);
-    expect(srcs.some((src) => src.includes('/career-art/cardstyle/'))).toBe(false);
     client.clear();
   });
 

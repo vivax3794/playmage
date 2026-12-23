@@ -3,8 +3,7 @@ import { isTokenImage, tokenImageName, type CardImageRef } from '../../core/imag
 
 /**
  * Token art (#226): a player picks which picture each token shows (a Goblin from Magic 2010 rather than Dominaria), for
- * their account and, over that, for one deck. The table sees each player's tokens the way that player chose, like land
- * styles (landStyles.ts): the swap happens only where a card is drawn.
+ * their account and, over that, for one deck. The swap happens only where a card is drawn.
  *
  * A choice is the token's name (as the token lists name it, without " Token") to its picture in the lists exported
  * from the desktop client (/data/scryfall-links.json): "SET/Name" or "SET/Name/number". Drawing a token with a choice
@@ -18,6 +17,20 @@ export type TokenChoices = Record<string, string>;
 export type TokenArtOf = (playerId: string) => TokenChoices | undefined;
 
 export const TokenArtContext = createContext<TokenArtOf | null>(null);
+
+/** A card as it's drawn: its picture reference plus who owns and controls it. */
+export type DrawnCard = CardImageRef & {
+  id?: string;
+  cardId?: string;
+  ownerId?: string;
+  controllerId?: string;
+  faceDown?: boolean;
+};
+
+/** The player whose token choices a card takes: its owner's, else its controller's. */
+export function tokenChooser(card: DrawnCard): string | undefined {
+  return card.ownerId ?? card.controllerId;
+}
 
 /** A picture key's parts: "M10/Goblin/2" is set M10, name Goblin, image 2 (0 when the set has one picture). */
 export function parsePicture(picture: string): { set: string; name: string; imageNumber: number } | null {

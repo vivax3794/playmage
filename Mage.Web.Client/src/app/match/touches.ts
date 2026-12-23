@@ -1,14 +1,12 @@
 import type { CSSProperties } from 'react';
 import type { CareerCatalogItem, PlayerLook } from '../../protocol/generated/views';
 import { catalogItem } from '../ui/cosmeticsCatalog';
-import { PAINTED_STYLE } from '../ui/landStyles';
 import { clothOf, type MatCloth } from './playmats';
 
 /**
- * The battlefield touches a player earned (B295, B300, B301), read from their look and the cosmetics catalog: the cloth
- * their half of the table is dyed in, the color of their attack arrows and hit sparks, the stamp pressed on the result
- * when they win and the set their basic lands are drawn from. Anything unknown (an id the catalog doesn't have yet, a
- * catalog still loading) gives nothing, and the table keeps its usual look.
+ * The battlefield touches of a player's look, read from the cosmetics catalog: the cloth their half of the table is
+ * dyed in, the color of their attack arrows and hit sparks and the stamp pressed on the result when they win. Anything
+ * the catalog doesn't know gives nothing, and the table keeps its usual look.
  */
 
 type Lookup = (kind: string, id: string | undefined) => CareerCatalogItem | undefined;
@@ -40,13 +38,6 @@ export function stampOf(look: PlayerLook | null | undefined, lookup: Lookup = fr
 
 export function stampArt(id: string): string {
   return `/career-art/stamp/${id}.webp`;
-}
-
-/** A player's land style as the styler takes it (ui/landStyles.ts): a set code, "painted:<style>", or undefined. */
-export function landStyleKey(look: PlayerLook | null | undefined, lookup: Lookup = fromCatalog): string | undefined {
-  const item = look?.lands ? lookup('land', look.lands) : undefined;
-  if (!item) return undefined;
-  return item.set ? item.set.toUpperCase() : `${PAINTED_STYLE}${item.id}`;
 }
 
 /**

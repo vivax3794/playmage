@@ -18,7 +18,6 @@ describe('LooksSettings', () => {
       { kind: 'arrow', id: 'ember', name: 'Ember', color: '#ff6600' },
       { kind: 'sleeve', id: 'set-tides', name: 'Tides', color: '#2c4a8c', series: 'tides' },
       { kind: 'playmat', id: 'tide-mat', name: 'Tide Mat' },
-      { kind: 'cardstyle', id: 'tides-bolt', name: 'Lightning Bolt', card: 'Lightning Bolt', series: 'tides' },
     ]);
   });
 
@@ -53,14 +52,8 @@ describe('LooksSettings', () => {
     expect(useLooks.getState().theirs).toEqual({ sleeve: 'set-tides', cloth: 'tide-mat' });
   });
 
-  test('wears a card style on its card, under its set, and takes it off again', () => {
+  test('offers no card styles or land styles', () => {
     render(<LooksSettings />);
-    fireEvent.click(screen.getByRole('tab', { name: 'Card styles' }));
-    screen.getByRole('heading', { name: 'Tides' });
-    const style = screen.getByRole('radio', { name: /Lightning Bolt/ });
-    fireEvent.click(style);
-    expect(useLooks.getState().mine.cardStyles).toEqual({ 'Lightning Bolt': 'tides-bolt' });
-    fireEvent.click(style);
-    expect(useLooks.getState().mine).toEqual({});
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Avatar', 'Frame', 'Table', 'Battlefield']);
   });
 });

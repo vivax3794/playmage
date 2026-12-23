@@ -155,17 +155,9 @@
   background: rgb(var(--ink-rgb) / 0.18);
 }
 
-.offColor,
-.styledMark {
-  flex: none;
-}
-
 .offColor {
+  flex: none;
   color: var(--oxblood-ink);
-}
-
-.styledMark {
-  color: var(--brass);
 }
 
 /* ---- stacks: each group a column of overlapping cards, each showing its name bar ---- */

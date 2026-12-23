@@ -125,7 +125,7 @@ export function PrintingPicker({ name, current, onPick, onPickCard, onClose, des
                         onClose();
                       }}
                     >
-                      <CardFace card={card} size="normal" priority={index < 18 ? 'eager' : 'lazy'} printed />
+                      <CardFace card={card} size="normal" priority={index < 18 ? 'eager' : 'lazy'} />
                       <span className={styles.caption}>
                         <b>{card.expansionSetCode}</b> #{card.cardNumber}
                         <small>{released.get(card.expansionSetCode)?.name}</small>
