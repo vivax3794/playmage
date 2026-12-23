@@ -1,5 +1,5 @@
 /**
- * English, the source language: the app shell, sign-in, Play, the deck shelf and the shared UI kit. Part of the
+ * The app shell, sign-in, Play, the deck shelf and the shared UI kit. Part of the
  * entry chunk; screens that load later bring their own English (settings.ts, events.ts, about.ts).
  */
 export default {

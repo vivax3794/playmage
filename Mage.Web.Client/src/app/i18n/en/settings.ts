@@ -13,7 +13,6 @@ export default {
   'settings.tab.sound': 'Sound',
   'settings.tab.alerts': 'Alerts',
   'settings.tab.import': 'Import',
-  'settings.tab.language': 'Language',
   'settings.tab.looks': 'Looks',
   'settings.looks.intro': 'Only you see these. Servers don\'t send sleeves, so you also pick one for every opponent.',
   'settings.looks.side': 'Whose look',
@@ -240,10 +239,6 @@ export default {
   'settings.playmat.card.placeholder': 'Card name',
   'settings.playmat.card.use': 'Use this card',
   'settings.playmat.card.missing': 'No card is named {name}.',
-
-  'settings.language': 'Language',
-  'settings.language.detail': 'Card names, rules text and messages from the server stay in English.',
-  'settings.language.auto': 'Same as the browser ({language})',
 
   'settings.controls.intro': 'Click a slot to capture a keyboard key, mouse button, or controller button. Bare Left Click stays reserved for normal pointing. Changes save automatically.',
   'settings.controls.resetAll': 'Reset all controls',

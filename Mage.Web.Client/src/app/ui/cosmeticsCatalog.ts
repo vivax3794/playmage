@@ -43,10 +43,8 @@ export function catalogOf(kind: CatalogKind, items: readonly CareerCatalogItem[]
   return items.filter((item) => item.kind === kind);
 }
 
-/** An item's name in the reader's language ("es" or English). */
-export function catalogName(item: Pick<CareerCatalogItem, 'name' | 'es' | 'id'> | undefined, locale: string): string {
-  if (!item) return '';
-  return (locale.startsWith('es') ? item.es : undefined) ?? item.name ?? item.id ?? '';
+export function catalogName(item: Pick<CareerCatalogItem, 'name' | 'id'> | undefined): string {
+  return item?.name ?? item?.id ?? '';
 }
 
 /** One item, re-rendering when the catalog arrives (components that draw a look). */

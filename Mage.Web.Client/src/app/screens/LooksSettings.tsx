@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useId, useState, type ReactNode } from 'react';
 import type { PlayerLook } from '../../protocol/generated/views';
 import { api } from '../connection';
-import { useI18n, useT, type MessageKey } from '../i18n';
+import { useT, type MessageKey } from '../i18n';
 import { Art } from '../looks/Art';
 import { contrastingSleeve, useDefaultSleeve, useLooks, type LookSide } from '../looks/looks';
 import { SleevePicker } from '../looks/SleevePicker';
@@ -126,14 +126,13 @@ const TABLE_ARTS = [
 /** The table, the same for every seat: your cloth, the opponents' half, and the art printed across both. */
 function TableShelf() {
   const t = useT();
-  const locale = useI18n((state) => state.locale);
   const settings = useSettings((state) => state.settings);
   const update = useSettings((state) => state.update);
   useCatalog();
   const mine = clothOf(settings.matCloth);
   const nameOf = (cloth: MatCloth) => {
     const item = cloth.career ? catalogItem('playmat', cloth.id) : undefined;
-    return item ? catalogName(item, locale) : t(`settings.playmat.cloth.${cloth.id}` as MessageKey);
+    return item ? catalogName(item) : t(`settings.playmat.cloth.${cloth.id}` as MessageKey);
   };
   const art = settings.matArt === 'painting' && !mine.career ? 'deck' : settings.matArt;
 

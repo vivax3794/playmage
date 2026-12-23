@@ -1,6 +1,5 @@
 import { describe, expect, test, vi } from 'vitest';
 import { createTranslator } from './translate';
-import { browserLocale, resolveLocale } from './locales';
 
 const english = {
   greeting: 'Hello, {name}',
@@ -44,17 +43,5 @@ describe('createTranslator', () => {
   test('writes numbers the language way', () => {
     expect(createTranslator({ locale: 'en', messages: {}, fallback: english })('life', { count: 12345 })).toBe('12,345 life');
     expect(createTranslator({ locale: 'es', messages: {}, fallback: english })('life', { count: 12345 })).toBe('12.345 life');
-  });
-});
-
-describe('locale', () => {
-  test('follows the browser when the setting is auto', () => {
-    expect(browserLocale(['es-MX', 'en-US'])).toBe('es');
-    expect(browserLocale(['fr-FR', 'es'])).toBe('es');
-    expect(browserLocale(['fr-FR'])).toBe('en');
-    expect(browserLocale([])).toBe('en');
-    expect(resolveLocale('auto', ['es-AR'])).toBe('es');
-    expect(resolveLocale('en', ['es-AR'])).toBe('en');
-    expect(resolveLocale(undefined, ['en-GB'])).toBe('en');
   });
 });

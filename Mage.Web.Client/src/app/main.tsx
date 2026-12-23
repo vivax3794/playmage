@@ -6,7 +6,6 @@ import { createBrowserRouter, Navigate, Outlet, RouterProvider, useLocation, use
 import './styles/base.css';
 import { installGlobalErrorHandlers } from '../core/telemetry/reporter';
 import { AppShell } from './AppShell';
-import { i18nReady } from './i18n';
 import { queryClient } from './queries';
 import { ImportRoute } from './decks/import/ImportRoute';
 import { LoginScreen } from './screens/LoginScreen';
@@ -128,9 +127,9 @@ if (typeof navigator !== 'undefined' && typeof navigator.getGamepads === 'functi
   }
 }
 
-// a Spanish (or other non-English) player's catalog loads first, so the first paint is already in their language; and
-// the picture links stored on this device, so a card already seen shows its picture on the first frame, not a blank
-void Promise.all([i18nReady, pictureLinks]).then(() => {
+// the picture links stored on this device load first, so a card already seen shows its picture on the first frame,
+// not a blank
+void pictureLinks.then(() => {
   void import('./ui/globalKeybinds').then((module) => module.startGlobalKeybinds());
   createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -1,6 +1,6 @@
 import { Shuffle } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { useI18n, useT, type MessageKey } from '../i18n';
+import { useT, type MessageKey } from '../i18n';
 import { CardFace } from '../ui/CardFace';
 import { catalogItem, catalogName, useCatalog } from '../ui/cosmeticsCatalog';
 import { BACK_DESIGNS, CLASSIC_SLEEVE, PLAIN_SLEEVES, RANDOM_SLEEVE, allSleeves, sleeveKind } from '../ui/sleeves';
@@ -18,7 +18,6 @@ export interface SleevePickerProps {
 /** Every sleeve, grouped: the plain dyes, the painted backs and the set sleeves, plus random. */
 export function SleevePicker({ value, onPick, unset, label }: SleevePickerProps) {
   const t = useT();
-  const locale = useI18n((state) => state.locale);
   useCatalog();
   const all = allSleeves();
   const name = (id: string) => {
@@ -27,7 +26,7 @@ export function SleevePicker({ value, onPick, unset, label }: SleevePickerProps)
     if (id === CLASSIC_SLEEVE) return t('sleeve.classic');
     if (sleeveKind(id) === 'design') return t(`sleeve.back.${id.slice('back-'.length)}` as MessageKey);
     const item = catalogItem('sleeve', id);
-    return item ? catalogName(item, locale) : id;
+    return item ? catalogName(item) : id;
   };
   const tile = (id: string) => (
     <Tile key={id} on={value === id} label={name(id)} onPick={() => onPick(id)}>

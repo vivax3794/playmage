@@ -1,7 +1,4 @@
-/**
- * English for the About page, which loads with the page. Fan Content Policy wording stays in English in every
- * language (Wizards asks for that exact text); a translation is shown beside it.
- */
+/** English for the About page, which loads with the page. The Fan Content Policy wording is Wizards' exact text. */
 export default {
   'about.back': 'Back',
   'about.title': 'About {app}',
@@ -12,8 +9,6 @@ export default {
   // {policy} is the link to the Fan Content Policy
   'about.wotc.policy': '{app} is unofficial Fan Content permitted under the {policy}. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.',
   'about.wotc.policyLink': 'Fan Content Policy',
-  // the policy text in the reader's language; empty in English, where the original above is enough
-  'about.wotc.translation': '',
   'about.wotc.trademarks': 'Magic: The Gathering, its card names, mana symbols and card text are trademarks and copyright of Wizards of the Coast.',
   'about.origin': 'Where it comes from',
   // {playmat} is a link

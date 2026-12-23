@@ -23,7 +23,6 @@ export function AboutScreen({ sourceRepo = SOURCE_REPO_URL }: { sourceRepo?: str
   const serverInfo = useServerInfo().data;
   const app = { app: APP_NAME };
   const link = (href: string, text: string) => <a href={href} target="_blank" rel="noreferrer">{text}</a>;
-  const translation = t('about.wotc.translation', app);
   const versionPrefix = t('about.version', { version: '' }).trim();
   return (
     <main className={styles.page}>
@@ -39,14 +38,12 @@ export function AboutScreen({ sourceRepo = SOURCE_REPO_URL }: { sourceRepo?: str
 
         <section className={styles.section} aria-labelledby="about-wotc">
           <h2 id="about-wotc">{t('about.wotc')}</h2>
-          {/* the Fan Content Policy notice is quoted in English, as Wizards words it; a translation follows */}
-          <p lang="en">
+          <p>
             <RichText
               text={t('about.wotc.policy', app)}
               parts={{ policy: <a href={FAN_CONTENT_POLICY_URL} target="_blank" rel="noreferrer">{t('about.wotc.policyLink')}</a> }}
             />
           </p>
-          {translation && <p>{translation}</p>}
           <p>{t('about.wotc.trademarks')}</p>
         </section>
 

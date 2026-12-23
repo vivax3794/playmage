@@ -16,9 +16,8 @@ import { AI_ACTION_DELAY_MAX, clampAiActionDelay, DEFAULT_NOTIFY_ON, DEFAULT_SET
 const NOTIFICATION_KINDS: readonly NotificationKind[] = ['whispers', 'turn', 'gameStart', 'draft', 'tableJoins'];
 import { APP_NAME, PUBLIC_ORIGIN } from '../brand';
 import { CommitStamp } from '../CommitStamp';
-import { formatNumber, LOCALES, registerMessages, useT, type LocalePreference, type MessageKey, type Translate } from '../i18n';
+import { formatNumber, registerMessages, useT, type MessageKey, type Translate } from '../i18n';
 import messages from '../i18n/en/settings';
-import { browserLocale } from '../i18n/locales';
 import { RichText } from '../i18n/RichText';
 import { Button } from '../ui/Button';
 import { Dialog } from '../ui/Dialog';
@@ -63,7 +62,7 @@ export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
           <span className={styles.version}>
             <CommitStamp prefix={APP_NAME} serverCommit={serverInfo?.commit} serverVersion={serverInfo?.version} />
           </span>
-          <Button variant="quiet" onClick={() => update({ ...DEFAULT_SETTINGS, avatarId: settings.avatarId, flag: settings.flag, locale: settings.locale, matCloth: settings.matCloth, theirCloth: settings.theirCloth, matArt: settings.matArt, matCard: settings.matCard })}>
+          <Button variant="quiet" onClick={() => update({ ...DEFAULT_SETTINGS, avatarId: settings.avatarId, flag: settings.flag, matCloth: settings.matCloth, theirCloth: settings.theirCloth, matArt: settings.matArt, matCard: settings.matCard })}>
             {t('settings.restore')}
           </Button>
         </>
@@ -79,7 +78,6 @@ export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
           <Tabs.Trigger value="sound" className={styles.trigger}>{t('settings.tab.sound')}</Tabs.Trigger>
           <Tabs.Trigger value="alerts" className={styles.trigger}>{t('settings.tab.alerts')}</Tabs.Trigger>
           <Tabs.Trigger value="import" className={styles.trigger}>{t('settings.tab.import')}</Tabs.Trigger>
-          <Tabs.Trigger value="language" className={styles.trigger}>{t('settings.tab.language')}</Tabs.Trigger>
         </Tabs.List>
 
         <Tabs.Content value="play" className={styles.panel}>
@@ -263,20 +261,6 @@ export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
           <Bookmarklet />
         </Tabs.Content>
 
-        <Tabs.Content value="language" className={styles.panel}>
-          <Row label={t('settings.language')} detail={t('settings.language.detail')}>
-            <select
-              className={styles.select}
-              value={settings.locale}
-              aria-label={t('settings.language')}
-              onChange={(event) => update({ locale: event.target.value as LocalePreference })}
-            >
-              <option value="auto">{t('settings.language.auto', { language: languageName(browserLocale(navigator.languages ?? [navigator.language])) })}</option>
-              {LOCALES.map((locale) => <option key={locale.code} value={locale.code} lang={locale.code}>{locale.name}</option>)}
-            </select>
-          </Row>
-        </Tabs.Content>
-
         <Tabs.Content value="controls" className={styles.panel}>
           <Suspense fallback={null}>
             <ControlsSettingsTab />
@@ -291,10 +275,6 @@ export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
 const CHOICE_LABEL: Record<AutoRule['choice'], MessageKey> = {
   yes: 'settings.choice.yes', no: 'settings.choice.no', first: 'settings.choice.first', last: 'settings.choice.last', remember: 'settings.choice.remember',
 };
-
-function languageName(code: string): string {
-  return LOCALES.find((locale) => locale.code === code)?.name ?? code;
-}
 
 /** Standing answers set with "Always…" in the games in progress, and resetting them. */
 function AutoAnswers() {

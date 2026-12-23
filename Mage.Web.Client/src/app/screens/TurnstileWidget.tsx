@@ -1,5 +1,4 @@
 import { useEffect, useRef } from 'react';
-import { useI18n } from '../i18n';
 
 const SCRIPT_URL = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 
@@ -40,7 +39,6 @@ function loadTurnstile(): Promise<TurnstileApi> {
  */
 export function TurnstileWidget({ siteKey, onToken, onUnavailable }: { siteKey: string; onToken(token: string): void; onUnavailable?(): void }) {
   const box = useRef<HTMLDivElement>(null);
-  const locale = useI18n((state) => state.locale);
   // the latest handlers, without rendering the widget again when they change
   const handlers = useRef({ onToken, onUnavailable });
   useEffect(() => {
@@ -56,7 +54,7 @@ export function TurnstileWidget({ siteKey, onToken, onUnavailable }: { siteKey: 
         widgetId = turnstile.render(box.current, {
           sitekey: siteKey,
           theme: 'dark',
-          language: locale,
+          language: 'en',
           callback: (token: string) => handlers.current.onToken(token),
           'expired-callback': () => handlers.current.onToken(''),
           'error-callback': () => handlers.current.onToken(''),
@@ -67,7 +65,7 @@ export function TurnstileWidget({ siteKey, onToken, onUnavailable }: { siteKey: 
       cancelled = true;
       if (widgetId !== null) window.turnstile?.remove(widgetId);
     };
-  }, [siteKey, locale]);
+  }, [siteKey]);
 
   return <div ref={box} />;
 }
