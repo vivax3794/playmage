@@ -2940,7 +2940,6 @@ export interface UserData extends Serializable {
     tourneyHistory?: string;
     tourneyQuitRatio?: number;
     useFirstManaAbility?: boolean;
-    useRustEngine?: boolean;
     useSameSettingsForReplacementEffects?: boolean;
     userIdStr?: string;
     userSkipPrioritySteps?: UserSkipPrioritySteps;
