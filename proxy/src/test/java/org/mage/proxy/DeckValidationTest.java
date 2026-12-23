@@ -300,8 +300,8 @@ class DeckValidationTest {
         // carta baneada en Commander => error BANNED del validador oficial
         DeckCardLists bannedDeck = deck(
                 card("Atraxa, Praetors' Voice", "C16", "28", 1),
-                card("Ancestral Recall", "LEA", "46", 1),
-                card("Island", "LEA", "75", 98));
+                card("Ancestral Recall", "LEA", "47", 1),
+                card("Island", "LEA", "288", 98));
         JsonObject banned = DeckValidation.validateDeckFormat(bannedDeck, "Variant Magic - Commander", null);
         assertTrue(banned.get("supported").getAsBoolean());
         assertEquals(false, banned.get("valid").getAsBoolean());

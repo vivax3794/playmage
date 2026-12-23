@@ -59,12 +59,6 @@ final class MatchOptionsParser {
         if (args.has("planeChase")) {
             options.setPlaneChase(JsonArgs.getBool(args, "planeChase", false));
         }
-        // modo test: no barajar el mazo inicial (la librería queda en el orden
-        // enviado); los servidores sin modificar ignoran el campo
-        options.setSkipInitShuffling(JsonArgs.getBool(args, "skipInitShuffling", false));
-        // modo test: sin sorteo aleatorio de starting player (el primer jugador de
-        // la mesa empieza); los servidores sin modificar ignoran el campo
-        options.setSkipStartingPlayerChoice(JsonArgs.getBool(args, "skipStartingPlayerChoice", false));
         options.getPlayerTypes().add(PlayerType.HUMAN);
         if (args.has("playerTypes")) {
             JsonArray arr = args.getAsJsonArray("playerTypes");
