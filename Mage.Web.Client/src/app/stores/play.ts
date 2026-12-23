@@ -219,12 +219,13 @@ export const usePlay = create<PlayState>((set, get) => ({
       }));
       // table setup is only needed here; keep it out of the entry chunk
       const { matchOptions } = await import('../../core/game/tableSetup');
+      const aiType = seatableAiType(options.aiType, queryClient.getQueryData<ServerState>(['serverState'])?.playerTypes);
       const table = await api.roomCreateTable(roomId, matchOptions({
         name: practice ? `${userName} practice` : `${userName} vs AI`,
         gameType,
         deckType,
         winsNeeded: options.winsNeeded,
-        playerTypes: ['HUMAN', ...rivals.map(() => seatableAiType(options.aiType, queryClient.getQueryData<ServerState>(['serverState'])?.playerTypes))],
+        playerTypes: ['HUMAN', ...rivals.map(() => aiType)],
         advanced: { startingLife: options.startingLife, freeMulligans: options.freeMulligans },
       }));
       // no table: the server doesn't know us any more (the session store sends us to sign in)
@@ -237,7 +238,7 @@ export const usePlay = create<PlayState>((set, get) => ({
       const seatedOpponentDecks: Record<string, string> = {};
       for (const [index, rival] of rivals.entries()) {
         const name = practice ? 'Goldfish' : rivals.length === 1 ? 'AI Opponent' : `AI ${index + 1}`;
-        if (!await api.roomJoinTable(roomId, tableId, name, options.aiType, options.skill, rival)) {
+        if (!await api.roomJoinTable(roomId, tableId, name, aiType, options.skill, rival)) {
           throw new Error('The AI could not take its seat.');
         }
         const deckName = rival.name?.trim();
