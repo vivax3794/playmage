@@ -31,6 +31,7 @@ import { useTokenArt } from '../stores/tokenArt';
 import { useServerInfo } from '../queries';
 import styles from './SettingsDialog.module.css';
 
+const LooksSettings = lazy(() => import('./LooksSettings').then((m) => ({ default: m.LooksSettings })));
 const ControlsSettingsTab = lazy(() => import('./ControlsSettingsTab').then((m) => ({ default: m.ControlsSettingsTab })));
 
 registerMessages(messages);
@@ -83,6 +84,7 @@ export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
           <Tabs.Trigger value="answers" className={styles.trigger}>{t('settings.tab.answers')}</Tabs.Trigger>
           <Tabs.Trigger value="display" className={styles.trigger}>{t('settings.tab.display')}</Tabs.Trigger>
           <Tabs.Trigger value="playmat" className={styles.trigger}>{t('settings.tab.playmat')}</Tabs.Trigger>
+          <Tabs.Trigger value="looks" className={styles.trigger}>{t('settings.tab.looks')}</Tabs.Trigger>
           <Tabs.Trigger value="tokens" className={styles.trigger}>{t('settings.tab.tokens')}</Tabs.Trigger>
           <Tabs.Trigger value="sound" className={styles.trigger}>{t('settings.tab.sound')}</Tabs.Trigger>
           <Tabs.Trigger value="alerts" className={styles.trigger}>{t('settings.tab.alerts')}</Tabs.Trigger>
@@ -247,8 +249,12 @@ export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
           <PlaymatSettings />
         </Tabs.Content>
 
+        <Tabs.Content value="looks" className={styles.panel}>
+          <Suspense fallback={null}><LooksSettings /></Suspense>
+        </Tabs.Content>
+
         <Tabs.Content value="tokens" className={styles.panel}>
-          <p className={styles.intro}>{t('settings.tokens.intro')} {t('settings.tokens.local')}</p>
+          <p className={styles.intro}>{t('settings.tokens.intro')}</p>
           <TokenArtPicker choices={tokenChoices} onChoose={chooseToken} />
         </Tabs.Content>
 

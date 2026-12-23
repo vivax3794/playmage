@@ -18,9 +18,17 @@ function stateOf(items: CareerCatalogItem[]): CatalogState {
   return { items, byKey: new Map(items.map((item) => [key(item.kind, item.id), item])) };
 }
 
-export const useCosmetics = create<CatalogState>(() => stateOf(bundled as CareerCatalogItem[]));
+const base = bundled as CareerCatalogItem[];
+
+export const useCosmetics = create<CatalogState>(() => stateOf(base));
 
 const listeners = new Set<(items: CareerCatalogItem[]) => void>();
+
+// the capsule machines' items (card styles, their sets' sleeves, the mixed machine's pieces) come in their own chunk;
+// a catalog a test has set stays
+void import('../looks/capsules').then(({ CAPSULE_ITEMS }) => {
+  if (useCosmetics.getState().items === base) setCatalog([...base, ...CAPSULE_ITEMS]);
+});
 
 /** Called with the catalog now and whenever it's replaced (plain modules that keep lookups, like sleeveArt). */
 export function onCatalog(listener: (items: CareerCatalogItem[]) => void): void {
