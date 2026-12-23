@@ -1,0 +1,127 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- Proyecto standalone: los artefactos org.mage (mage/mage-common/mage-sets)
+         se instalan en ~/.m2 desde el checkout del fork (scripts/lib.mjs:
+         ensureMageArtifacts), no via reactor del pom raíz. -->
+    <groupId>org.mage</groupId>
+    <artifactId>mage-proxy</artifactId>
+    <version>1.4.63</version>
+    <packaging>jar</packaging>
+    <name>Mage Proxy (alternative client gateway)</name>
+    <description>
+        Gateway between an XMage server (beta.xmage.today) and a modern web client.
+        Speaks the XMage protocol (Java serialization over jboss remoting) on one side
+        and JSON over WebSocket on the other side.
+    </description>
+
+    <properties>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <maven.compiler.source>8</maven.compiler.source>
+        <maven.compiler.target>8</maven.compiler.target>
+        <!-- XMage artifacts to compile against. Override to build a proxy for
+             another server release: -Dmage.version=1.6.1 -->
+        <mage.version>${project.version}</mage.version>
+    </properties>
+
+    <dependencies>
+        <!-- full engine + view classes (UserData, MatchOptions, DeckCardLists, views...) -->
+        <dependency>
+            <groupId>org.mage</groupId>
+            <artifactId>mage</artifactId>
+            <version>${mage.version}</version>
+        </dependency>
+
+        <!-- session/protocol implementation (SessionImpl, Connection, callbacks) -->
+        <dependency>
+            <groupId>org.mage</groupId>
+            <artifactId>mage-common</artifactId>
+            <version>${mage.version}</version>
+        </dependency>
+
+        <!-- set/card classes of the same XMage release: lets the proxy build its own
+             cards DB (CardScanner) to pre-validate decks exactly like the official
+             server does (strict findCard(set, number)), without any fork changes -->
+        <dependency>
+            <groupId>org.mage</groupId>
+            <artifactId>mage-sets</artifactId>
+            <version>${mage.version}</version>
+        </dependency>
+
+        <!-- deck validators of the same XMage release (mage.deck.Commander & co):
+             lets the proxy run the FULL official deck validation (deck sizes,
+             banned lists, commander/partner rules, color identity) exactly like
+             the target server does, instead of client-side heuristics -->
+        <dependency>
+            <groupId>org.mage</groupId>
+            <artifactId>mage-deck-constructed</artifactId>
+            <version>${mage.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>com.google.code.gson</groupId>
+            <artifactId>gson</artifactId>
+            <version>2.13.2</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.java-websocket</groupId>
+            <artifactId>Java-WebSocket</artifactId>
+            <version>1.5.7</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <version>5.8.1</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <finalName>mage-proxy-${mage.version}</finalName>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.2.5</version>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-shade-plugin</artifactId>
+                <version>3.4.1</version>
+                <executions>
+                    <execution>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>shade</goal>
+                        </goals>
+                        <configuration>
+                            <createDependencyReducedPom>false</createDependencyReducedPom>
+                            <transformers>
+                                <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
+                                    <mainClass>org.mage.proxy.Main</mainClass>
+                                    <manifestEntries>
+                                        <Build-Time>${maven.build.timestamp}</Build-Time>
+                                    </manifestEntries>
+                                </transformer>
+                            </transformers>
+                            <filters>
+                                <filter>
+                                    <artifact>*:*</artifact>
+                                    <excludes>
+                                        <exclude>META-INF/*.SF</exclude>
+                                        <exclude>META-INF/*.DSA</exclude>
+                                        <exclude>META-INF/*.RSA</exclude>
+                                    </excludes>
+                                </filter>
+                            </filters>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>
