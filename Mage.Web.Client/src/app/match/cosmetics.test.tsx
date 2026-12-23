@@ -22,11 +22,11 @@ describe('battlefield cosmetics', () => {
   test("a catalog playmat's painting prints across the table, with the deck print as the missing-image and art-off fallback", () => {
     const cover = { name: 'Forest', setCode: 'M21', cardNumber: '274' };
     const sand = clothOf('sand');
-    expect(sand.career).toBe(true);
+    expect(sand.hasPainting).toBe(true);
     const art = matArtOf('painting', sand, cover, null);
     const { container, getByTestId, rerender } = render(<MatPrint art={art} />);
     const image = container.querySelector('img')!;
-    expect(image.getAttribute('src')).toBe('/career-art/playmat/sand.webp');
+    expect(image.getAttribute('src')).toBe('/looks/playmat/sand.webp');
     fireEvent.error(image);
     expect(getByTestId('deck-print')).toBeTruthy();
     act(() => useSettings.getState().update({ paintedArt: false }));
@@ -38,7 +38,7 @@ describe('battlefield cosmetics', () => {
   test("a sleeve's painted back shows on every hidden card and falls back to the weave", () => {
     const sleeve = 'copper';
     const { container, rerender } = render(<><CardFace card={{}} hidden sleeve={sleeve} /><CardFace card={{}} hidden sleeve={sleeve} /></>);
-    const images = container.querySelectorAll('img[src="/career-art/sleeve/copper.webp"]');
+    const images = container.querySelectorAll('img[src="/looks/sleeve/copper.webp"]');
     expect(images.length).toBe(2);
     images.forEach((image) => fireEvent.error(image));
     expect(container.querySelectorAll('[data-art]').length).toBe(0);

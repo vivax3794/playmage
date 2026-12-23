@@ -44,7 +44,7 @@ describe("the opponents' half", () => {
 describe('the table art', () => {
   const cover = { name: 'Forest', setCode: 'M21', cardNumber: '274' };
   const card = { name: 'Island', setCode: 'M21', cardNumber: '264' };
-  const painted = { ...clothOf('green'), id: 'sand', career: true };
+  const painted = { ...clothOf('green'), id: 'sand', hasPainting: true };
 
   test('a painting needs a painted cloth, and falls back to the cover', () => {
     expect(matArtOf('painting', painted, cover, card)).toEqual({ painting: 'sand', card: cover });

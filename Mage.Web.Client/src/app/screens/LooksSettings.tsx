@@ -110,7 +110,7 @@ function SleeveShelf({ side, look, choose }: ShelfProps) {
 function ClothSwatch({ cloth, painted = true }: { cloth: MatCloth; painted?: boolean }) {
   return (
     <span className={styles.cloth} style={clothSwatch(cloth)}>
-      {painted && cloth.career && <Art kind="playmat" id={cloth.id} size={56} className={styles.clothPrint} />}
+      {painted && cloth.hasPainting && <Art kind="playmat" id={cloth.id} size={56} className={styles.clothPrint} />}
     </span>
   );
 }
@@ -129,10 +129,10 @@ function TableShelf() {
   const update = useSettings((state) => state.update);
   const mine = clothOf(settings.matCloth);
   const nameOf = (cloth: MatCloth) => {
-    const item = cloth.career ? catalogItem('playmat', cloth.id) : undefined;
+    const item = cloth.hasPainting ? catalogItem('playmat', cloth.id) : undefined;
     return item ? catalogName(item) : t(`settings.playmat.cloth.${cloth.id}` as MessageKey);
   };
-  const art = settings.matArt === 'painting' && !mine.career ? 'deck' : settings.matArt;
+  const art = settings.matArt === 'painting' && !mine.hasPainting ? 'deck' : settings.matArt;
 
   return (
     <>
@@ -168,7 +168,7 @@ function TableShelf() {
           onChange={(event) => update({ matArt: event.target.value as PlaySettings['matArt'] })}
         >
           {TABLE_ARTS.map(([value, key]) => (
-            <option key={value} value={value} disabled={(value === 'card' && !settings.matCard) || (value === 'painting' && !mine.career)}>
+            <option key={value} value={value} disabled={(value === 'card' && !settings.matCard) || (value === 'painting' && !mine.hasPainting)}>
               {value === 'card' && settings.matCard?.name ? `${t(key)}: ${settings.matCard.name}` : t(key)}
             </option>
           ))}

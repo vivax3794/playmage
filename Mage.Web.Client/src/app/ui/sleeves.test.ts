@@ -14,7 +14,7 @@ describe('sleeves', () => {
   test("a sleeve's back: painted ones need painted art, the classic back and plain dyes don't", () => {
     expect(sleeveBack('back-orrery', true)).toBe('/card-back/orrery.webp');
     expect(sleeveBack('back-orrery', false)).toBeNull();
-    expect(sleeveBack('set-ukiyo-tides', true)).toBe('/career-art/sleeve/set-ukiyo-tides.webp');
+    expect(sleeveBack('set-ukiyo-tides', true)).toBe('/looks/sleeve/set-ukiyo-tides.webp');
     expect(sleeveBack('classic', false)).toBe(CLASSIC_BACK);
     expect(sleeveBack('#1f2a44', true)).toBeNull();
     expect(sleeveOf('#1F2A44').color).toBe('#1f2a44');

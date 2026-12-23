@@ -65,7 +65,7 @@ export function sleeveOf(id: string | undefined): Sleeve {
     case 'design':
       return { color: PAINTED_DYE, back: `/card-back/${id.slice(DESIGN_PREFIX.length)}.webp`, painted: true };
     case 'catalog':
-      return { color: catalogSleeves.get(id)!, back: `/career-art/sleeve/${id}.webp`, painted: true };
+      return { color: catalogSleeves.get(id)!, back: `/looks/sleeve/${id}.webp`, painted: true };
     case 'plain': {
       const color = id.toLowerCase();
       // decks once stored catalog sleeves by their dye

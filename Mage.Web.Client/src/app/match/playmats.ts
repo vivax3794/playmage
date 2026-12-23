@@ -9,7 +9,7 @@ export interface MatCloth {
   shades: [string, string, string, string, string, string, string];
   dye: string;
   /** a catalog playmat, with a painting of its own */
-  career?: boolean;
+  hasPainting?: boolean;
 }
 
 /** The plain cloths. */
@@ -26,7 +26,7 @@ const FREE_CLOTHS: MatCloth[] = [
 export const MAT_CLOTHS: MatCloth[] = [
   ...FREE_CLOTHS,
   ...catalogOf('playmat').flatMap((item): MatCloth[] => (item.dye && item.shades?.length === 7
-    ? [{ id: item.id, shades: item.shades as MatCloth['shades'], dye: item.dye, career: true }]
+    ? [{ id: item.id, shades: item.shades as MatCloth['shades'], dye: item.dye, hasPainting: true }]
     : [])),
 ];
 
@@ -78,7 +78,7 @@ export type MatArt = { painting: string; card: CardImageRef | null } | { card: C
  */
 export function matArtOf(choice: 'none' | 'painting' | 'deck' | 'card', cloth: MatCloth, cover: CardImageRef | null, card: CardImageRef | null): MatArt {
   if (choice === 'none') return null;
-  if (choice === 'painting' && cloth.career) return { painting: cloth.id, card: cover };
+  if (choice === 'painting' && cloth.hasPainting) return { painting: cloth.id, card: cover };
   const shown = choice === 'card' ? card ?? cover : cover;
   return shown ? { card: shown } : null;
 }
