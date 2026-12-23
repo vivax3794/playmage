@@ -42,7 +42,7 @@ export interface ButtonLinkProps extends AnchorHTMLAttributes<HTMLAnchorElement>
   icon?: ReactNode;
 }
 
-/** A link that looks like a Button, for actions that leave Playmat (a deck's page on its site). */
+/** A link that looks like a Button, for actions that leave the app (a deck's page on its site). */
 export const ButtonLink = forwardRef<HTMLAnchorElement, ButtonLinkProps>(function ButtonLink(
   { variant = 'print', size = 'md', icon, children, className, ...rest },
   ref,

@@ -1,5 +1,5 @@
 /**
- * The "Send to Playmat" bookmarklet hands a deck to the app in the URL fragment (#deck=…), which browsers
+ * The "Send to Playmage" bookmarklet hands a deck to the app in the URL fragment (#deck=…), which browsers
  * never send to any server. The payload is base64url JSON: the site, the deck page and the list as text.
  */
 

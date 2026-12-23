@@ -57,7 +57,7 @@ function iconsOfEntry(graph: ModuleGraph): Set<string> {
 }
 
 // the product name is a build setting (src/app/brand.ts); index.html's title reads it too
-const appName = process.env.VITE_APP_NAME?.trim() || 'Playmat'
+const appName = process.env.VITE_APP_NAME?.trim() || 'Playmage'
 process.env.VITE_APP_NAME = appName
 // so is the version (the image workflow passes the release tag or sha-<7>); index.html's app-version meta reads it,
 // and the deploy's smoke test checks it. Empty: a development build, "dev" in the app.

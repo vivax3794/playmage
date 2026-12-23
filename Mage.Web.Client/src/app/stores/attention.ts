@@ -2,7 +2,7 @@ import { DEFAULT_NOTIFY_ON, useSettings, type NotificationKind, type PlaySetting
 
 /**
  * Getting the player back to the tab: while the page is in the background, things that wait for them count up in the
- * tab title ("(2) Playmat") and, when the player allowed it, raise a browser notification. Coming back clears both.
+ * tab title ("(2) Playmage") and, when the player allowed it, raise a browser notification. Coming back clears both.
  *
  * Each notification has a kind the player can turn off on its own (Settings > Alerts, #208). An installed app on
  * Android can't make notifications from the page, only from its service worker: there it falls back to the worker,

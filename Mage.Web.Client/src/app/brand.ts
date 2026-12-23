@@ -1,8 +1,8 @@
 /**
- * Product name shown in the UI (see PRODUCT.md). It is a build setting: VITE_APP_NAME, "Playmat" when unset. The page
- * title in index.html reads the same variable.
+ * Product name shown in the UI. It is a build setting: VITE_APP_NAME, "Playmage" when unset. The page title in
+ * index.html reads the same variable.
  */
-export const APP_NAME = (import.meta.env.VITE_APP_NAME as string | undefined)?.trim() || 'Playmat';
+export const APP_NAME = (import.meta.env.VITE_APP_NAME as string | undefined)?.trim() || 'Playmage';
 
 /**
  * The version players see (About, the Settings footer): VITE_APP_VERSION, the release tag (v1.2.3) or
@@ -10,7 +10,8 @@ export const APP_NAME = (import.meta.env.VITE_APP_NAME as string | undefined)?.t
  */
 export const APP_VERSION = (import.meta.env.VITE_APP_VERSION as string | undefined)?.trim() || 'dev';
 
-export const SOURCE_REPO_URL = 'https://github.com/arcanite24/playmat';
+/** Where this build's source is published (VITE_SOURCE_REPO, a GitHub repository URL); commits link there when set. */
+export const SOURCE_REPO_URL = (import.meta.env.VITE_SOURCE_REPO as string | undefined)?.trim().replace(/\/+$/, '') || null;
 
 const COMMIT_HEX = /^[0-9a-f]{7,40}$/i;
 const COMMIT_IN_VERSION = /(?:^sha-|\+)([0-9a-f]{7,40})$/i;
@@ -37,8 +38,8 @@ export function shortCommit(commit: string): string {
   return commit.slice(0, 7);
 }
 
-export function commitUrl(commit: string): string {
-  return `${SOURCE_REPO_URL}/commit/${commit}`;
+export function commitUrl(commit: string, repo: string | null = SOURCE_REPO_URL): string | null {
+  return repo ? `${repo}/commit/${commit}` : null;
 }
 
 /**

@@ -14,23 +14,23 @@ afterEach(() => {
 
 describe('attention', () => {
   test('counts in the tab title while the player is away, and clears when they come back', () => {
-    document.title = 'Playmat';
+    document.title = 'Playmage';
     setAway(true);
     attention('Your move', 'Bob attacks', { kind: 'turn', tag: 'game:1' });
     attention('Draft pick', 'Pack 1, pick 2', { kind: 'draft', tag: 'draft' });
-    expect(document.title).toBe('(2) Playmat');
+    expect(document.title).toBe('(2) Playmage');
     expect(pendingAttention()).toBe(2);
 
     setAway(false);
     window.dispatchEvent(new Event('focus'));
-    expect(document.title).toBe('Playmat');
+    expect(document.title).toBe('Playmage');
   });
 
   test('stays quiet while the player is looking', () => {
-    document.title = 'Playmat';
+    document.title = 'Playmage';
     setAway(false);
     attention('Your move', '', { kind: 'turn', tag: 'game:1' });
-    expect(document.title).toBe('Playmat');
+    expect(document.title).toBe('Playmage');
   });
 });
 

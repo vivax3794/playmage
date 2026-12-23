@@ -1,7 +1,8 @@
-# Mage Web Client
+# Playmage web client
 
 The browser client: sign in, build decks, play the AI or other players, draft and run events, at a table that aims
-for MTG Arena-level ease of play. It talks JSON-RPC over a WebSocket, in the shape of Playmat's server bridge.
+for MTG Arena-level ease of play. It talks JSON-RPC over a WebSocket, in the shape of Playmat's server bridge, to our
+gateway, which connects to each XMage server.
 
 - What it is for and who it serves: [PRODUCT.md](PRODUCT.md)
 - The design system (tokens, components, rules): [DESIGN.md](DESIGN.md)
@@ -14,7 +15,7 @@ for MTG Arena-level ease of play. It talks JSON-RPC over a WebSocket, in the sha
 | Routing | react-router (data router, lazy routes for the heavier screens) |
 | State | Zustand v5 stores; TanStack Query for server lookups (server state, tables, card search) |
 | Primitives | Radix (dialog, dropdown menu, tabs, tooltip), lucide icons |
-| Styling | CSS Modules on the Playmat tokens in `src/app/styles/tokens.css` |
+| Styling | CSS Modules on the design tokens in `src/app/styles/tokens.css` |
 | Sound | Web Audio (`src/app/match/sound.ts`) |
 | Card images | Scryfall, cached in IndexedDB (`src/core/images`) |
 | Tests | Vitest (unit in node, components in happy-dom with Testing Library), an accessibility script, Playwright (browser-only e2e and axe in CI; live-server e2e opt-in; visual baselines local) |

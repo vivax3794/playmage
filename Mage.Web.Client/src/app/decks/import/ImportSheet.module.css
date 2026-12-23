@@ -152,7 +152,7 @@
   gap: 8px 18px;
 }
 
-/* printed marks with names, not buttons: the row says what Playmat reads */
+/* printed marks with names, not buttons: the row says what the client reads */
 .site {
   display: inline-flex;
   align-items: center;

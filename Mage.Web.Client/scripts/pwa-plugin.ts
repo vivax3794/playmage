@@ -54,7 +54,7 @@ export function precacheList(bundleFiles: Iterable<string>): string[] {
 export function pwa(appName: string): Plugin {
   const manifest = `${JSON.stringify(webManifest(appName), null, 2)}\n`
   return {
-    name: 'playmat-pwa',
+    name: 'playmage-pwa',
     enforce: 'post',
     configureServer(server) {
       server.middlewares.use('/manifest.webmanifest', (_request, response) => {

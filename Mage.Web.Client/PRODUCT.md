@@ -17,7 +17,7 @@ Players are expected to know Magic's rules. Many will already know MTG Arena and
 
 ## Product Purpose
 
-A complete browser client for a fork of the XMage rules engine and server. Its reason to exist is the experience: the stock XMage desktop client is functional but dated, and this client should make playing on XMage feel as smooth and readable as MTG Arena, while keeping every XMage capability reachable.
+A complete browser client for XMage servers, stock ones and forks such as Playmat. Its reason to exist is the experience: the stock XMage desktop client is functional but dated, and this client should make playing on XMage feel as smooth and readable as MTG Arena, while keeping every XMage capability reachable.
 
 Success: a player can open the client, log in, and be in a game against the AI or a friend in a few clicks, then play a full game without fighting the interface.
 
@@ -38,11 +38,11 @@ Arena-quality interaction on top of XMage's unrestricted card pool and formats: 
 - Everything the desktop client can do must stay possible (table options, deck formats and import formats, sideboarding, spectating, replays, admin tools), even when presented differently.
 - Rules and prompts come from the server; the client never decides legality.
 - No Wizards of the Coast proprietary assets: no Beleren typeface, no Arena art, sounds or UI chrome. Card images from Scryfall are allowed for a free, non-commercial client.
-- Product name: **Playmat** (chosen 2026-10-07). It replaces "XMage" in the web client UI.
+- Product name: **Playmage** (chosen 2026-12-23). It grew out of Playmat's web client.
 
 ## Brand Commitments
 
-- The product is called Playmat. Use `APP_NAME` from `src/app/brand.ts`, never a hard-coded string.
+- The product is called Playmage. Use `APP_NAME` from `src/app/brand.ts`, never a hard-coded string.
 - Interaction model: Arena-like. Visual identity: the product's own.
 
 ## Evidence on Hand

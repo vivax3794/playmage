@@ -167,7 +167,7 @@ export function isCommanderDeck(draft: Pick<ImportDraft, 'list' | 'format'>): bo
 }
 
 /**
- * The deck as Playmat stores it. Commanders go into the sideboard (the XMage convention); a commander
+ * The deck as the client stores it. Commanders go into the sideboard (the XMage convention); a commander
  * deck's other sideboard cards and the companion are left out, since XMage would read them as commanders.
  */
 export function toDeck(draft: ImportDraft): { deck: DeckCardLists; counts: DraftCounts } {

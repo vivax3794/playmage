@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 /**
  * Deck import against a running local server: a pasted list with a typo is fixed and played; a deck from
- * a site that blocks other apps comes over by copy and paste; the "Send to Playmat" bookmarklet hands a
+ * a site that blocks other apps comes over by copy and paste; the "Send to Playmage" bookmarklet hands a
  * deck over through the URL fragment, across sign-in.
  * Run with MAGE_E2E_REQUIRE_SERVER=1. The @network test reads a real Archidekt deck and also needs
  * MAGE_E2E_NETWORK=1.
@@ -86,9 +86,9 @@ test.describe('deck import', () => {
     await expect(page.getByRole('dialog', { name: /replace moxfield deck/i })).toBeVisible();
   });
 
-  test('Send to Playmat: the bookmarklet carries a deck across sign-in', async ({ page, baseURL }) => {
+  test('Send to Playmage: the bookmarklet carries a deck across sign-in', async ({ page, baseURL }) => {
     const source = readFileSync(new URL('../src/app/decks/import/bookmarklet.source.js', import.meta.url), 'utf8')
-      .replaceAll('__PLAYMAT_ORIGIN__', new URL(baseURL!).origin);
+      .replaceAll('__APP_ORIGIN__', new URL(baseURL!).origin);
     // a stand-in for a TappedOut deck page and its text export
     await page.route('https://tappedout.net/**', (route) => {
       const url = new URL(route.request().url());

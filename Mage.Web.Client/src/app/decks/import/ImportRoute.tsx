@@ -6,7 +6,7 @@ import { notify } from '../../stores/toasts';
 
 /**
  * /import?url=… opens the import sheet with a deck link; /import#deck=… with a deck the
- * "Send to Playmat" bookmarklet read from a deck page. The fragment never reaches a server,
+ * "Send to Playmage" bookmarklet read from a deck page. The fragment never reaches a server,
  * and is dropped from the address as soon as it's read.
  */
 export function ImportRoute() {

@@ -1,5 +1,5 @@
 /**
- * The deck websites Playmat recognizes. One row per site: which hosts it lives on, how to read the deck id
+ * The deck websites the client recognizes. One row per site: which hosts it lives on, how to read the deck id
  * from a link, and how the deck reaches us.
  *
  * Tier "direct": the server fetches and reads the deck (DeckImportApi). Tier "assisted": the site blocks

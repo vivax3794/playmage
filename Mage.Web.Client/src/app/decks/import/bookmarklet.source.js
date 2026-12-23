@@ -1,11 +1,11 @@
 /*
- * "Send to Playmat": a bookmarklet the player runs on a deck page. It reads the deck the way the page itself
- * does (same site, the player's own session), then opens Playmat with the list in the URL fragment, which
+ * "Send to Playmage": a bookmarklet the player runs on a deck page. It reads the deck the way the page itself
+ * does (same site, the player's own session), then opens the app with the list in the URL fragment, which
  * the browser never sends to any server. It reads only the deck page it runs on.
- * Settings inlines this file into a javascript: link, with __PLAYMAT_ORIGIN__ replaced by Playmat's address.
+ * Settings inlines this file into a javascript: link, with __APP_ORIGIN__ replaced by the app's address.
  */
 (function () {
-  var APP = '__PLAYMAT_ORIGIN__';
+  var APP = '__APP_ORIGIN__';
   var MAX = 200 * 1024;
   var host = location.hostname.replace(/^(www|m)\./, '');
   var path = location.pathname;
@@ -56,7 +56,7 @@
     fail('this site didn’t hand over the deck. Copy its list instead.');
   };
 
-  // sites Playmat reads from a link: just pass the link along
+  // sites the app reads from a link: just pass the link along
   if (/^(archidekt\.com|scryfall\.com|manabox\.app|mtgtop8\.com|infinite\.tcgplayer\.com|tcgplayer\.com)$/.test(host)) {
     window.open(APP + '/import?url=' + encodeURIComponent(location.href), '_blank', 'noopener');
     return;

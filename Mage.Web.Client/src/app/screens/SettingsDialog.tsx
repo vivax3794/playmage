@@ -383,7 +383,7 @@ function rowLabel(t: Translate, kind: AutoRuleKind, game: number | null): string
   return game === null ? label : t('settings.answers.ofGame', { label, number: game });
 }
 
-/** "Send to Playmat": a bookmark that brings the deck on the page over in one click. */
+/** "Send to Playmage": a bookmark that brings the deck on the page over in one click. */
 function Bookmarklet() {
   const link = useRef<HTMLAnchorElement>(null);
   const t = useT();
@@ -394,7 +394,7 @@ function Bookmarklet() {
       .replace(/^\s*\/\/.*$/gm, '')
       .replace(/\n\s+/g, '\n')
       .trim()
-      .replaceAll('__PLAYMAT_ORIGIN__', PUBLIC_ORIGIN)
+      .replaceAll('__APP_ORIGIN__', PUBLIC_ORIGIN)
       .replaceAll('__APP_NAME__', APP_NAME.replace(/[\\'"]/g, ''));
     link.current?.setAttribute('href', `javascript:${encodeURIComponent(code)}`);
   }, []);

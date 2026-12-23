@@ -45,7 +45,7 @@ await shot('03-input-recognized');
 await page.getByLabel('Deck link or list').fill('https://moxfield.com/decks/E3zZUHuCBUiC2dExO6wn4A');
 await page.getByRole('button', { name: 'Continue' }).click();
 await shot('04-assisted');
-// open the site (the new tab is closed again), then come back to Playmat
+// open the site (the new tab is closed again), then come back to the app
 const [site] = await Promise.all([page.waitForEvent('popup'), page.getByRole('link', { name: /open the deck on moxfield/i }).click()]);
 await site.close();
 await page.bringToFront();

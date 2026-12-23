@@ -1,8 +1,8 @@
-import { APP_COMMIT, APP_VERSION, commitUrl, displayBaseVersion, extractCommit, shortCommit } from './brand';
+import { APP_COMMIT, APP_VERSION, commitUrl, displayBaseVersion, extractCommit, shortCommit, SOURCE_REPO_URL } from './brand';
 import styles from './CommitStamp.module.css';
 
 export interface CommitStampProps {
-  /** Optional prefix such as "Playmat" or "Version" shown before the version string. */
+  /** Optional prefix such as "Playmage" or "Version" shown before the version string. */
   prefix?: string;
   /** Compact layout for subtle footers and menus. */
   compact?: boolean;
@@ -10,18 +10,21 @@ export interface CommitStampProps {
   version?: string;
   /** Override client commit (defaults to APP_COMMIT; useful in tests). */
   commit?: string | null;
+  /** Override where commits link (defaults to SOURCE_REPO_URL; null shows them as plain text). */
+  repo?: string | null;
   /** Running server commit from serverInfo, shown as fallback or when it differs from the client commit. */
   serverCommit?: string | null;
   /** Running server version from serverInfo, used to extract a commit when serverCommit is absent. */
   serverVersion?: string | null;
 }
 
-/** Displays the running app version and a clickable GitHub commit link so players can tell what commit is live (#619). */
+/** Displays the running app version and its commit, linked to the source when the build names a repository (#619). */
 export function CommitStamp({
   prefix,
   compact = false,
   version = APP_VERSION,
   commit = APP_COMMIT,
+  repo = SOURCE_REPO_URL,
   serverCommit,
   serverVersion,
 }: CommitStampProps) {
@@ -40,35 +43,26 @@ export function CommitStamp({
           {label && <span aria-hidden="true">·</span>}
           <span>
             {!compact && 'commit '}
-            <a
-              className={styles.commit}
-              href={commitUrl(primaryHash)}
-              target="_blank"
-              rel="noreferrer"
-              title={`GitHub commit ${primaryHash}`}
-              aria-label={`Running commit ${shortCommit(primaryHash)}`}
-            >
-              {shortCommit(primaryHash)}
-            </a>
+            <Commit hash={primaryHash} repo={repo} name="Running commit" />
           </span>
         </>
       )}
       {serverDiffers && serverHash && (
         <span>
-          (server{' '}
-          <a
-            className={styles.commit}
-            href={commitUrl(serverHash)}
-            target="_blank"
-            rel="noreferrer"
-            title={`Server commit ${serverHash}`}
-            aria-label={`Server commit ${shortCommit(serverHash)}`}
-          >
-            {shortCommit(serverHash)}
-          </a>
-          )
+          (server <Commit hash={serverHash} repo={repo} name="Server commit" />)
         </span>
       )}
     </span>
+  );
+}
+
+function Commit({ hash, repo, name }: { hash: string; repo: string | null; name: string }) {
+  const href = commitUrl(hash, repo);
+  const label = `${name} ${shortCommit(hash)}`;
+  if (!href) return <span className={styles.commit} title={hash} aria-label={label}>{shortCommit(hash)}</span>;
+  return (
+    <a className={styles.commit} href={href} target="_blank" rel="noreferrer" title={hash} aria-label={label}>
+      {shortCommit(hash)}
+    </a>
   );
 }
