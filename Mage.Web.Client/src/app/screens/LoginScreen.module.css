@@ -284,14 +284,6 @@
   color: var(--ink-faint);
 }
 
-.plateLife {
-  font-family: var(--font-print);
-  font-size: var(--text-3xl);
-  font-weight: 700;
-  line-height: 1;
-  color: var(--ink-soft);
-}
-
 .remember {
   align-self: flex-start;
   display: inline-flex;

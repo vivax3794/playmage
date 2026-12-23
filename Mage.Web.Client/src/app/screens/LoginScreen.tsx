@@ -6,6 +6,7 @@ import { CommitStamp } from '../CommitStamp';
 import { api, rpc } from '../connection';
 import { useT, type MessageKey } from '../i18n';
 import { RichText } from '../i18n/RichText';
+import { useDefaultSleeve } from '../looks/looks';
 import type { InviteCheck, ServerInfo } from '../../protocol/generated/views';
 import type { StarterDeck } from '../stores/decks';
 import { useSession } from '../stores/session';
@@ -15,6 +16,7 @@ import { CardFace } from '../ui/CardFace';
 import { Field } from '../ui/Field';
 import { Mark } from '../ui/Mark';
 import { MatPrint } from '../ui/MatPrint';
+import { wornSleeve } from '../ui/sleeves';
 import { checkPassword } from './accountRules';
 import styles from './LoginScreen.module.css';
 
@@ -586,7 +588,6 @@ function SeatPlate({ name, placeholder }: { name: string; placeholder: string })
       <span key={name.slice(0, 1)} className={styles.avatar}>{name ? name.slice(0, 1).toUpperCase() : '?'}</span>
       <span className={styles.plateText}>
         <span className={styles.plateName}>{name || placeholder}</span>
-        <span className={styles.plateLife}>20</span>
       </span>
     </div>
   );
@@ -606,6 +607,7 @@ const DECK_SIZE = 7;
 
 /** A sleeved deck set down by the seat; it deals itself across the table on sign-in. */
 function Deck({ dealing }: { dealing: boolean }) {
+  const sleeve = wornSleeve(useDefaultSleeve(), 'login');
   return (
     <div className={[styles.deck, dealing ? styles.dealing : ''].join(' ')} aria-hidden="true">
       {Array.from({ length: DECK_SIZE }, (_, index) => (
@@ -617,7 +619,7 @@ function Deck({ dealing }: { dealing: boolean }) {
             ['--angle' as string]: `${(index - (DECK_SIZE - 1) / 2) * 14}deg`,
           } as CSSProperties}
         >
-          <CardFace card={{}} hidden sleeve="#3b1f2b" size="small" />
+          <CardFace card={{}} hidden sleeve={sleeve} size="small" />
         </div>
       ))}
     </div>
