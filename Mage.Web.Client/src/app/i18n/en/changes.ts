@@ -26,6 +26,16 @@ export default {
   'changes.board.text.textless': 'A textless printing: its rules are only in the panel',
   'changes.board.text.caption': 'Darksteel Citadel made a 5/5 creature: the scan as printed, the new type marked beside it',
 
+  'changes.shapes': 'Split cards, Rooms, battles and flip cards',
+  'changes.shapes.board.text': 'Battles and Rooms lie sideways on the battlefield, the way their art was painted, and stand up when tapped. A Room shows each door under its half of the art, a locked door dimmed. A flip card shows the half in play, the flipped half turned the right way up.',
+  'changes.shapes.room.caption': 'Bottomless Pool // Locker Room with one door unlocked, zoomed: each door\'s rules, the locked one marked',
+  'changes.shapes.flip.caption': 'Student of Elements flipped into Tobita, Master of Winds, zoomed',
+  'changes.shapes.zoom.text': 'The zoom turns a card so its text reads the right way up: a split card or Room sideways, a flipped card upside down. Its rules come half by half, each with its own name, cost and type line.',
+  'changes.shapes.split.caption': 'Fire // Ice in hand, zoomed',
+  'changes.shapes.stack.text': 'A split card cast as one half is only that half on the stack, cut from the printed card and turned to read. A trigger of a Room\'s door shows that door\'s name and art.',
+  'changes.shapes.half.caption': 'Ice aimed at a battle',
+  'changes.shapes.halfZoom.caption': 'Ice on the stack, zoomed',
+
   'changes.stack': 'The stack',
   'changes.stack.column.text': 'The stack is a column of name bars, newest on top, and arrows point at each object\'s targets. An ability looks like its source on the battlefield: its art and name, with what the ability does written below. A modal spell looks the same way, showing only the modes chosen. Zoomed, either has the printed card beside it.',
   'changes.stack.ability.caption': "Garruk's −1 on the stack, zoomed, with Garruk as printed beside it",

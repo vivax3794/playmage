@@ -38,6 +38,16 @@ const SECTIONS: Section[] = [
     ],
   },
   {
+    title: 'changes.shapes',
+    changes: [
+      { text: 'changes.shapes.board.text', picture: { name: 'shape-room', caption: 'changes.shapes.room.caption' } },
+      { picture: { name: 'shape-flip', caption: 'changes.shapes.flip.caption' } },
+      { text: 'changes.shapes.zoom.text', picture: { name: 'shape-zoom-split', caption: 'changes.shapes.split.caption' } },
+      { text: 'changes.shapes.stack.text', picture: { name: 'shape-half-cast', caption: 'changes.shapes.half.caption' } },
+      { picture: { name: 'shape-zoom-half', caption: 'changes.shapes.halfZoom.caption' } },
+    ],
+  },
+  {
     title: 'changes.stack',
     changes: [
       { text: 'changes.stack.column.text', picture: { name: 'busy-stack', caption: 'changes.stack.column.caption' } },
