@@ -39,6 +39,22 @@ describe('meaningfulPlays', () => {
     expect(meaningfulPlays(endStep('me'))).toEqual([]);
   });
 
+  it('counts mana abilities that cost more than a tap in combat once creatures attack, on either turn', () => {
+    const spawn = { other: [{ value: 'Sacrifice Eldrazi Spawn: Add {C}.' }] };
+    const forest = { basicManaAbilities: [{ value: '{T}: Add {G}.' }] };
+    const combat = (step: GameView['step'], attackers: boolean, active = 'me'): GameView => ({
+      ...view({ spawn, forest }),
+      step,
+      activePlayerId: active,
+      combat: attackers ? [{ attackers: { bear: {} } } as never] : [],
+    });
+    expect(meaningfulPlays(combat('DECLARE_BLOCKERS', true))).toEqual(['spawn']);
+    expect(meaningfulPlays(combat('DECLARE_BLOCKERS', true, 'them'))).toEqual(['spawn']);
+    expect(meaningfulPlays(combat('COMBAT_DAMAGE', true))).toEqual(['spawn']);
+    expect(meaningfulPlays(combat('DECLARE_BLOCKERS', false))).toEqual([]);
+    expect(meaningfulPlays(combat('BEGIN_COMBAT', true))).toEqual([]);
+  });
+
   it('counts spells, land plays and other abilities', () => {
     expect(meaningfulPlays(view({
       bolt: { basicCastAbilities: record },

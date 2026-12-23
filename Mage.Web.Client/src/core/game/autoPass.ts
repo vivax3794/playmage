@@ -84,14 +84,15 @@ function stackTargets(view: GameView): Set<string> {
 
 /**
  * A mana ability worth stopping for: with something on the stack, one that costs more than a tap (sacrifice a Spawn
- * in response), or any of a permanent the stack targets (tap the land for mana before it's destroyed). At the
- * opponent's end step, where players spend what they kept up, one that costs more than a tap (Spawns sacrificed for
- * death triggers).
+ * in response), or any of a permanent the stack targets (tap the land for mana before it's destroyed). In combat once
+ * creatures attack, and at the opponent's end step, where players spend what they kept up, one that costs more than a
+ * tap (Spawns sacrificed for death triggers, after blocks and before damage).
  */
 function manaWorthStopping(view: GameView | null | undefined, id: string, text: string | undefined, targeted: Set<string>): boolean {
   if (!view) return false;
   if (Object.keys(view.stack ?? {}).length === 0) {
-    return view.step === 'END_TURN' && view.activePlayerId !== view.myPlayerId && hasSideCost(text);
+    const theirEndStep = view.step === 'END_TURN' && view.activePlayerId !== view.myPlayerId;
+    return (theirEndStep || attacking(view)) && hasSideCost(text);
   }
   return targeted.has(id) || hasSideCost(text);
 }
@@ -152,10 +153,13 @@ export function attackEnablers(view: GameView | null | undefined): string[] {
 /** Combat steps after attackers are declared: with nobody attacking there is nothing to respond to in them. */
 const AFTER_ATTACKS = new Set(['DECLARE_ATTACKERS', 'DECLARE_BLOCKERS', 'FIRST_COMBAT_DAMAGE', 'COMBAT_DAMAGE', 'END_COMBAT']);
 
+/** A combat step after attackers are declared, with creatures attacking. */
+function attacking(view: GameView): boolean {
+  return AFTER_ATTACKS.has(view.step ?? '') && (view.combat ?? []).some((group) => Object.keys(group.attackers ?? {}).length > 0);
+}
+
 function noCombat(view: GameView): boolean {
-  return AFTER_ATTACKS.has(view.step ?? '')
-    && Object.keys(view.stack ?? {}).length === 0
-    && !(view.combat ?? []).some((group) => Object.keys(group.attackers ?? {}).length > 0);
+  return AFTER_ATTACKS.has(view.step ?? '') && Object.keys(view.stack ?? {}).length === 0 && !attacking(view);
 }
 
 /**
@@ -163,8 +167,7 @@ function noCombat(view: GameView): boolean {
  * creatures are attacking, or something is on the stack (Circle of Protection, a regenerator, a sacrifice outlet).
  */
 function underThreat(view: GameView): boolean {
-  return Object.keys(view.stack ?? {}).length > 0
-    || (AFTER_ATTACKS.has(view.step ?? '') && (view.combat ?? []).some((group) => Object.keys(group.attackers ?? {}).length > 0));
+  return Object.keys(view.stack ?? {}).length > 0 || attacking(view);
 }
 
 /** resolveStack: the server's Resolve the stack, which passes this priority and every one after on the server */

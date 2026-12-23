@@ -226,8 +226,10 @@ export const DEFAULT_SETTINGS: PlaySettings = {
   cardStyleFx: 'fancy',
   cardBack: DEFAULT_CARD_BACK,
   stops: {
-    yourTurn: { upkeep: false, draw: false, main1: true, beforeCombat: false, endOfCombat: false, main2: true, endOfTurn: false },
-    opponentTurn: { upkeep: false, draw: false, main1: false, beforeCombat: false, endOfCombat: false, main2: false, endOfTurn: true },
+    // where a play is likely to matter: both players' mains, combat and the opponent's end step; auto-pass still
+    // passes them when there is nothing to cast or activate
+    yourTurn: { upkeep: false, draw: false, main1: true, beforeCombat: true, endOfCombat: true, main2: true, endOfTurn: false },
+    opponentTurn: { upkeep: false, draw: false, main1: true, beforeCombat: true, endOfCombat: true, main2: true, endOfTurn: true },
     stopOnDeclareAttackers: true,
     stopOnDeclareBlockersWithZeroPermanents: false,
     stopOnDeclareBlockersWithAnyPermanents: true,

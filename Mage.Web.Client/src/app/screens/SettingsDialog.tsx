@@ -6,7 +6,9 @@ import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from 'rea
 import { api } from '../connection';
 import { MAT_CLOTHS, clothSwatch } from '../match/playmats';
 import bookmarkletSource from '../decks/import/bookmarklet.source.js?raw';
-import type { CareerState, SkipPrioritySteps } from '../../protocol/generated/views';
+import type { CareerState } from '../../protocol/generated/views';
+import { Row, Switch } from './SettingsRows';
+import { StopsSettingsTab } from './StopsSettingsTab';
 import { canRemoveOne, removeRule, removeRuleCommands, resetCommand, type AutoRule, type AutoRuleKind } from '../../core/game/autoAnswer';
 import { notificationsSupported, requestNotifications } from '../stores/attention';
 import { formatBind } from '../../core/input/keybinds';
@@ -45,7 +47,6 @@ registerMessages(messages);
 // the locker loads with the tab: it's Career's, and draws card backs and art
 const CosmeticsSettings = lazy(() => import('../career/CosmeticsLocker'));
 
-const STEPS: (keyof SkipPrioritySteps)[] = ['upkeep', 'draw', 'main1', 'beforeCombat', 'endOfCombat', 'main2', 'endOfTurn'];
 
 const PLAY_STYLES = [
   ['settings.style.streamlined', STREAMLINED, 'settings.style.streamlined.detail'],
@@ -94,9 +95,6 @@ export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
     <Switch checked={!!settings[key]} onChange={(value) => update({ [key]: value } as Partial<PlaySettings>)} />
   );
 
-  function setStop(turn: 'yourTurn' | 'opponentTurn', step: keyof SkipPrioritySteps, value: boolean) {
-    update({ stops: { ...settings.stops, [turn]: { ...settings.stops[turn], [step]: value } } });
-  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title={t('settings.title')} width="lg"
@@ -204,27 +202,7 @@ export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
         </Tabs.Content>
 
         <Tabs.Content value="stops" className={styles.panel}>
-          <p className={styles.intro}>{t('settings.stops.intro')}</p>
-          <table className={styles.stops}>
-            <thead>
-              <tr><th scope="col">{t('settings.stops.step')}</th><th scope="col">{t('settings.stops.yourTurn')}</th><th scope="col">{t('settings.stops.theirTurn')}</th></tr>
-            </thead>
-            <tbody>
-              {STEPS.map((step) => {
-                const label = t(`settings.step.${step}`);
-                return (
-                  <tr key={step}>
-                    <th scope="row">{label}</th>
-                    <td><Switch label={t('settings.stops.yourTurnOf', { step: label })} checked={!!settings.stops.yourTurn?.[step]} onChange={(value) => setStop('yourTurn', step, value)} /></td>
-                    <td><Switch label={t('settings.stops.theirTurnOf', { step: label })} checked={!!settings.stops.opponentTurn?.[step]} onChange={(value) => setStop('opponentTurn', step, value)} /></td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-          <Row label={t('settings.stops.attackers')}>
-            <Switch checked={!!settings.stops.stopOnDeclareAttackers} onChange={(value) => update({ stops: { ...settings.stops, stopOnDeclareAttackers: value } })} />
-          </Row>
+          <StopsSettingsTab />
         </Tabs.Content>
 
         <Tabs.Content value="answers" className={styles.panel}>
@@ -748,26 +726,6 @@ function PictureStoreRow() {
         {t('settings.pictureStore.clear')}
       </Button>
     </Row>
-  );
-}
-
-function Row({ label, detail, children }: { label: React.ReactNode; detail?: string; children: React.ReactNode }) {
-  return (
-    <div className={styles.row}>
-      <div>
-        <div className={styles.rowLabel}>{label}</div>
-        {detail && <div className={styles.rowDetail}>{detail}</div>}
-      </div>
-      {children}
-    </div>
-  );
-}
-
-function Switch({ checked, onChange, label }: { checked: boolean; onChange(value: boolean): void; label?: string }) {
-  return (
-    <button type="button" role="switch" aria-checked={checked} aria-label={label} className={styles.switch} onClick={() => onChange(!checked)}>
-      <span className={styles.knob} />
-    </button>
   );
 }
 
