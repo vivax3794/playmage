@@ -8,7 +8,7 @@ import { parseDieRoll } from '../../core/game/dieRoll';
 import { explainLog } from '../../core/game/logRules';
 import type { GameNotice } from '../../core/game/gameSession';
 import {
-  buildLogRows, cardInk, collectCards, EMOTES, findLogCard, mentionedCards, noticeEntry, parseChatMessage, presenceChange,
+  buildLogRows, cardInk, collectCards, findLogCard, mentionedCards, noticeEntry, parseChatMessage, presenceChange,
   recentTurnRows, type LogEntry, type LogIcon, type LogSegment,
 } from '../../core/game/gameLog';
 import type { CardView, ChatMessage, GameView } from '../../protocol/generated/views';
@@ -362,11 +362,6 @@ export function GameLog({ gameId, notices, canChat, view, delayMs = 0, inOrder }
           </div>
           {canChat && (
             <footer className={styles.foot}>
-              <div className={styles.emotes}>
-                {EMOTES.map((emote) => (
-                  <button key={emote} type="button" className={styles.emote} onClick={() => chat.send(emote)} disabled={!chat.ready}>{emote}</button>
-                ))}
-              </div>
               <form
                 className={styles.form}
                 onSubmit={(event) => {

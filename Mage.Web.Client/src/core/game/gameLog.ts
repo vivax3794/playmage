@@ -27,7 +27,7 @@ export interface LogEntry {
   /** who said it, for chat lines */
   who: string | null;
   segments: LogSegment[];
-  /** the whole line as plain text (search, accessibility, emotes) */
+  /** the whole line as plain text (search, accessibility) */
   text: string;
   icon: LogIcon;
   /** turn number from the server's turn info ("T5.M1"), when known */
@@ -350,9 +350,6 @@ export function findLogCard(cards: ReadonlyMap<string, CardView>, segment: Extra
   }
   return found;
 }
-
-/** Quick phrases players can send to the game chat. */
-export const EMOTES = ['Good game', 'Nice play', 'Thinking…', 'Oops', 'Hello'] as const;
 
 const INKS: Record<string, CardInk> = {
   '#f0e68c': 'w', '#87cefa': 'u', '#696969': 'b', '#ff6347': 'r', '#90ee90': 'g', '#daa520': 'multi', '#b0c4de': 'colorless',

@@ -316,27 +316,6 @@
   border-top: 1px solid var(--ink-ghost);
 }
 
-.emotes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.emote {
-  padding: 5px 10px;
-  border: 0;
-  border-radius: 999px;
-  background: rgb(var(--ink-rgb) / 0.06);
-  box-shadow: inset 0 0 0 1px var(--ink-faint);
-  color: var(--ink);
-  font-size: 20px;
-  cursor: pointer;
-}
-
-.emote:hover:not(:disabled) {
-  background: var(--ink-ghost);
-}
-
 .form {
   display: flex;
 }
@@ -390,7 +369,6 @@
   font-size: max(17px, calc(var(--touch-target, 0px) * 0.37));
 }
 
-:global([data-touch]) .emote,
 :global([data-touch]) .mute {
   min-height: var(--touch-target, 0px);
 }
