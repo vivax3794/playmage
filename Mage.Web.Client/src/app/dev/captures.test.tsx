@@ -170,6 +170,13 @@ describe('captured boards', () => {
     unmount();
   });
 
+  test("an opponent's Room zooms with both doors, from its looked-up printing", async () => {
+    const { zoom, unmount } = await zoomed('room-opponent', 0, 'Bottomless Pool');
+    expect(zoom.querySelector('[data-half="Bottomless Pool"]:not([data-locked])')).toBeTruthy();
+    expect(zoom.querySelector('[data-half="Locker Room"][data-locked]')?.textContent).toContain('draw a card');
+    unmount();
+  });
+
   test("a Room door's trigger carries its door's name and art", async () => {
     const { container, unmount } = await zoomed('room-unlock', 0, 'Ability');
     const item = container.querySelector('li[aria-label^="Ability of Ritual Chamber"]')!;

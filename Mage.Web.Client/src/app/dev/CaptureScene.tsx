@@ -7,6 +7,7 @@ import type { BoardCapture, ScenarioCaptures } from '../../core/headless/scenari
 import { EventBus } from '../../core/rpc/EventBus';
 import type { ServerEvent } from '../../core/rpc/RpcClient';
 import { api } from '../connection';
+import { useCardInfoStore } from '../decks/cardInfo';
 import { MatchStage } from '../match/MatchStage';
 
 /**
@@ -49,6 +50,10 @@ function sessionFor(capture: BoardCapture): GameSession {
 function CaptureStage({ capture }: { capture: BoardCapture }) {
   const session = useMemo(() => sessionFor(capture), [capture]);
   useEffect(() => () => session.dispose(), [session]);
+  // the other players' printings, as the server answered when the board was saved
+  useEffect(() => {
+    if (capture.printings) useCardInfoStore.getState().remember(capture.printings);
+  }, [capture]);
   const state = useStore(session.store);
   return state.view ? <MatchStage session={session} state={state} onLeave={() => undefined} /> : null;
 }

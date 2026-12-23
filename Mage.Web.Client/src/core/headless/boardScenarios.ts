@@ -406,6 +406,20 @@ export const BOARD_SCENARIOS: BoardScenario[] = [
     ],
   },
   {
+    id: 'room-opponent',
+    title: "An opponent's Room, one door locked (Bottomless Pool // Locker Room given away by Donate)",
+    steps: [
+      lands('Island', 4),
+      { add: 'HAND', card: 'Bottomless Pool // Locker Room' },
+      { cast: 'Bottomless Pool // Locker Room', ability: 'Bottomless Pool' },
+      { resolve: 'all' },
+      { add: 'HAND', card: 'Donate' },
+      { cast: 'Donate', targets: ['opponent', 'Bottomless Pool'] },
+      { resolve: 'all' },
+      { capture: "The opponent's Room" },
+    ],
+  },
+  {
     id: 'room-unlock',
     title: "A Room's second door unlocked, its trigger on the stack (Unholy Annex // Ritual Chamber)",
     steps: [
@@ -473,7 +487,7 @@ export const BOARD_SCENARIOS: BoardScenario[] = [
 export const SCENARIO_TOPICS: { title: string; ids: string[] }[] = [
   { title: 'Walkers, battles and Sagas', ids: ['planeswalker', 'granted-loyalty', 'walker-creature', 'battle', 'saga', 'saga-creatures', 'transformed-saga'] },
   { title: 'Card faces', ids: ['animated', 'full-art', 'textless', 'changed-dfc', 'condition-hints'] },
-  { title: 'Card shapes', ids: ['split-and-battle', 'battle-cast', 'room', 'room-unlock', 'aftermath', 'adventure', 'flip'] },
+  { title: 'Card shapes', ids: ['split-and-battle', 'battle-cast', 'room', 'room-opponent', 'room-unlock', 'aftermath', 'adventure', 'flip'] },
   { title: 'Tokens and piles', ids: ['busy-board', 'tokens', 'token-piles', 'target-in-pile'] },
   { title: 'Stack and choices', ids: ['busy-stack', 'trigger-order', 'scry', 'pay-preview'] },
 ];

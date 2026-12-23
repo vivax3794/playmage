@@ -1,5 +1,5 @@
 import { createApi } from '../../protocol/generated/api';
-import type { GameView, PermanentView } from '../../protocol/generated/views';
+import type { CardView, GameView, PermanentView } from '../../protocol/generated/views';
 import { GameSession, type GameSessionState } from '../game/gameSession';
 import type { Command } from '../game/interaction';
 import { isPromptEvent, type PromptEventName } from '../game/prompt';
@@ -14,6 +14,11 @@ export interface BoardCapture {
   view: GameView;
   /** the server's latest question, as it sent it */
   question?: { method: PromptEventName; data: unknown };
+  /**
+   * The printings the client looks up for the other players' permanents (they come without one), as the server
+   * answered, so the capture viewer can show them without a server.
+   */
+  printings?: CardView[];
 }
 
 export interface ScenarioCaptures {
@@ -70,7 +75,12 @@ export async function playScenario(serverUrl: string, scenario: BoardScenario, u
     await toMyMain(game, false);
     for (const step of scenario.steps) {
       log(`${scenario.id}: ${JSON.stringify(step)}`);
-      await play(game, step, captures, () => question, (tool, card, amount) => api.gamePractice(gameId, tool, card, amount).then(() => undefined));
+      await play(game, step, captures, () => question, (tool, card, amount) => api.gamePractice(gameId, tool, card, amount).then(() => undefined), async (view) => {
+        const wanted = othersPermanents(view).filter((permanent) => permanent.name && !permanent.original && !permanent.copy && !permanent.faceDown && !permanent.isToken);
+        if (wanted.length === 0) return [];
+        const found = await api.lookupCards(wanted.map((permanent) => ({ cardName: permanent.name!, setCode: permanent.expansionSetCode ?? '', cardNumber: permanent.cardNumber ?? '', amount: 1 })));
+        return found.filter((card): card is CardView => !!card);
+      });
     }
     await game.respond({ type: 'action', action: 'CONCEDE' }).catch(() => undefined);
     return { id: scenario.id, title: scenario.title, captures };
@@ -87,13 +97,20 @@ async function play(
   captures: BoardCapture[],
   question: () => BoardCapture['question'],
   practice: (tool: string, card: string, amount: number) => Promise<void>,
+  lookUp: (view: GameView) => Promise<CardView[]>,
 ): Promise<void> {
   if ('capture' in step) {
     const view = game.getState().view;
     if (!view) throw new Error('no board to capture');
     const asked = step.question ? question() : undefined;
     if (step.question && !asked) throw new Error('no question to capture');
-    captures.push({ label: step.capture, view: JSON.parse(JSON.stringify(view)) as GameView, ...(asked ? { question: asked } : {}) });
+    const printings = await lookUp(view);
+    captures.push({
+      label: step.capture,
+      view: JSON.parse(JSON.stringify(view)) as GameView,
+      ...(asked ? { question: asked } : {}),
+      ...(printings.length > 0 ? { printings } : {}),
+    });
     return;
   }
   if ('add' in step) {
@@ -292,6 +309,10 @@ function withTimeout<T>(promise: Promise<T>, ms: number, failure: string): Promi
 function myPermanents(view: GameView | null | undefined): PermanentView[] {
   const me = view?.players?.find((player) => player.playerId === view.myPlayerId);
   return Object.values(me?.battlefield ?? {});
+}
+
+function othersPermanents(view: GameView): PermanentView[] {
+  return (view.players ?? []).filter((player) => player.playerId !== view.myPlayerId).flatMap((player) => Object.values(player.battlefield ?? {}));
 }
 
 function handCards(view: GameView | null | undefined) {
