@@ -47,7 +47,9 @@
   color: var(--ink-soft);
 }
 
+/* a rail down the right edge, with each step's stop on it at the step's end, between it and the next step */
 .rungs {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -56,32 +58,33 @@
   list-style: none;
 }
 
+.rungs::before {
+  content: '';
+  position: absolute;
+  top: 18px;
+  bottom: -8px;
+  right: 13px;
+  width: 1.5px;
+  background: var(--ink-ghost);
+}
+
+.step {
+  position: relative;
+}
+
 .rung {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  width: 156px;
-  padding: 4px 12px;
-  border: 0;
+  display: block;
+  width: 128px;
+  margin-right: 28px;
+  padding: 4px 10px;
   border-radius: 6px;
-  background: transparent;
   color: var(--ink-dim);
   font-family: var(--font-print);
   font-size: 24px;
   font-weight: 600;
   letter-spacing: 0.06em;
+  text-align: right;
   text-transform: uppercase;
-  flex-direction: row-reverse;
-  cursor: pointer;
-}
-
-.rung:disabled {
-  cursor: default;
-}
-
-.rung:hover:not(:disabled) {
-  color: var(--ink-strong);
 }
 
 .current {
@@ -89,21 +92,47 @@
   color: var(--mat-900);
 }
 
-.current:hover:not(:disabled) {
-  color: var(--mat-900);
+/* the stop: centred on the boundary below its step, over the rail */
+.stop {
+  position: absolute;
+  right: 2px;
+  bottom: -11px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-dim);
+  cursor: pointer;
 }
 
+.stop:disabled {
+  cursor: default;
+}
+
+.stop:hover:not(:disabled) {
+  color: var(--ink-strong);
+}
+
+.stop:focus-visible {
+  outline: 2px solid var(--ink-strong);
+  border-radius: 6px;
+}
+
+/* the mat behind an empty dot hides the rail through it */
 .dot {
   width: 12px;
   height: 12px;
   border-radius: 50%;
+  background: var(--mat-700);
   box-shadow: inset 0 0 0 1.5px currentColor;
-  opacity: 0.6;
 }
 
 .dotOn {
   background: currentColor;
-  opacity: 1;
 }
 
 .full {

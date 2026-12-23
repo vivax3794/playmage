@@ -6,13 +6,23 @@ import { Row, Switch } from './SettingsRows';
 import styles from './SettingsDialog.module.css';
 
 type Turn = 'yourTurn' | 'opponentTurn';
-type StopRow = { step: keyof SkipPrioritySteps } | { combat: keyof CombatStops };
+type Phase = 'upkeep' | 'draw' | 'main1' | 'combat' | 'attackers' | 'blockers' | 'damage' | 'main2' | 'end' | 'nextTurn';
+type StopRow = ({ step: keyof SkipPrioritySteps } | { combat: keyof CombatStops }) & { from: Phase; to: Phase };
 
-/** The stops in turn order: the server's steps, and the client's combat stops between them (as on the phase ladder). */
+/**
+ * The stops in turn order, each the end of a step: the last moment to act in it, before the next one starts. The
+ * server's steps, and the client's combat stops among them (as on the phase ladder).
+ */
 const STOP_ROWS: StopRow[] = [
-  { step: 'upkeep' }, { step: 'draw' }, { step: 'main1' }, { step: 'beforeCombat' },
-  { combat: 'attackers' }, { combat: 'blockers' },
-  { step: 'endOfCombat' }, { step: 'main2' }, { step: 'endOfTurn' },
+  { step: 'upkeep', from: 'upkeep', to: 'draw' },
+  { step: 'draw', from: 'draw', to: 'main1' },
+  { step: 'main1', from: 'main1', to: 'combat' },
+  { step: 'beforeCombat', from: 'combat', to: 'attackers' },
+  { combat: 'attackers', from: 'attackers', to: 'blockers' },
+  { combat: 'blockers', from: 'blockers', to: 'damage' },
+  { step: 'endOfCombat', from: 'damage', to: 'main2' },
+  { step: 'main2', from: 'main2', to: 'end' },
+  { step: 'endOfTurn', from: 'end', to: 'nextTurn' },
 ];
 
 /** Settings → Stops: where the game gives the player priority, per step and per side of the table. */
@@ -37,7 +47,7 @@ export function StopsSettingsTab() {
         <tbody>
           {STOP_ROWS.map((row) => {
             const key = 'step' in row ? row.step : row.combat;
-            const label = t(`settings.step.${key}`);
+            const label = t('settings.stops.between', { from: t(`settings.phase.${row.from}`), to: t(`settings.phase.${row.to}`) });
             return (
               <tr key={key}>
                 <th scope="row">{label}</th>

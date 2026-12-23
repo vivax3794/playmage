@@ -62,7 +62,13 @@ export function PhaseLadder({ step, myTurn, turn, started = true, activeName = n
     if (rung.stop) update({ stops: { ...settings.stops, [side]: { ...stops, [rung.stop]: on } } });
     else if (rung.combat) update({ combatStops: { ...settings.combatStops, [side]: { ...combatStops, [rung.combat]: on } } });
   };
-  const whoseTurn = myTurn ? 'your' : "opponents'";
+  // a rung's stop is the end of its step, between it and the next: named by the two
+  const stopName = (index: number) => {
+    const rung = RUNGS[index];
+    const next = RUNGS[index + 1]?.label.toLowerCase() ?? t('match.stop.nextTurn');
+    const name = t(myTurn ? 'match.stop.yours' : 'match.stop.theirs', { from: rung.label.toLowerCase(), to: next });
+    return rung.combat ? t('match.stop.attacking', { stop: name }) : name;
+  };
 
   return (
     <nav
@@ -84,34 +90,27 @@ export function PhaseLadder({ step, myTurn, turn, started = true, activeName = n
           const ownStop = rung.stop ? !!stops[rung.stop] : rung.combat ? !!combatStops?.[rung.combat] : false;
           // under full control the game stops everywhere; the player's own stops come back when it is turned off
           const stopOn = fullControl || ownStop;
-          if (coarse) {
-            return (
-              <li key={index}>
-                <span className={[styles.rung, current ? styles.current : ''].join(' ')} aria-current={current ? 'step' : undefined}>
-                  <span className={[styles.dot, stopOn ? styles.dotOn : ''].join(' ')} aria-hidden="true" />
-                  {rung.label}
-                </span>
-              </li>
-            );
-          }
+          const dot = <span className={[styles.dot, stopOn ? styles.dotOn : ''].join(' ')} aria-hidden="true" />;
           return (
-            <li key={index}>
-              <button
-                type="button"
-                className={[styles.rung, current ? styles.current : ''].join(' ')}
-                aria-current={current ? 'step' : undefined}
-                aria-pressed={settable ? stopOn : undefined}
-                disabled={!settable || fullControl}
-                title={fullControl
-                  ? 'Full control: the game stops at every step'
-                  : rung.combat
-                    ? `${ownStop ? 'Stop' : "Don't stop"} at ${rung.label} on ${whoseTurn} turn when creatures attack`
-                    : rung.stop ? `${ownStop ? 'Stop' : "Don't stop"} at ${rung.label} on ${whoseTurn} turn` : undefined}
-                onClick={() => toggle(rung, !ownStop)}
-              >
-                <span className={[styles.dot, stopOn ? styles.dotOn : ''].join(' ')} aria-hidden="true" />
+            <li key={index} className={styles.step}>
+              <span className={[styles.rung, current ? styles.current : ''].join(' ')} aria-current={current ? 'step' : undefined}>
                 {rung.label}
-              </button>
+              </span>
+              {settable && (coarse
+                ? <span className={styles.stop}>{dot}</span>
+                : (
+                  <button
+                    type="button"
+                    className={styles.stop}
+                    aria-pressed={stopOn}
+                    aria-label={stopName(index)}
+                    disabled={fullControl}
+                    title={fullControl ? t('match.stop.fullControl') : stopName(index)}
+                    onClick={() => toggle(rung, !ownStop)}
+                  >
+                    {dot}
+                  </button>
+                ))}
             </li>
           );
         })}
@@ -121,13 +120,15 @@ export function PhaseLadder({ step, myTurn, turn, started = true, activeName = n
           <DropdownMenu.Trigger
             className={styles.touchTrigger}
             disabled={fullControl}
-            aria-label={fullControl ? 'Full control: the game stops at every step' : `Stops on ${whoseTurn} turn`}
+            aria-label={fullControl ? t('match.stop.fullControl') : t(myTurn ? 'match.stop.menu.yours' : 'match.stop.menu.theirs')}
           />
           <DropdownMenu.Portal>
             <DropdownMenu.Content className={styles.menu} side={tall ? 'top' : 'left'} align="center" sideOffset={8} collisionPadding={8}>
-              <DropdownMenu.Label className={styles.menuLabel}>Stop on {whoseTurn} turn at</DropdownMenu.Label>
-              {RUNGS.filter((rung) => rung.stop || rung.combat).map((rung) => {
+              <DropdownMenu.Label className={styles.menuLabel}>{t(myTurn ? 'match.stop.menu.yours' : 'match.stop.menu.theirs')}</DropdownMenu.Label>
+              {RUNGS.map((rung, index) => {
+                if (!rung.stop && !rung.combat) return null;
                 const on = rung.stop ? !!stops[rung.stop] : !!combatStops?.[rung.combat!];
+                const next = RUNGS[index + 1];
                 return (
                   <DropdownMenu.CheckboxItem
                     key={rung.stop ?? rung.combat}
@@ -137,7 +138,7 @@ export function PhaseLadder({ step, myTurn, turn, started = true, activeName = n
                     // several stops are often changed at once: the menu stays open
                     onSelect={(event) => event.preventDefault()}
                   >
-                    {rung.menuLabel ?? rung.label}{rung.combat ? ', when creatures attack' : ''}
+                    {rung.menuLabel ?? rung.label} → {next ? next.menuLabel ?? next.label : t('match.stop.nextTurn')}
                     <span className={[styles.dot, on ? styles.dotOn : ''].join(' ')} aria-hidden="true" />
                   </DropdownMenu.CheckboxItem>
                 );

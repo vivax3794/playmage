@@ -63,6 +63,14 @@ export default {
   'match.turn.aria.theirs': "Turn {turn}, opponent's turn",
   'match.turn.aria.player': "Turn {turn}, {name}'s turn",
   'match.turn.aria.starting': 'The game is starting',
+  // a stop on the ladder, between two steps: the end of the first
+  'match.stop.yours': 'Stop between {from} and {to} on your turn',
+  'match.stop.theirs': "Stop between {from} and {to} on the opponent's turn",
+  'match.stop.attacking': '{stop}, once creatures attack',
+  'match.stop.nextTurn': 'the next turn',
+  'match.stop.menu.yours': 'Stops on your turn',
+  'match.stop.menu.theirs': "Stops on the opponent's turn",
+  'match.stop.fullControl': 'Full control: the game stops at every step',
 
   // day / night indicator (#407)
   'match.dayNight.day': 'Day',

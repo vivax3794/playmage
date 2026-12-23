@@ -19,13 +19,16 @@ describe('StopsSettingsTab', () => {
   test('lists the combat stops in turn order, beside the steps, and toggles them per side', () => {
     render(<StopsSettingsTab />);
     const rows = screen.getAllByRole('row').slice(1).map((row) => row.querySelector('th')?.textContent);
-    expect(rows).toEqual(['Upkeep', 'Draw', 'First main', 'Before attacks', 'Before blocks', 'Before damage', 'After damage', 'Second main', 'End step']);
+    expect(rows).toEqual([
+      'Upkeep → Draw', 'Draw → First main', 'First main → Combat', 'Combat → Attackers', 'Attackers → Blockers',
+      'Blockers → Damage', 'Damage → Second main', 'Second main → End step', 'End step → Next turn',
+    ]);
 
-    fireEvent.click(screen.getByRole('switch', { name: 'Before damage, your turn' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Blockers → Damage, your turn' }));
     expect(useSettings.getState().settings.combatStops.yourTurn.blockers).toBe(true);
     expect(useSettings.getState().settings.combatStops.opponentTurn.blockers).toBe(false);
 
-    fireEvent.click(screen.getByRole('switch', { name: "Upkeep, opponent's turn" }));
+    fireEvent.click(screen.getByRole('switch', { name: "Upkeep → Draw, opponent's turn" }));
     expect(useSettings.getState().settings.stops.opponentTurn?.upkeep).toBe(true);
   });
 
