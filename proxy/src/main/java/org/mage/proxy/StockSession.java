@@ -62,6 +62,12 @@ final class StockSession implements MageClient {
     private final List<ClientCallback> handshakeBuffer = new ArrayList<>();
     /** The last unanswered question of each game, as sent, for {@code gameResync}. */
     private final Map<UUID, String> pendingPrompts = new ConcurrentHashMap<>();
+    /**
+     * Each running game's START_GAME and latest state (as a GAME_INIT), for a connection that takes the session over:
+     * the server sends neither again to a player already in the game.
+     */
+    private final Map<UUID, String> gameStarts = new ConcurrentHashMap<>();
+    private final Map<UUID, String> gameStates = new ConcurrentHashMap<>();
     /** Every server session id this login had: a client presents one of them as its restore token. */
     private final Set<String> tokens = ConcurrentHashMap.newKeySet();
 
@@ -393,20 +399,78 @@ final class StockSession implements MageClient {
     }
 
     private void send(ClientCallback callback) {
-        String json = JsonCodec.GSON.toJson(toJson(callback));
+        JsonObject message = toJson(callback);
+        String json = JsonCodec.GSON.toJson(message);
         UUID gameId = callback.getObjectId();
         ClientCallbackMethod method = callback.getMethod();
         if (gameId != null) {
             if (PROMPTS.contains(method)) {
                 pendingPrompts.put(gameId, json);
+            } else if (method == ClientCallbackMethod.START_GAME) {
+                gameStarts.put(gameId, json);
             } else if (method == ClientCallbackMethod.GAME_OVER) {
                 pendingPrompts.remove(gameId);
+                gameStarts.remove(gameId);
+                gameStates.remove(gameId);
+            }
+            String state = asGameInit(message);
+            if (state != null && gameStarts.containsKey(gameId)) {
+                gameStates.put(gameId, state);
             }
         }
         RpcLink current = link;
         if (current != null) {
             current.send(json);
         }
+    }
+
+    /**
+     * The game's state in a message, as a GAME_INIT: whole states (GAME_INIT, GAME_UPDATE) and the state inside an
+     * update with a message or a question. Null when the message carries none.
+     */
+    static String asGameInit(JsonObject message) {
+        String method = message.has("method") ? message.get("method").getAsString() : "";
+        JsonObject data = message.has("data") && message.get("data").isJsonObject() ? message.getAsJsonObject("data") : null;
+        if (data == null) {
+            return null;
+        }
+        JsonObject view;
+        if (method.equals("GAME_INIT") || method.equals("GAME_UPDATE")) {
+            view = data;
+        } else if (data.has("gameView") && data.get("gameView").isJsonObject()) {
+            view = data.getAsJsonObject("gameView");
+        } else {
+            return null;
+        }
+        JsonObject init = new JsonObject();
+        init.addProperty("method", "GAME_INIT");
+        init.add("objectId", message.get("objectId"));
+        init.add("messageId", message.get("messageId"));
+        init.add("data", view);
+        return init.toString();
+    }
+
+    /**
+     * Sends a connection that took the session over what it needs to show the running games: each game's start, its
+     * latest state and its open question. Runs after the callbacks already queued, so nothing older follows it.
+     */
+    void replayGames(RpcLink to) {
+        callbackExecutor.execute(() -> {
+            if (link != to) {
+                return;
+            }
+            gameStarts.forEach((gameId, start) -> {
+                to.send(start);
+                String state = gameStates.get(gameId);
+                if (state != null) {
+                    to.send(state);
+                }
+                String prompt = pendingPrompts.get(gameId);
+                if (prompt != null) {
+                    to.send(prompt);
+                }
+            });
+        });
     }
 
     /** The web client's message for a callback, with the pre-game prompt markers and the slim end of game summary. */

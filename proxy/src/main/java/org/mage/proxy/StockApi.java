@@ -146,6 +146,8 @@ final class StockApi {
         StockSession held = sessions.findByToken(restoreToken);
         if (held != null && held.isConnected() && userName.equalsIgnoreCase(held.getUserName())) {
             link.bind(held);
+            // queued behind this call, so the client has its login reply before its games
+            link.submit(() -> held.replayGames(link));
             return true;
         }
         StockSession session = sessions.create();

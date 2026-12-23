@@ -5,6 +5,7 @@ import com.google.gson.JsonParser;
 import mage.interfaces.callback.ClientCallback;
 import mage.interfaces.callback.ClientCallbackMethod;
 import mage.view.GameClientMessage;
+import mage.view.TableClientMessage;
 import org.java_websocket.WebSocket;
 import org.java_websocket.client.WebSocketClient;
 import org.java_websocket.handshake.ServerHandshake;
@@ -198,6 +199,32 @@ public class RpcServerTest {
 
         assertThat(first.closed.get(5, TimeUnit.SECONDS)).isEqualTo(RpcServer.CLOSE_SIGNED_IN_ELSEWHERE);
         assertThat(second.call(1, "gameResync", "[\"" + UUID.randomUUID() + "\",\"\"]").get("result").getAsBoolean()).isFalse();
+    }
+
+    @Test
+    void aConnectionThatTakesTheSessionOverGetsItsGamesBack() throws Exception {
+        Client first = connect();
+        StockSession session = sessions.create();
+        lastLink().bind(session);
+        UUID gameId = UUID.randomUUID();
+        ClientCallback start = new ClientCallback(ClientCallbackMethod.START_GAME, gameId,
+                new TableClientMessage().withGame(gameId).withTable(UUID.randomUUID(), null));
+        start.setMessageId(1);
+        session.onCallback(start);
+        ClientCallback ask = new ClientCallback(ClientCallbackMethod.GAME_ASK, gameId,
+                new GameClientMessage(null, new HashMap<>(), "Keep this hand?"));
+        ask.setMessageId(2);
+        session.onCallback(ask);
+        JsonObject sentStart = first.next();
+        JsonObject sentAsk = first.next();
+
+        Client second = connect();
+        RpcLink link = lastLink();
+        link.bind(session);
+        session.replayGames(link);
+
+        assertThat(second.next()).isEqualTo(sentStart);
+        assertThat(second.next()).isEqualTo(sentAsk);
     }
 
     @Test
