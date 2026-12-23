@@ -92,7 +92,7 @@ describe('captured boards', () => {
       return shown;
     };
     expect((await onStack('room', 1, 'Bottomless Pool')).turn).toBe('90');
-    expect((await onStack('battle-cast', 0, 'Invasion of Zendikar')).turn).toBeNull();
+    expect((await onStack('battle', 0, 'Invasion of Zendikar')).turn).toBeNull();
     expect((await onStack('aftermath', 3, 'Ribbons')).turn).toBe('-90');
     // an aftermath card's first half reads upright: the whole card
     expect((await onStack('aftermath', 1, 'Cut')).turn).toBeNull();
@@ -130,11 +130,11 @@ describe('captured boards', () => {
     unmet.unmount();
   });
 
-  test("an ability zooms as its face, with its source's printing beside it", async () => {
+  test('an ability on the stack zooms as its source permanent, as it is now', async () => {
     const { zoom, unmount } = await zoomed('planeswalker', 1, 'Ability');
-    expect(zoom.textContent).toContain('Garruk Wildspeaker');
-    expect(zoom.textContent).toContain('Activated ability');
-    expect(zoom.querySelector('figcaption')?.textContent).toBe('Its source');
+    expect(zoom.querySelector('[data-zoom-rules]')?.textContent).toContain('Garruk Wildspeaker');
+    expect(zoom.textContent).not.toContain('Activated ability');
+    expect(zoom.querySelector('figure')).toBeNull();
     unmount();
   });
 
@@ -185,11 +185,26 @@ describe('captured boards', () => {
     unmount();
   });
 
-  test("a trigger's sideways source turns to read beside it", async () => {
-    const { zoom, unmount } = await zoomed('battle-cast', 1, 'Ability');
-    const figure = zoom.querySelector('figure')!;
-    expect(figure.textContent).toContain('Its source');
-    expect(figure.querySelector('[style*="rotate(90deg)"]')).toBeTruthy();
+  test('a modal spell zooms as the card, its chosen modes listed once, with their targets', async () => {
+    const { zoom, unmount } = await zoomed('full-art', 2, "Kozilek's Command");
+    const rules = zoom.querySelector('[data-zoom-rules]')!.textContent ?? '';
+    expect(rules).toContain('Choose two');
+    expect(rules.match(/scries X/g)).toHaveLength(1);
+    expect(zoom.textContent).toMatch(/scries X, then draws a card\. → /);
+    unmount();
+  });
+
+  test("a trigger zooms as its sideways source, turned to read", async () => {
+    const { zoom, unmount } = await zoomed('battle', 1, 'Ability');
+    expect(zoom.querySelector('[data-read-turn="90"]')).toBeTruthy();
+    expect(zoom.querySelector('[data-zoom-rules]')?.textContent).toContain('Invasion');
+    unmount();
+  });
+
+  test("a Room door's trigger zooms as the Room, both doors in its rules", async () => {
+    const { zoom, unmount } = await zoomed('room-unlock', 0, 'Ability');
+    expect(zoom.querySelector('[data-read-turn="90"]')).toBeTruthy();
+    expect([...zoom.querySelectorAll('[data-half]')].map((half) => half.getAttribute('data-half'))).toEqual(['Unholy Annex', 'Ritual Chamber']);
     unmount();
   });
 

@@ -22,16 +22,6 @@
   margin: 0;
 }
 
-.turnedPrinting {
-  position: relative;
-}
-
-.turnedPrinting > div {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-}
-
 .printing figcaption {
   color: var(--ink-soft);
   font-family: var(--font-print);
