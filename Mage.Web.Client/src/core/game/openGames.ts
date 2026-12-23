@@ -14,8 +14,6 @@ export interface OpenGameRecord {
   parentTableId: string | null;
   /** epoch ms */
   openedAt: number;
-  /** where leaving the game goes (a Career match's rewards, then Career); null or missing for the usual way back */
-  returnPath?: string | null;
   /** the deck the player brought, for settings and answers kept per deck */
   deckId?: string | null;
 }

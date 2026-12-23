@@ -96,8 +96,6 @@ interface PlayState {
   /** non-human opponent seat names -> deck names for the latest solo game (#416 fallback) */
   opponentDecks: Record<string, string>;
   lastOptions: PlayOverrides;
-  /** where leaving the game goes when it isn't Tables */
-  returnPath: string | null;
   /** how games against the AI are set up (kept in this browser) */
   aiOptions: AiOptions;
   setAiOptions(patch: Partial<AiOptions>): void;
@@ -129,7 +127,6 @@ export const usePlay = create<PlayState>((set, get) => ({
   deckId: null,
   opponentDecks: {},
   lastOptions: {},
-  returnPath: null,
   aiOptions: { ...DEFAULT_AI_OPTIONS, ...readJson<Partial<AiOptions>>(AI_OPTIONS_KEY, {}) },
 
   setAiOptions(patch) {
@@ -151,7 +148,7 @@ export const usePlay = create<PlayState>((set, get) => ({
         ? { ...get().aiOptions, ...picked, rules: 'deck', opponentDeckId: null, podDeckIds: [] }
         : { ...get().aiOptions, ...picked };
     useCoach.getState().setGuided(guided);
-    set({ phase: 'starting', error: null, deckId, opponentDecks: {}, returnPath: null, lastOptions: picked });
+    set({ phase: 'starting', error: null, deckId, opponentDecks: {}, lastOptions: picked });
     // a game outside any event: leaving it goes back to Tables
     useEvents.setState({ currentTournamentId: null });
     try {

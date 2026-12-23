@@ -18,6 +18,13 @@ describe('open games book', () => {
     expect(ownerKey('ws://host:17172', 'alice')).toBe(alice);
   });
 
+  it('finds a remembered game, with its deck, only for its own player', () => {
+    const book = rememberGame({}, alice, { ...game('g1', 100), deckId: 'deck-7' });
+    expect(rememberedGame(book, alice, 'g1')?.deckId).toBe('deck-7');
+    expect(rememberedGame(book, alice, 'g2')).toBeNull();
+    expect(rememberedGame(book, bob, 'g1')).toBeNull();
+  });
+
   it('replaces a game opened again and forgets games that are left', () => {
     let book = rememberGame({}, alice, game('g1', 100));
     book = rememberGame(book, alice, game('g2', 150, 'watch'));
@@ -28,14 +35,6 @@ describe('open games book', () => {
     book = forgetGame(book, alice, 'g1');
     expect(book).toEqual({});
     expect(forgetGame(book, alice, 'nope')).toBe(book);
-  });
-
-  it('keeps where leaving a game goes, so a game rejoined after a reload still leads back to Career', () => {
-    const book = rememberGame({}, alice, { ...game('g1', 100), returnPath: '/career/rewards?back=%2Fcareer' });
-    expect(rememberedGame(book, alice, 'g1')?.returnPath).toBe('/career/rewards?back=%2Fcareer');
-    expect(gamesToRestore(book, alice, 200)[0].returnPath).toBe('/career/rewards?back=%2Fcareer');
-    expect(rememberedGame(book, alice, 'g2')).toBeNull();
-    expect(rememberedGame(book, bob, 'g1')).toBeNull();
   });
 
   it('restores oldest first so the newest game ends up on screen, and skips stale ones', () => {

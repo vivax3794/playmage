@@ -536,9 +536,8 @@ export function MatchStage({ session, state, onLeave }: MatchStageProps) {
   );
   const originOf = useCallback((card: CardView) => (card.controllerId && card.controllerId !== myId ? `hand:${card.controllerId}` : undefined), [myId]);
 
-  // games inside an event lead back to the event; others back to Play
+  // games inside an event lead back to the event; others back to Tables
   const eventId = useEvents((events) => events.currentTournamentId);
-  const returnPath = usePlay((play) => play.returnPath);
   const vsAi = board.opponents.length > 0 && board.opponents.every((opponent) => opponent.player.isHuman === false);
   const exit = useCallback(() => {
     if (onLeave) {
@@ -546,8 +545,8 @@ export function MatchStage({ session, state, onLeave }: MatchStageProps) {
       return;
     }
     useGames.getState().close(state.gameId);
-    navigate(eventId ? `/event/${eventId}` : returnPath ?? '/tables');
-  }, [navigate, state.gameId, eventId, returnPath, onLeave]);
+    navigate(eventId ? `/event/${eventId}` : '/tables');
+  }, [navigate, state.gameId, eventId, onLeave]);
   const leave = exit;
   const deckId = usePlay((play) => play.deckId);
   const playOpponentDecks = usePlay((play) => play.opponentDecks);

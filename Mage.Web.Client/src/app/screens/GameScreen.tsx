@@ -3,7 +3,6 @@ import { useStore } from 'zustand';
 import { useT } from '../i18n';
 import { useEvents } from '../stores/events';
 import { useGames } from '../stores/games';
-import { usePlay } from '../stores/play';
 import { MatchErrorBoundary } from '../match/MatchErrorBoundary';
 import { MatchStage } from '../match/MatchStage';
 import { ReconnectScrim } from '../match/ReconnectScrim';
@@ -19,7 +18,7 @@ export function GameScreen() {
   const session = useGames((state) => state.sessions[gameId]);
   // games inside an event lead back to the event
   const eventId = useEvents((events) => events.currentTournamentId);
-  const returnPath = usePlay((play) => play.returnPath) ?? '/tables';
+  const back = eventId ? `/event/${eventId}` : '/tables';
   const backLabel = eventId ? 'Back to the event' : t('match.end.backToTables');
 
   if (!session) {
@@ -27,7 +26,7 @@ export function GameScreen() {
       <div className={styles.missing}>
         <h1>This game isn't open here</h1>
         <p>It may have ended, or it was started in another tab.</p>
-        <Button variant="print" onClick={() => navigate(returnPath)}>{backLabel}</Button>
+        <Button variant="print" onClick={() => navigate(back)}>{backLabel}</Button>
       </div>
     );
   }
@@ -35,7 +34,7 @@ export function GameScreen() {
     <MatchErrorBoundary
       gameId={gameId}
       backLabel={backLabel}
-      onBack={() => navigate(eventId ? `/event/${eventId}` : returnPath)}
+      onBack={() => navigate(back)}
     >
       {/* each game of a match gets a fresh stage */}
       <ConnectedStage
@@ -44,7 +43,7 @@ export function GameScreen() {
         leaveLabel={backLabel}
         onLeave={() => {
           useGames.getState().close(gameId);
-          navigate(eventId ? `/event/${eventId}` : returnPath);
+          navigate(back);
         }}
       />
     </MatchErrorBoundary>

@@ -22,7 +22,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   queryClient.setQueryData(['serverInfo'], { accounts: true });
   useSession.setState({ phase: 'signedIn', userName: 'Alice' });
-  usePlay.setState({ deckId: 'starter:test', returnPath: null });
+  usePlay.setState({ deckId: 'starter:test' });
   useDecks.setState({
     saved: [], sleeves: { 'starter:test': '#6e3f24' },
     starters: [{ file: 'test', name: 'Test', cards: 60, cover: { name: 'Forest', setCode: 'M21', cardNumber: '274' } }],
