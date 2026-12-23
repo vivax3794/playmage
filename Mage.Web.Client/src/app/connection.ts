@@ -18,12 +18,12 @@ export interface ServerUrlEnv {
 export function resolveDefaultServerUrl({ configured, sameOriginWs, location }: ServerUrlEnv): string {
   const trimmed = configured?.trim();
   if (trimmed) return trimmed;
-  if (!location?.hostname) return 'ws://localhost:17172';
+  if (!location?.hostname) return 'ws://localhost:8787';
   // served over HTTPS (behind a proxy), or built for the Docker web image whose Caddy always routes /ws on the same
   // origin even over plain HTTP (TLS_MODE=external on a LAN or Tailscale)
   if (location.protocol === 'https:') return `wss://${location.host}/ws`;
   if (sameOriginWs === 'true' && location.protocol === 'http:') return `ws://${location.host}/ws`;
-  return `ws://${location.hostname}:17172`;
+  return `ws://${location.hostname}:8787`;
 }
 
 export const DEFAULT_SERVER_URL = resolveDefaultServerUrl({

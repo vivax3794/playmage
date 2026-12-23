@@ -66,7 +66,7 @@ export default {
   'login.server.noNetwork': "You're offline",
   'login.server.checking': 'Checking',
   'login.server.address': 'Server address',
-  'login.server.hint': 'For example ws://localhost:17172 or wss://play.example.com',
+  'login.server.hint': 'For example ws://localhost:8787 or wss://play.example.com',
   'login.server.choose': 'Choose a server',
   'login.createAccount': 'Create an account',
   'login.forgot': 'Forgot your password?',

@@ -657,9 +657,7 @@ function useServerStatus(url: string): { status: ServerStatus; info: ServerInfo 
           await new Promise((resolve) => setTimeout(resolve, 150));
         }
         if (rpc.getStatus() !== 'open' || rpc.getUrl() !== url) await rpc.connect(url);
-        await api.getServerState();
-        // older servers don't know serverInfo: they have no accounts as far as the web client is concerned
-        const info = await api.serverInfo().catch(() => null);
+        const info = await api.serverInfo();
         if (!cancelled) setResult({ url, status: 'online', info });
       } catch {
         if (!cancelled) setResult({ url, status: 'offline', info: null });

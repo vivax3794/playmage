@@ -30,21 +30,21 @@ describe('resolveDefaultServerUrl', () => {
     })).toBe('ws://100.64.0.10/ws');
   });
 
-  it('falls back to ws://<hostname>:17172 on plain HTTP for non-Docker local/LAN builds', () => {
+  it('falls back to the proxy at ws://<hostname>:8787 on plain HTTP for non-Docker local/LAN builds', () => {
     expect(resolveDefaultServerUrl({
       location: { protocol: 'http:', host: '192.168.1.50:5173', hostname: '192.168.1.50' },
-    })).toBe('ws://192.168.1.50:17172');
+    })).toBe('ws://192.168.1.50:8787');
     expect(resolveDefaultServerUrl({
       sameOriginWs: 'false',
       location: { protocol: 'http:', host: 'localhost:5173', hostname: 'localhost' },
-    })).toBe('ws://localhost:17172');
+    })).toBe('ws://localhost:8787');
   });
 
-  it('falls back to ws://localhost:17172 when window.location is absent or has no hostname', () => {
-    expect(resolveDefaultServerUrl({})).toBe('ws://localhost:17172');
+  it('falls back to ws://localhost:8787 when window.location is absent or has no hostname', () => {
+    expect(resolveDefaultServerUrl({})).toBe('ws://localhost:8787');
     expect(resolveDefaultServerUrl({
       sameOriginWs: 'true',
       location: { protocol: 'file:', host: '', hostname: '' },
-    })).toBe('ws://localhost:17172');
+    })).toBe('ws://localhost:8787');
   });
 });
