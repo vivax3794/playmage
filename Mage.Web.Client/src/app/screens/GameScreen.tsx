@@ -1,5 +1,6 @@
 import { useParams, useNavigate } from 'react-router-dom';
 import { useStore } from 'zustand';
+import { useT } from '../i18n';
 import { useEvents } from '../stores/events';
 import { useGames } from '../stores/games';
 import { usePlay } from '../stores/play';
@@ -14,12 +15,12 @@ import styles from './GameScreen.module.css';
 export function GameScreen() {
   const { gameId = '' } = useParams();
   const navigate = useNavigate();
+  const t = useT();
   const session = useGames((state) => state.sessions[gameId]);
   // games inside an event lead back to the event
   const eventId = useEvents((events) => events.currentTournamentId);
-  // Career matches lead back to Career (a mode's game to that mode's screen)
-  const returnPath = usePlay((play) => play.returnPath) ?? '/';
-  const backLabel = eventId ? 'Back to the event' : returnPath.startsWith('/career') ? 'Back to Career' : 'Back to Play';
+  const returnPath = usePlay((play) => play.returnPath) ?? '/tables';
+  const backLabel = eventId ? 'Back to the event' : t('match.end.backToTables');
 
   if (!session) {
     return (

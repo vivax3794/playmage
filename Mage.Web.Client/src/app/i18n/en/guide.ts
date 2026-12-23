@@ -12,13 +12,7 @@ export default {
   'guide.prologue.text': 'Play a relaxed game against an easy AI with short tips each time something new comes up.',
   'guide.prologue.button': 'Start guided game',
   'guide.prologue.starting': 'Starting…',
-  'guide.prologue.error': 'Could not start the guided game. Pick or import a deck on Play first.',
-  'guide.academy.title': 'Format Academy',
-  'guide.academy.text': 'Guided schools for each major format: play curated decks with in-game coaching and trials.',
-  'guide.academy.button': 'Open Academy',
-  'guide.train.title': 'Practice drills',
-  'guide.train.text': 'Drill opening hands in the Mulligan Trainer, practice sideboarding, or test matchups.',
-  'guide.train.button': 'Open Train',
+  'guide.prologue.error': 'Could not start the guided game. Pick or import a deck in Decks first.',
 
   // basics section
   'guide.basics.goal.title': 'The goal & starting out',

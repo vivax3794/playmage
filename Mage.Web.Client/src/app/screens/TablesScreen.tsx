@@ -103,7 +103,7 @@ export function TablesScreen() {
           )}
           <div className={styles.group}>
             {open.length === 0 && !isLoading && (
-              <p className={styles.empty}>No one is waiting right now. Host a table and invite a friend, or play the AI from Home.</p>
+              <p className={styles.empty}>No open tables. Host one to invite a friend or play the AI.</p>
             )}
             {open.map((table) => (
               <TableRow key={table.tableId} table={table}>
@@ -127,7 +127,7 @@ export function TablesScreen() {
         </Zone>
       </div>
       <p className={styles.deckNote}>
-        Joining with <strong>{selectedDeck?.name ?? 'no deck'}</strong>. Change it on the Play screen.
+        Joining with <strong>{selectedDeck?.name ?? 'no deck'}</strong>. Change it in Decks.
       </p>
       <Dialog
         open={!!locked}
@@ -334,7 +334,7 @@ function HostDialog({ open, onOpenChange, deckId }: { open: boolean; onOpenChang
       open={open}
       onOpenChange={onOpenChange}
       title="Host a table"
-      description="Friends on this server will see it under Open tables."
+      description="Players on this server see it under Open tables."
       width="lg"
       footer={
         <>

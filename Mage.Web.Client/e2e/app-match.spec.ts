@@ -25,8 +25,8 @@ test.describe('app: a game against the AI', () => {
 
     await concede(page);
     await expect(gameOver(page).getByRole('heading', { name: 'Defeat' })).toBeVisible();
-    await gameOver(page).getByRole('button', { name: 'Back to Play' }).click();
-    await page.waitForURL((url) => url.pathname === '/', { timeout: 20_000 });
+    await gameOver(page).getByRole('button', { name: 'Back to Tables' }).click();
+    await page.waitForURL((url) => url.pathname === '/tables', { timeout: 20_000 });
     await expect(page.getByRole('button', { name: /^play$/i })).toBeEnabled();
   });
 });

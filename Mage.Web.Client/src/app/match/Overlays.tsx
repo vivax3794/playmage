@@ -647,20 +647,16 @@ const END_GAME: Record<string, MessageKey> = { won: 'match.end.wonGame', lost: '
 const END_MATCH: Record<string, MessageKey> = { won: 'match.end.wonMatch', lost: 'match.end.lostMatch', draw: 'match.end.drawMatch' };
 
 /** The end of a game: who won, the match score, opponent deck(s), and where to go next. */
-export function GameOverOverlay({ message, endInfo, myName, onLeave, leaveLabel = 'Back to Play', onPlayAgain, onReview, onViewLog, rewards, opponentDecks }: {
+export function GameOverOverlay({ message, endInfo, myName, onLeave, leaveLabel, onPlayAgain, onViewLog, opponentDecks }: {
   message: string;
   endInfo: GameEndView | null;
   /** the player's name, to tell from the server's message who won when there is no end-of-game info */
   myName: string | null;
   onLeave(): void;
-  leaveLabel?: string;
+  leaveLabel: string;
   onPlayAgain?(): void;
-  /** look back over the game: its turning point and mistakes */
-  onReview?(): void;
   /** collapse the scrim and open the game log drawer (#483) */
   onViewLog?(): void;
-  /** what the game paid, once the server says (B277) */
-  rewards?: ReactNode;
   /** fallback map of non-human opponent seat name -> deck name when endInfo has not arrived yet (#416) */
   opponentDecks?: Record<string, string>;
 }) {
@@ -726,7 +722,6 @@ export function GameOverOverlay({ message, endInfo, myName, onLeave, leaveLabel 
         <p className={styles.subtitle}>{line}</p>
         {deckLine && <p className={styles.opponentDeck}>{deckLine}</p>}
         {extra && <p className={styles.score}>{extra}</p>}
-        {rewards}
         <div className={styles.buttons}>
           <Button variant="quiet" size="lg" icon={<Eye size={20} />} onClick={() => setInspectingBoard(true)}>
             {t('match.end.viewBoard')}
@@ -745,7 +740,6 @@ export function GameOverOverlay({ message, endInfo, myName, onLeave, leaveLabel 
             </Button>
           )}
           <Button variant="print" size="lg" onClick={onLeave}>{leaveLabel}</Button>
-          {onReview && <Button variant="quiet" size="lg" onClick={onReview}>Review the game</Button>}
           {onPlayAgain && <Button variant="decision" size="xl" onClick={onPlayAgain}>Play again</Button>}
         </div>
       </div>

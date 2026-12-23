@@ -1,9 +1,8 @@
-import { BookOpen, Dumbbell, GraduationCap, Play } from 'lucide-react';
+import { BookOpen, Play } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { registerMessages, useT } from '../i18n';
 import messages from '../i18n/en/guide';
-import { useServerInfo } from '../queries';
 import { rosterOf, useDecks } from '../stores/decks';
 import { usePlay } from '../stores/play';
 import { Button } from '../ui/Button';
@@ -37,7 +36,6 @@ const FORMAT_CARDS = [
 export function GuideScreen() {
   const t = useT();
   const navigate = useNavigate();
-  const career = useServerInfo().data?.career === true;
   const playPhase = usePlay((state) => state.phase);
   const [tab, setTab] = useState<Tab>('basics');
   const [starting, setStarting] = useState(false);
@@ -84,24 +82,6 @@ export function GuideScreen() {
               onClick={() => void startGuidedGame()}
             >
               {t(starting ? 'guide.prologue.starting' : 'guide.prologue.button')}
-            </Button>
-          </div>
-
-          {career && (
-            <div className={styles.actionCard}>
-              <h3><GraduationCap size={16} aria-hidden="true" /> {t('guide.academy.title')}</h3>
-              <p>{t('guide.academy.text')}</p>
-              <Button variant="print" size="sm" onClick={() => navigate('/career/academy')}>
-                {t('guide.academy.button')}
-              </Button>
-            </div>
-          )}
-
-          <div className={styles.actionCard}>
-            <h3><Dumbbell size={16} aria-hidden="true" /> {t('guide.train.title')}</h3>
-            <p>{t('guide.train.text')}</p>
-            <Button variant="quiet" size="sm" onClick={() => navigate('/train')}>
-              {t('guide.train.button')}
             </Button>
           </div>
         </div>
@@ -204,11 +184,6 @@ export function GuideScreen() {
             <Button variant="print" size="sm" onClick={() => navigate('/decks')}>
               {t('guide.formats.buildCta')}
             </Button>
-            {career && (
-              <Button variant="quiet" size="sm" onClick={() => navigate('/career/academy')}>
-                {t('guide.academy.button')}
-              </Button>
-            )}
           </div>
         </div>
       )}

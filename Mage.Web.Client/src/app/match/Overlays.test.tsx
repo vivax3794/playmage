@@ -472,19 +472,20 @@ describe('GameOverOverlay', () => {
         endInfo={{ won: true, wins: 1, loses: 0, winsNeeded: 2, gameInfo: 'Computer conceded.' }}
         myName="me"
         onLeave={onLeave}
+        leaveLabel="Back to Tables"
         onPlayAgain={onPlayAgain}
       />,
     );
     expect(screen.getByRole('heading', { name: 'Victory' })).toBeTruthy();
     expect(screen.getByText('You won the game.')).toBeTruthy();
-    fireEvent.click(button('Back to Play'));
+    fireEvent.click(button('Back to Tables'));
     fireEvent.click(button('Play again'));
     expect(onLeave).toHaveBeenCalledTimes(1);
     expect(onPlayAgain).toHaveBeenCalledTimes(1);
   });
 
   test('a loss without end info reads from the message', () => {
-    render(<GameOverOverlay message="You lost the game" endInfo={null} myName="me" onLeave={vi.fn()} />);
+    render(<GameOverOverlay message="You lost the game" endInfo={null} myName="me" onLeave={vi.fn()} leaveLabel="Back to Tables" />);
     expect(screen.getByRole('heading', { name: 'Defeat' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Play again' })).toBeNull();
   });
@@ -507,19 +508,19 @@ describe('GameOverOverlay', () => {
   });
 
   test('tells who won from the server line when no end-of-game info came', () => {
-    render(<GameOverOverlay message="Player bashalice is the winner" endInfo={null} myName="bashbob" onLeave={vi.fn()} />);
+    render(<GameOverOverlay message="Player bashalice is the winner" endInfo={null} myName="bashbob" onLeave={vi.fn()} leaveLabel="Back to Tables" />);
     expect(screen.getByRole('heading', { name: 'Defeat' })).toBeTruthy();
     expect(screen.getByText('You lost the game.')).toBeTruthy();
   });
 
   test('View board collapses the dimming overlay into a compact return bar and restores it (#427)', () => {
     const onLeave = vi.fn();
-    render(<GameOverOverlay message="You lost the game" endInfo={null} myName="me" onLeave={onLeave} />);
+    render(<GameOverOverlay message="You lost the game" endInfo={null} myName="me" onLeave={onLeave} leaveLabel="Back to Tables" />);
     expect(screen.getByRole('dialog')).toBeTruthy();
     fireEvent.click(button('View board'));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(button('Back to result')).toBeTruthy();
-    fireEvent.click(button('Back to Play'));
+    fireEvent.click(button('Back to Tables'));
     expect(onLeave).toHaveBeenCalledTimes(1);
     fireEvent.click(button('Back to result'));
     expect(screen.getByRole('dialog')).toBeTruthy();
@@ -527,7 +528,7 @@ describe('GameOverOverlay', () => {
 
   test('View log collapses the scrim, opens the log, and Escape waits while the log is open (#483)', () => {
     const onViewLog = vi.fn(() => useMatchUi.setState({ logOpen: true }));
-    render(<GameOverOverlay message="You won the game" endInfo={null} myName="me" onLeave={vi.fn()} onViewLog={onViewLog} />);
+    render(<GameOverOverlay message="You won the game" endInfo={null} myName="me" onLeave={vi.fn()} leaveLabel="Back to Tables" onViewLog={onViewLog} />);
     fireEvent.click(button('View log'));
     expect(onViewLog).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -545,6 +546,7 @@ describe('GameOverOverlay', () => {
         endInfo={{ won: true, opponentDecks: { 'AI Opponent': 'Mono-Red Aggro' } }}
         myName="me"
         onLeave={vi.fn()}
+        leaveLabel="Back to Tables"
       />,
     );
     expect(screen.getByText("Opponent's deck: Mono-Red Aggro")).toBeTruthy();
@@ -555,6 +557,7 @@ describe('GameOverOverlay', () => {
         endInfo={{ won: false, opponentDecks: { 'AI 1': 'Atraxa', 'AI 2': 'Urza' } }}
         myName="me"
         onLeave={vi.fn()}
+        leaveLabel="Back to Tables"
       />,
     );
     expect(screen.getByText('Opponent decks: AI 1: Atraxa · AI 2: Urza')).toBeTruthy();
@@ -565,6 +568,7 @@ describe('GameOverOverlay', () => {
         endInfo={null}
         myName="me"
         onLeave={vi.fn()}
+        leaveLabel="Back to Tables"
         opponentDecks={{ 'AI Opponent': 'Azorius Control' }}
       />,
     );
