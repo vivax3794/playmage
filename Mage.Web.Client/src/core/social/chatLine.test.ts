@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { inviteLink, splitInviteLinks, toChatLines, withoutIgnored } from './chatLine';
+import { inviteLink, splitInviteLinks, toChatLines } from './chatLine';
 
 describe('toChatLines', () => {
   it('keeps what players type as text', () => {
@@ -20,18 +20,6 @@ describe('toChatLines', () => {
 
   it('drops empty messages', () => {
     expect(toChatLines({ username: 'Bob', message: '  ', messageType: 'TALK' }, 'k')).toEqual([]);
-  });
-});
-
-describe('withoutIgnored', () => {
-  it('hides talk and whispers from ignored players only', () => {
-    const lines = [
-      ...toChatLines({ username: 'Troll', message: 'spam', messageType: 'TALK' }, 'a'),
-      ...toChatLines({ username: 'troll', message: 'psst', messageType: 'WHISPER_FROM' }, 'b'),
-      ...toChatLines({ username: 'Alice', message: 'hi', messageType: 'TALK' }, 'c'),
-      ...toChatLines({ message: 'Troll has joined', messageType: 'STATUS' }, 'd'),
-    ];
-    expect(withoutIgnored(lines, ['TROLL']).map((line) => line.text)).toEqual(['hi', 'Troll has joined']);
   });
 });
 

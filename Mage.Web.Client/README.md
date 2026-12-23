@@ -74,9 +74,6 @@ The parsing and matching live in `src/core/deckImport` (pure, unit tested); the 
 
 - **Lobby** (the people button in the rail): the main room's chat and who is online. Whispers (`/w name text`, Tab
   completes the name) reach you anywhere in the app as a toast. `/help` lists the chat commands.
-- **Friends and ignores** are kept in this browser, per server: `/friend`, `/ignore` or a player's menu. The server
-  learns your ignore list after each login (`chatSetIgnored`) and holds back their chat and whispers; tables you host
-  keep ignored players out (`bannedUsers`). Friends coming online show up as a toast.
 - **Invites**: "Invite" on your waiting table copies a `/join/<table>` link; "Invite to …" in a player's menu
   whispers it. The link survives signing in first.
 - **Table and event chat** sit on your table's row and on the event screen.

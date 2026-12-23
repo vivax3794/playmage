@@ -13,14 +13,10 @@ describe('parseChatInput', () => {
     expect(parseChatInput('   ')).toBeNull();
   });
 
-  it('handles social commands on the client', () => {
-    expect(parseChatInput('/ignore Troll')).toEqual({ kind: 'ignore', name: 'Troll' });
-    expect(parseChatInput('\\unignore Troll')).toEqual({ kind: 'unignore', name: 'Troll' });
-    expect(parseChatInput('/friend Alice extra words')).toEqual({ kind: 'friend', name: 'Alice' });
-    expect(parseChatInput('/UNFRIEND Alice')).toEqual({ kind: 'unfriend', name: 'Alice' });
-    expect(parseChatInput('/ignore')).toEqual({ kind: 'ignoreList' });
-    expect(parseChatInput('/friend')?.kind).toBe('error');
+  it('answers /help on the client and sends every other command to the server', () => {
     expect(parseChatInput('/help')).toEqual({ kind: 'help' });
+    expect(parseChatInput('\\HELP')).toEqual({ kind: 'help' });
+    expect(parseChatInput('/ignore Troll')).toEqual({ kind: 'send', text: '/ignore Troll' });
   });
 
   it('catches a whisper without a message', () => {

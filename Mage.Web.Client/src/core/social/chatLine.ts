@@ -41,13 +41,6 @@ export function toChatLines(message: ChatMessage, key: string, now = Date.now())
     .map((segments, index) => ({ key: `${key}.${index}`, at, kind, who: null, segments, text: segmentsText(segments) }));
 }
 
-/** Lines a player should not see: chat and whispers from players they ignore (case-insensitive names). */
-export function withoutIgnored(lines: readonly ChatLine[], ignored: readonly string[]): readonly ChatLine[] {
-  if (ignored.length === 0) return lines;
-  const names = new Set(ignored.map((name) => name.toLowerCase()));
-  return lines.filter((line) => !(line.who && (line.kind === 'talk' || line.kind === 'whisperFrom') && names.has(line.who.toLowerCase())));
-}
-
 /** Pieces of a chat text with links to this site's invites ("…/join/<table>") picked out, so they can be followed. */
 export function splitInviteLinks(text: string, origin: string): ({ kind: 'text'; text: string } | { kind: 'invite'; path: string; text: string })[] {
   const escaped = origin.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

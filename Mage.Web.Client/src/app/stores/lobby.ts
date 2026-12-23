@@ -5,7 +5,6 @@ import type { ChatMessage, UsersView } from '../../protocol/generated/views';
 import { attention } from './attention';
 import { useGames } from './games';
 import { useSession } from './session';
-import { isFriend, isIgnored, useSocial } from './social';
 import { notify } from './toasts';
 
 const MAX_LINES = 300;
@@ -21,7 +20,7 @@ export interface LobbyMessage {
 
 /**
  * The main room: its chat, followed from login on (whispers reach the player wherever they are), and who is online.
- * The drawer in the shell shows it; whispers and friends coming online also surface as toasts.
+ * The drawer in the shell shows it; whispers also surface as toasts.
  */
 interface LobbyState {
   chatId: string | null;
@@ -35,7 +34,7 @@ interface LobbyState {
   tab: LobbyTab;
   /** text to put in the chat box (a whisper started from the player list); the box takes it and clears it */
   draft: string | null;
-  /** client-side lines (help, ignore list): shown in the lobby chat only */
+  /** client-side lines (help): shown in the lobby chat only */
   addLocal(text: string): void;
   setOpen(open: boolean, tab?: LobbyState['tab']): void;
   whisper(name: string): void;
@@ -83,28 +82,9 @@ export const useLobby = create<LobbyState>((set, get) => ({
     const rooms = await api.roomGetUsers(roomId).catch(() => null);
     if (!rooms) return;
     const users = rooms[0]?.usersView ?? [];
-    announceFriends(get().users, users, seenOnce);
-    seenOnce = true;
     set({ users });
   },
 }));
-
-let seenOnce = false;
-
-/** Friends who came online since the last look (not on the first look after login: they were simply there). */
-function announceFriends(before: readonly UsersView[], after: readonly UsersView[], announce: boolean): void {
-  if (!announce) return;
-  const was = new Set(before.map((user) => user.userName?.toLowerCase()));
-  const social = useSocial.getState();
-  for (const user of after) {
-    if (!user.userName || was.has(user.userName.toLowerCase()) || !isFriend(social, user.userName)) continue;
-    const name = user.userName;
-    notify(`${name} is online`, 'Say hello in the lobby, or invite them to a table.', 'info', {
-      label: 'Whisper',
-      run: () => useLobby.getState().whisper(name),
-    });
-  }
-}
 
 events.on('CHATMESSAGE', (message, event) => {
   const { chatId, open, tab } = useLobby.getState();
@@ -113,12 +93,11 @@ events.on('CHATMESSAGE', (message, event) => {
   const who = message.username || null;
   const type = message.messageType;
   const fromOther = !!who && who !== me && (type === 'TALK' || type === 'WHISPER_FROM');
-  const hidden = fromOther && isIgnored(useSocial.getState(), who);
   useLobby.setState((state) => ({
     messages: [...state.messages, { key: `m${seq++}`, message }].slice(-MAX_LINES),
-    unread: fromOther && !hidden && !(open && tab === 'chat') ? state.unread + 1 : state.unread,
+    unread: fromOther && !(open && tab === 'chat') ? state.unread + 1 : state.unread,
   }));
-  if (type === 'WHISPER_FROM' && who && !hidden) {
+  if (type === 'WHISPER_FROM' && who) {
     const text = stripMarkup(message.message);
     if (!(open && tab === 'chat')) {
       notify(`Whisper from ${who}`, text, 'info', { label: 'Reply', run: () => useLobby.getState().whisper(who) });
@@ -144,7 +123,6 @@ useSession.subscribe((state, previous) => {
   if (state.phase !== 'signedIn') {
     if (previous.phase === 'signedIn') {
       stopPolling();
-      seenOnce = false;
       useLobby.setState({ chatId: null, users: [], unread: 0 });
     }
     return;

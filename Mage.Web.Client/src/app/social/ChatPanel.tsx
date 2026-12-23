@@ -2,9 +2,8 @@ import { Send } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { CHAT_HELP, completeWhisper, parseChatInput } from '../../core/social/chatInput';
-import { splitInviteLinks, withoutIgnored, type ChatLine } from '../../core/social/chatLine';
+import { splitInviteLinks, type ChatLine } from '../../core/social/chatLine';
 import { useSession } from '../stores/session';
-import { useSocial } from '../stores/social';
 import { IconButton } from '../ui/Button';
 import { PromptText } from '../ui/PromptText';
 import styles from './ChatPanel.module.css';
@@ -24,16 +23,15 @@ export interface ChatPanelProps {
   incoming?: string | null;
   /** the incoming text is in the box now */
   onIncomingTaken?(): void;
-  /** lines only this player sees (help, the ignore list); with none given, the panel keeps its own */
+  /** lines only this player sees (help); with none given, the panel keeps its own */
   onLocal?(text: string): void;
   className?: string;
 }
 
 let localSeq = 0;
 
-/** A chat: lines, whispers, links to invites, and a box that understands /help, /w, /ignore and /friend. */
+/** A chat: lines, whispers, links to invites, and a box that understands /help and /w. */
 export function ChatPanel({ names = [], lines, ready, onSend, label, placeholder, empty, incoming, onIncomingTaken, onLocal, className }: ChatPanelProps) {
-  const ignored = useSocial((state) => state.ignored);
   const myName = useSession((state) => state.userName);
   const [draft, setDraft] = useState('');
   const [ownLocal, setOwnLocal] = useState<ChatLine[]>([]);
@@ -50,9 +48,8 @@ export function ChatPanel({ names = [], lines, ready, onSend, label, placeholder
   };
 
   const visible = useMemo(() => {
-    const merged = ownLocal.length > 0 ? [...lines, ...ownLocal].sort((a, b) => a.at - b.at) : lines;
-    return withoutIgnored(merged, ignored);
-  }, [lines, ownLocal, ignored]);
+    return ownLocal.length > 0 ? [...lines, ...ownLocal].sort((a, b) => a.at - b.at) : lines;
+  }, [lines, ownLocal]);
 
   useEffect(() => {
     list.current?.scrollTo({ top: list.current.scrollHeight });
@@ -74,7 +71,6 @@ export function ChatPanel({ names = [], lines, ready, onSend, label, placeholder
   const submit = () => {
     const parsed = parseChatInput(draft);
     if (!parsed) return;
-    const social = useSocial.getState();
     switch (parsed.kind) {
       case 'send':
         void Promise.resolve(onSend(parsed.text)).catch(() => addLocal("The message didn't go through."));
@@ -84,33 +80,6 @@ export function ChatPanel({ names = [], lines, ready, onSend, label, placeholder
       case 'help':
         addLocal('Chat commands:');
         CHAT_HELP.forEach((item) => addLocal(`${item.command} — ${item.detail}`));
-        break;
-      case 'ignoreList':
-        addLocal(social.ignored.length > 0 ? `You ignore: ${social.ignored.join(', ')}` : "You don't ignore anyone.");
-        break;
-      case 'ignore':
-        if (parsed.name.toLowerCase() === myName.toLowerCase()) {
-          addLocal("You can't ignore yourself.");
-          break;
-        }
-        social.ignore(parsed.name);
-        addLocal(`Ignoring ${parsed.name}: you won't see their chat or whispers, and they can't join your tables.`);
-        break;
-      case 'unignore':
-        social.unignore(parsed.name);
-        addLocal(`No longer ignoring ${parsed.name}.`);
-        break;
-      case 'friend':
-        if (parsed.name.toLowerCase() === myName.toLowerCase()) {
-          addLocal('You are already your own best friend.');
-          break;
-        }
-        social.addFriend(parsed.name);
-        addLocal(`${parsed.name} is a friend: you'll hear when they come online.`);
-        break;
-      case 'unfriend':
-        social.removeFriend(parsed.name);
-        addLocal(`${parsed.name} is no longer on your friends list.`);
         break;
       case 'error':
         addLocal(parsed.message);

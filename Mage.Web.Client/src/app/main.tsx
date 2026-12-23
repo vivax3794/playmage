@@ -17,7 +17,6 @@ import { usePlay } from './stores/play';
 import { useSession } from './stores/session';
 import './stores/lobby';
 import './stores/settings';
-import './stores/social';
 import './stores/toasts';
 import { imageResolver } from '../core/images/useCardImage';
 

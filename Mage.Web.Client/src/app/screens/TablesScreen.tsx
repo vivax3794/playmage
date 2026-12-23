@@ -19,7 +19,6 @@ import { DEFAULT_ADVANCED, matchOptions, type TableAdvanced } from '../../core/g
 import { inviteLink } from '../../core/social/chatLine';
 import { ChatPanel } from '../social/ChatPanel';
 import { useChatRoom } from '../social/useChatRoom';
-import { useSocial } from '../stores/social';
 import { joinTable } from './joinTable';
 import { TableAdvancedFields } from './TableAdvancedFields';
 import styles from './TablesScreen.module.css';
@@ -301,8 +300,6 @@ function HostDialog({ open, onOpenChange, deckId }: { open: boolean; onOpenChang
         password,
         playerTypes,
         advanced,
-        // players you ignore can't sit at your table or watch it
-        bannedUsers: useSocial.getState().ignored,
       }));
       if (!table?.tableId) throw new Error('The server did not create the table.');
       const wire = toWire(deck);

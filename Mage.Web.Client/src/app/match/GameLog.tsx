@@ -15,7 +15,6 @@ import type { CardView, ChatMessage, GameView } from '../../protocol/generated/v
 import { api, chatBacklog, events } from '../connection';
 import { readJson, writeJson } from '../stores/persist';
 import { useSession } from '../stores/session';
-import { useSocial } from '../stores/social';
 import { IconButton } from '../ui/Button';
 import { PromptText } from '../ui/PromptText';
 import { useChatMute } from './chatMute';
@@ -169,7 +168,6 @@ export function GameLog({ gameId, notices, canChat, view, delayMs = 0, inOrder }
   const muted = useChatMute((state) => !!state.muted[gameId]);
   const toggleMute = useChatMute((state) => state.toggleMute);
   const myName = useSession((state) => state.userName);
-  const ignored = useSocial((state) => state.ignored);
   // every card seen this game, so lines about cards that left the table can still show them
   const cards = useRef(new Map<string, CardView>());
   useEffect(() => {
@@ -217,14 +215,12 @@ export function GameLog({ gameId, notices, canChat, view, delayMs = 0, inOrder }
   const rows = useMemo(() => {
     // the server's errors, and its messages to this player alone (why a block was refused, for one)
     const errors = notices.filter((notice) => notice.kind === 'error' || notice.kind === 'personal').map((notice) => noticeEntry(`n${notice.id}`, notice.text, notice.at));
-    const blocked = new Set(ignored.map((name) => name.toLowerCase()));
-    const heard = blocked.size > 0 ? chat.entries.filter((entry) => entry.tone !== 'chat' || !entry.who || !blocked.has(entry.who.toLowerCase())) : chat.entries;
-    const visible = (muted ? heard.filter((entry) => entry.tone !== 'chat' || entry.who === myName) : heard)
+    const visible = (muted ? chat.entries.filter((entry) => entry.tone !== 'chat' || entry.who === myName) : chat.entries)
       .filter((entry) => !eventsOnly || entry.tone !== 'chat');
     // stable sort: lines from the same moment keep the order the server sent them in
     const entries = [...visible, ...errors].sort((a, b) => a.at - b.at);
     return buildLogRows(entries, myName);
-  }, [chat.entries, notices, muted, myName, ignored, eventsOnly]);
+  }, [chat.entries, notices, muted, myName, eventsOnly]);
 
   const shownRows = useMemo(() => (scope === 'recent' ? recentTurnRows(rows) : rows), [rows, scope]);
   const recapCards = useMemo(() => (scope === 'recent' ? mentionedCards(shownRows) : []), [shownRows, scope]);

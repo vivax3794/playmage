@@ -1,12 +1,11 @@
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
-import { Ban, MessageCircle, MoreHorizontal, Send, Star, StarOff, X } from 'lucide-react';
+import { MessageCircle, MoreHorizontal, Send, X } from 'lucide-react';
 import { useEffect, useMemo } from 'react';
 import { inviteLink, toChatLines, type ChatLine } from '../../core/social/chatLine';
 import type { TableView, UsersView } from '../../protocol/generated/views';
 import { useTables } from '../queries';
 import { useLobby, type LobbyMessage, type LobbyTab } from '../stores/lobby';
 import { useSession } from '../stores/session';
-import { isFriend, isIgnored, useSocial } from '../stores/social';
 import { notify } from '../stores/toasts';
 import { IconButton } from '../ui/Button';
 import { Avatar, Flag } from './Avatar';
@@ -113,43 +112,23 @@ function useMyOpenTables(): TableView[] {
 function PlayerList() {
   const users = useLobby((state) => state.users);
   const me = useSession((state) => state.userName);
-  const friends = useSocial((state) => state.friends);
-  const ignored = useSocial((state) => state.ignored);
   const myTables = useMyOpenTables();
   const sorted = useMemo(() => {
-    const social = { friends, ignored };
-    const rank = (user: UsersView) => (user.userName === me ? 0 : isFriend(social, user.userName) ? 1 : isIgnored(social, user.userName) ? 3 : 2);
+    const rank = (user: UsersView) => (user.userName === me ? 0 : 1);
     return [...users].sort((a, b) => rank(a) - rank(b) || (a.userName ?? '').localeCompare(b.userName ?? '', undefined, { sensitivity: 'base' }));
-  }, [users, friends, ignored, me]);
-  const offlineFriends = friends.filter((name) => !users.some((user) => user.userName?.toLowerCase() === name.toLowerCase()));
+  }, [users, me]);
 
   return (
     <div className={styles.players}>
       <ul className={styles.list} aria-label="Players online">
         {sorted.map((user) => <PlayerRow key={user.userName} user={user} me={me} myTables={myTables} />)}
       </ul>
-      {offlineFriends.length > 0 && (
-        <>
-          <h3 className={styles.groupLabel}>Friends offline</h3>
-          <ul className={styles.list} aria-label="Friends offline">
-            {offlineFriends.map((name) => (
-              <li key={name} className={[styles.player, styles.offline].join(' ')}>
-                <Avatar name={name} size="sm" />
-                <span className={styles.playerName}>{name}</span>
-                <IconButton label={`Remove ${name} from friends`} icon={<StarOff size={16} />} onClick={() => useSocial.getState().removeFriend(name)} />
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
     </div>
   );
 }
 
 function PlayerRow({ user, me, myTables }: { user: UsersView; me: string; myTables: TableView[] }) {
   const name = user.userName ?? '';
-  const friend = useSocial((state) => isFriend(state, name));
-  const ignoredUser = useSocial((state) => isIgnored(state, name));
   const isMe = name === me;
   const status = (user.infoGames ?? '').trim();
 
@@ -162,13 +141,12 @@ function PlayerRow({ user, me, myTables }: { user: UsersView; me: string; myTabl
   };
 
   return (
-    <li className={[styles.player, ignoredUser ? styles.ignored : ''].join(' ')}>
+    <li className={styles.player}>
       <span className={styles.identity}>
         <Avatar name={name} avatarId={user.avatarId} size="sm" />
         <span className={styles.playerName}>
           {name}{isMe ? ' (you)' : ''} <Flag flagName={user.flagName} />
         </span>
-        {friend && <Star className={styles.star} size={14} aria-label="Friend" />}
       </span>
       {status && <span className={styles.status} title={status}>{status}</span>}
       {!isMe && (
@@ -191,19 +169,6 @@ function PlayerRow({ user, me, myTables }: { user: UsersView; me: string; myTabl
                   <Send size={16} aria-hidden="true" /> Host a table to invite
                 </DropdownMenu.Item>
               )}
-              <DropdownMenu.Separator className={shell.menuRule} />
-              <DropdownMenu.Item
-                className={shell.menuItem}
-                onSelect={() => (friend ? useSocial.getState().removeFriend(name) : useSocial.getState().addFriend(name))}
-              >
-                {friend ? <StarOff size={16} aria-hidden="true" /> : <Star size={16} aria-hidden="true" />} {friend ? 'Remove friend' : 'Add friend'}
-              </DropdownMenu.Item>
-              <DropdownMenu.Item
-                className={shell.menuItem}
-                onSelect={() => (ignoredUser ? useSocial.getState().unignore(name) : useSocial.getState().ignore(name))}
-              >
-                <Ban size={16} aria-hidden="true" /> {ignoredUser ? 'Stop ignoring' : 'Ignore'}
-              </DropdownMenu.Item>
             </DropdownMenu.Content>
           </DropdownMenu.Portal>
         </DropdownMenu.Root>
