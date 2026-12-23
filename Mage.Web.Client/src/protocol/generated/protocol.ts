@@ -58,7 +58,6 @@ export interface RpcMethods {
   tableRemove: { params: [sessionId: string, roomId: UUID, tableId: UUID]; result: boolean };
   tableIsOwner: { params: [sessionId: string, roomId: UUID, tableId: UUID]; result: boolean };
   deckSubmit: { params: [sessionId: string, tableId: UUID, deck: DeckCardLists]; result: boolean };
-  submitDeck: { params: [sessionId: string, tableId: UUID, deck: DeckCardLists]; result: boolean };
   deckSave: { params: [sessionId: string, tableId: UUID, deck: DeckCardLists]; result: boolean };
   chatJoin: { params: [chatId: UUID, sessionId: string, userName?: string | null]; result: boolean };
   chatLeave: { params: [chatId: UUID, sessionId: string]; result: boolean };
@@ -367,7 +366,6 @@ export const RPC_METHODS: { readonly [M in RpcMethodName]: { readonly access: Rp
   tableRemove: { access: 'session', sessionParam: 0 },
   tableIsOwner: { access: 'session', sessionParam: 0 },
   deckSubmit: { access: 'session', sessionParam: 0 },
-  submitDeck: { access: 'session', sessionParam: 0 },
   deckSave: { access: 'session', sessionParam: 0 },
   chatJoin: { access: 'session', sessionParam: 1 },
   chatLeave: { access: 'session', sessionParam: 1 },

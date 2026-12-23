@@ -55,7 +55,7 @@ interface EventsState {
   clearRedirect(): void;
   pick(draftId: string, cardId: string): Promise<void>;
   mark(draftId: string, cardId: string | null): void;
-  submit(deck: Parameters<typeof api.submitDeck>[1]): Promise<boolean>;
+  submit(deck: Parameters<typeof api.deckSubmit>[1]): Promise<boolean>;
 }
 
 function deadlineFrom(seconds: number | undefined): number | null {
@@ -101,7 +101,7 @@ export const useEvents = create<EventsState>((set, get) => ({
       // a refused deck comes back false; the server explains why in a user message
       // the built deck's pictures download while the other players finish building
       warmDeck(deck);
-      if (!await api.submitDeck(construct.tableId, deck)) return false;
+      if (!await api.deckSubmit(construct.tableId, deck)) return false;
       set({ construct: { ...construct, submitted: true } });
       return true;
     } catch (error) {

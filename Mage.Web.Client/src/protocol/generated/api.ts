@@ -111,8 +111,6 @@ export function createApi(rpc: RpcCaller) {
       rpc.call('tableIsOwner', SESSION, roomId, tableId),
     deckSubmit: (tableId: UUID, deck: DeckCardLists) =>
       rpc.call('deckSubmit', SESSION, tableId, deck),
-    submitDeck: (tableId: UUID, deck: DeckCardLists) =>
-      rpc.call('submitDeck', SESSION, tableId, deck),
     deckSave: (tableId: UUID, deck: DeckCardLists) =>
       rpc.call('deckSave', SESSION, tableId, deck),
     chatJoin: (chatId: UUID, userName?: string | null) =>
