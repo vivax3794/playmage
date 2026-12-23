@@ -441,15 +441,16 @@ final class StockApi {
         return call.run(session.server());
     }
 
+    /**
+     * The client's deck with a printing for every card: the client may name cards only, and the server finds cards
+     * by set and number alone.
+     */
     private static DeckCardLists deck(RpcCall call, int index) throws RpcException {
-        DeckCardLists deck = call.object(index, DeckCardLists.class);
-        if (deck.getCards() == null) {
-            deck.setCards(new ArrayList<>());
+        try {
+            return DeckJson.parse(call.jsonObject(index));
+        } catch (RuntimeException e) {
+            throw RpcException.invalidParams("The deck is malformed: " + e.getMessage());
         }
-        if (deck.getSideboard() == null) {
-            deck.setSideboard(new ArrayList<>());
-        }
-        return deck;
     }
 
     private static <E extends Enum<E>> E enumValue(Class<E> type, String value, String what) throws RpcException {
