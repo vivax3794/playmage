@@ -4,7 +4,6 @@ import { useCardImage } from '../../core/images/useCardImage';
 import { useT } from '../i18n';
 import type { RosterDeck } from '../stores/decks';
 import { useSettings } from '../stores/settings';
-import { useCosmetics } from './cosmeticsCatalog';
 import { sleeveBack, sleeveOf } from './sleeves';
 import styles from './DeckBox.module.css';
 
@@ -22,7 +21,6 @@ export function DeckBox({ deck, sleeve, selected, onSelect, onActivate }: DeckBo
   const art = useCardImage(deck.cover, 'front', 'art_crop');
   // a sleeve with a picture back shows it on the box too, as it does on the cards
   const paintedArt = useSettings((state) => state.settings.paintedArt);
-  useCosmetics((state) => state.byKey);
   const painted = sleeveBack(sleeve, paintedArt);
   return (
     <button

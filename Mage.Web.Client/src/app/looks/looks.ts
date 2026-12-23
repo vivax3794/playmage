@@ -1,5 +1,4 @@
 import { create } from 'zustand';
-import type { PlayerLook } from '../../protocol/generated/views';
 import { readJson, writeJson } from '../stores/persist';
 import { DEFAULT_SLEEVE, PLAIN_SLEEVES, sameSleeve, sleeveOf, wornSleeve } from '../ui/sleeves';
 
@@ -11,6 +10,11 @@ import { DEFAULT_SLEEVE, PLAIN_SLEEVES, sameSleeve, sleeveOf, wornSleeve } from 
 const LOOKS_KEY = 'playmage.looks';
 
 export type LookSide = 'mine' | 'theirs';
+
+export interface PlayerLook {
+  /** a sleeve id (ui/sleeves.ts) */
+  sleeve?: string;
+}
 
 interface LooksState {
   mine: PlayerLook;

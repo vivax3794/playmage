@@ -2,7 +2,6 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { act, render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { loadTestCatalog } from '../../test/catalog';
 import { queryClient } from '../queries';
 import { useSettings } from '../stores/settings';
 import { CaptureScene } from './CaptureScene';
@@ -14,7 +13,6 @@ import { CaptureScene } from './CaptureScene';
 
 beforeEach(() => {
   vi.useFakeTimers();
-  loadTestCatalog();
   useSettings.getState().update({ sound: false });
 });
 

@@ -6,7 +6,6 @@ import { registerMessages } from '../i18n';
 import settingsMessages from '../i18n/en/settings';
 import { useLooks } from '../looks/looks';
 import { DEFAULT_SETTINGS, useSettings } from '../stores/settings';
-import { setCatalog } from '../ui/cosmeticsCatalog';
 import { LooksSettings } from './LooksSettings';
 
 registerMessages(settingsMessages);
@@ -16,10 +15,6 @@ describe('LooksSettings', () => {
     localStorage.clear();
     useLooks.setState({ mine: {}, theirs: {} });
     useSettings.getState().update({ ...DEFAULT_SETTINGS });
-    setCatalog([
-      { kind: 'sleeve', id: 'set-tides', name: 'Tides', color: '#2c4a8c', series: 'tides' },
-      { kind: 'playmat', id: 'tide-mat', name: 'Tide Mat', dye: '#2c4a8c', shades: ['#000', '#111', '#222', '#333', '#444', '#555', '#666'] },
-    ]);
   });
 
   afterEach(cleanup);
@@ -32,8 +27,8 @@ describe('LooksSettings', () => {
     expect(useLooks.getState().theirs).toEqual({});
 
     fireEvent.click(screen.getByRole('radio', { name: "Opponents'" }));
-    fireEvent.click(screen.getByRole('radio', { name: 'Tides' }));
-    expect(useLooks.getState().theirs).toEqual({ sleeve: 'set-tides' });
+    fireEvent.click(screen.getByRole('radio', { name: 'Ukiyo Tides' }));
+    expect(useLooks.getState().theirs).toEqual({ sleeve: 'set-ukiyo-tides' });
     expect(useLooks.getState().mine).toEqual({ sleeve: 'back-orrery' });
   });
 
@@ -43,11 +38,11 @@ describe('LooksSettings', () => {
     expect(screen.queryByRole('radio', { name: "Opponents'" })).toBeNull();
 
     const playmats = screen.getByRole('radiogroup', { name: 'Playmat' });
-    fireEvent.click(within(playmats).getByRole('radio', { name: 'Tide Mat' }));
-    expect(useSettings.getState().settings.matCloth).toBe('tide-mat');
+    fireEvent.click(within(playmats).getByRole('radio', { name: 'Clockwork Mat' }));
+    expect(useSettings.getState().settings.matCloth).toBe('clockwk-mat');
 
     const theirs = screen.getByRole('radiogroup', { name: "Opponents' half" });
-    expect(within(theirs).queryByRole('radio', { name: 'Tide Mat' })).toBeNull();
+    expect(within(theirs).queryByRole('radio', { name: 'Clockwork Mat' })).toBeNull();
     fireEvent.click(within(theirs).getByRole('radio', { name: 'Navy' }));
     expect(useSettings.getState().settings.theirCloth).toBe('navy');
     fireEvent.click(within(theirs).getByRole('radio', { name: 'Same as yours' }));

@@ -1,16 +1,15 @@
 import { useQuery } from '@tanstack/react-query';
 import { useId, useState, type ReactNode } from 'react';
-import type { PlayerLook } from '../../protocol/generated/views';
 import { api } from '../connection';
 import { useT, type MessageKey } from '../i18n';
 import { Art } from '../looks/Art';
-import { contrastingSleeve, useDefaultSleeve, useLooks, type LookSide } from '../looks/looks';
+import { contrastingSleeve, useDefaultSleeve, useLooks, type LookSide, type PlayerLook } from '../looks/looks';
 import { SleevePicker } from '../looks/SleevePicker';
 import { clothOf, clothSwatch, MAT_CLOTHS, shadeOf, type MatCloth } from '../match/playmats';
 import { useSettings, type PlaySettings } from '../stores/settings';
 import { Button } from '../ui/Button';
 import { DEFAULT_SLEEVE } from '../ui/sleeves';
-import { catalogItem, catalogName, useCatalog } from '../ui/cosmeticsCatalog';
+import { catalogItem, catalogName } from '../ui/cosmeticsCatalog';
 import styles from './LooksSettings.module.css';
 
 type Section = 'sleeve' | 'table';
@@ -128,7 +127,6 @@ function TableShelf() {
   const t = useT();
   const settings = useSettings((state) => state.settings);
   const update = useSettings((state) => state.update);
-  useCatalog();
   const mine = clothOf(settings.matCloth);
   const nameOf = (cloth: MatCloth) => {
     const item = cloth.career ? catalogItem('playmat', cloth.id) : undefined;

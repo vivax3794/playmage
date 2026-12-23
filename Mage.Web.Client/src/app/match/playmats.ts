@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import type { CardImageRef } from '../../core/images/imageLinks';
-import { catalogOf, onCatalog } from '../ui/cosmeticsCatalog';
+import { catalogOf } from '../ui/cosmeticsCatalog';
 
 /** The neoprene a player's mat is dyed in: the stage's shades, darkest to lightest, and the dye its art takes. */
 export interface MatCloth {
@@ -22,18 +22,13 @@ const FREE_CLOTHS: MatCloth[] = [
   { id: 'charcoal', shades: ['#09090a', '#0e0e10', '#141416', '#1b1b1e', '#25252a', '#34343b', '#4a4a53'], dye: '#55555f' },
 ];
 
-/**
- * Every cloth: the plain ones and the catalog's painted playmats (ui/cosmeticsCatalog.ts: refilled in place when a new
- * catalog arrives).
- */
-export const MAT_CLOTHS: MatCloth[] = [...FREE_CLOTHS];
-
-onCatalog((items) => {
-  const career = catalogOf('playmat', items).flatMap((item): MatCloth[] => (item.id && item.dye && item.shades?.length === 7
+/** Every cloth: the plain ones and the catalog's painted playmats. */
+export const MAT_CLOTHS: MatCloth[] = [
+  ...FREE_CLOTHS,
+  ...catalogOf('playmat').flatMap((item): MatCloth[] => (item.dye && item.shades?.length === 7
     ? [{ id: item.id, shades: item.shades as MatCloth['shades'], dye: item.dye, career: true }]
-    : []));
-  MAT_CLOTHS.splice(0, MAT_CLOTHS.length, ...FREE_CLOTHS, ...career);
-});
+    : [])),
+];
 
 export const DEFAULT_CLOTH = MAT_CLOTHS[0];
 

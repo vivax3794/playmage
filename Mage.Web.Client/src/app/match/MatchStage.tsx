@@ -29,7 +29,7 @@ import { pregameChoice } from '../../core/game/pregame';
 import { offBoardTargets } from '../../core/game/offBoardTargets';
 import { NO_OFF_ZONE_HOLD, nextOffZoneHold, offZonePlayables, type OffZoneHold } from '../../core/game/offZonePlayables';
 import { predict, withPredictedAttack, withPrediction } from '../../core/game/prediction';
-import type { CardView, ChatMessage, GameView, PlayerAction, PlayerLook, PlayerView } from '../../protocol/generated/views';
+import type { CardView, ChatMessage, GameView, PlayerAction, PlayerView } from '../../protocol/generated/views';
 import { rosterOf, sleeveFor, useDecks } from '../stores/decks';
 import { useT, type Translate } from '../i18n';
 import { useAutoAnswers } from '../stores/autoAnswers';
@@ -102,8 +102,7 @@ import { isTriggerOrderPrompt } from '../../core/game/autoAnswer';
 import { myTriggers } from '../../core/game/triggerOrder';
 import { PermanentStack } from './PermanentStack';
 import { clothOf, clothStyle, matArtOf, theirClothBox, theirClothOf } from './playmats';
-import { useCosmetics } from '../ui/cosmeticsCatalog';
-import { contrastingSleeve, opponentSleeve, useDefaultSleeve, useLooks } from '../looks/looks';
+import { contrastingSleeve, opponentSleeve, useDefaultSleeve, useLooks, type PlayerLook } from '../looks/looks';
 import { PhaseLadder } from './PhaseLadder';
 import { DefenderPicker } from './DefenderPicker';
 import { MiniPiles, Piles } from './Piles';
@@ -203,7 +202,6 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
   const viewer = useMatchUi((ui) => ui.viewer);
   const openViewer = useMatchUi((ui) => ui.openViewer);
   const deckSleeves = useSleeves(state.gameId);
-  const catalog = useCosmetics((cosmetics) => cosmetics.byKey);
   const [holding, setHolding] = useState(false);
   const fullControl = useSettings((settings) => settings.fullControl);
   const passAfterCasting = useSettings((settings) => settings.settings.passAfterCasting);
@@ -527,14 +525,11 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
   const mine = board.me?.isMe ? deckSleeves.mine : opponentSleeve(lookOf(board.me?.player), '', `${state.gameId}|${board.me?.player.playerId}`);
   const sleeves = useMemo(() => ({ ...deckSleeves, mine, theirs: contrastingSleeve(mine) }), [deckSleeves, mine]);
   const theirSleeves = useMemo(
-    () => {
-      void catalog;
-      return new Map(board.opponents.map((opponent) => [
-        opponent.player.playerId!,
-        opponentSleeve(lookOf(opponent.player), mine, `${state.gameId}|${opponent.player.playerId}`),
-      ]));
-    },
-    [board.opponents, lookOf, mine, catalog, state.gameId],
+    () => new Map(board.opponents.map((opponent) => [
+      opponent.player.playerId!,
+      opponentSleeve(lookOf(opponent.player), mine, `${state.gameId}|${opponent.player.playerId}`),
+    ])),
+    [board.opponents, lookOf, mine, state.gameId],
   );
   useWarmImages(view, [mine, sleeves.theirs, ...theirSleeves.values()]);
   const sleeveOf = useCallback(
@@ -673,16 +668,15 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
   const choosingInHand = interaction.mode === 'target' && !pickerCards && [...clickable].some((id) => handIds.has(id));
   const opponentIds = useMemo(() => board.opponents.map((opponent) => opponent.player.playerId!), [board.opponents]);
   // the table (Settings, Looks, Table): one cloth, the opponents' half in a shade or another cloth, and one print
-  // across both halves. The cloths come from the cosmetics catalog, so they're read again when it arrives.
+  // across both halves
   const matCloth = useSettings((state) => state.settings.matCloth);
   const theirChoice = useSettings((state) => state.settings.theirCloth);
   const matArt = useSettings((state) => state.settings.matArt);
   const matCard = useSettings((state) => state.settings.matCard);
   const { myCloth, theirCloth } = useMemo(() => {
-    void catalog;
     const mine = clothOf(matCloth);
     return { myCloth: mine, theirCloth: theirClothOf(theirChoice, mine) };
-  }, [catalog, matCloth, theirChoice]);
+  }, [matCloth, theirChoice]);
   const matStyle = clothStyle(myCloth);
   const tableArt = matArtOf(matArt, myCloth, sleeves.cover, matCard);
 

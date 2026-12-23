@@ -9,7 +9,6 @@ import type { CardType, CardView, PermanentView, SubType } from '../../protocol/
 import { frameOf } from './cardFrame';
 import { useT } from '../i18n';
 import { ManaCost } from './ManaCost';
-import { useCosmetics } from './cosmeticsCatalog';
 import { sleeveBack, sleeveOf } from './sleeves';
 import { useSettings } from '../stores/settings';
 import styles from './CardFace.module.css';
@@ -283,7 +282,6 @@ export function CardFace({
 /** The back: the sleeve's picture, or the printed weave in its dye (see sleeves.ts). */
 function CardBack({ sleeve, label }: { sleeve: string | undefined; label: string }) {
   const paintedArt = useSettings((state) => state.settings.paintedArt);
-  useCosmetics((state) => state.byKey);
   const art = sleeveBack(sleeve, paintedArt);
   const [failed, setFailed] = useState<string | null>(null);
   const showArt = art && art !== failed;

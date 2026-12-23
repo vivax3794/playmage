@@ -4,7 +4,6 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { GameSession } from '../../core/game/gameSession';
 import { EventBus } from '../../core/rpc/EventBus';
-import { loadTestCatalog } from '../../test/catalog';
 import { api, rpc } from '../connection';
 import { queryClient } from '../queries';
 import { useDecks } from '../stores/decks';
@@ -21,7 +20,6 @@ vi.mock('./MatPrint', () => ({
 
 beforeEach(() => {
   vi.useFakeTimers();
-  loadTestCatalog();
   queryClient.setQueryData(['serverInfo'], { accounts: true });
   useSession.setState({ phase: 'signedIn', userName: 'Alice' });
   usePlay.setState({ deckId: 'starter:test', returnPath: null });

@@ -2,7 +2,7 @@ import { Shuffle } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useT, type MessageKey } from '../i18n';
 import { CardFace } from '../ui/CardFace';
-import { catalogItem, catalogName, useCatalog } from '../ui/cosmeticsCatalog';
+import { catalogItem, catalogName } from '../ui/cosmeticsCatalog';
 import { BACK_DESIGNS, CLASSIC_SLEEVE, PLAIN_SLEEVES, RANDOM_SLEEVE, allSleeves, sleeveKind } from '../ui/sleeves';
 import styles from './SleevePicker.module.css';
 
@@ -18,7 +18,6 @@ export interface SleevePickerProps {
 /** Every sleeve, grouped: the plain dyes, the painted backs and the set sleeves, plus random. */
 export function SleevePicker({ value, onPick, unset, label }: SleevePickerProps) {
   const t = useT();
-  useCatalog();
   const all = allSleeves();
   const name = (id: string) => {
     const plain = (PLAIN_SLEEVES as readonly string[]).indexOf(id);

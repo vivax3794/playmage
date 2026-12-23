@@ -6,7 +6,6 @@ import type { CardView, GameView } from '../../protocol/generated/views';
 import { isStackAbility } from '../../core/game/cards';
 import { splitRules } from '../../core/game/glossary';
 import type { ScenarioCaptures } from '../../core/headless/scenarioRunner';
-import { loadTestCatalog } from '../../test/catalog';
 import { useMatchUi } from '../match/matchUi';
 import { queryClient } from '../queries';
 import { useSettings } from '../stores/settings';
@@ -18,7 +17,6 @@ const FILES = import.meta.glob<ScenarioCaptures>('./captures/*.json', { import: 
 
 beforeEach(() => {
   vi.useFakeTimers();
-  loadTestCatalog();
   useSettings.getState().update({ sound: false, hoverZoom: true });
   // the zoom shows only for the card under the pointer
   const matches = Element.prototype.matches;

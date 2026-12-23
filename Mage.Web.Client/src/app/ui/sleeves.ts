@@ -1,5 +1,5 @@
 import { configuredImageProxy, proxiedScryfallUrl } from '../../core/images/imageProxy';
-import { catalogOf, onCatalog } from './cosmeticsCatalog';
+import { catalogOf } from './cosmeticsCatalog';
 
 /**
  * Sleeves: what a player's hidden cards show and the rim round their cards face down. One list, stored by id:
@@ -33,15 +33,8 @@ export const CLASSIC_BACK = proxiedScryfallUrl(
   configuredImageProxy(),
 );
 
-/** Catalog sleeves, id to dye: filled from the cosmetics catalog so sleeves resolve without React. */
-const catalogSleeves = new Map<string, string>();
-
-onCatalog((items) => {
-  catalogSleeves.clear();
-  for (const sleeve of catalogOf('sleeve', items)) {
-    if (sleeve.id && sleeve.color) catalogSleeves.set(sleeve.id, sleeve.color.toLowerCase());
-  }
-});
+/** Catalog sleeves, id to dye. */
+const catalogSleeves = new Map(catalogOf('sleeve').flatMap((sleeve) => (sleeve.color ? [[sleeve.id, sleeve.color.toLowerCase()] as const] : [])));
 
 export interface Sleeve {
   /** the dye: the rim round a hidden card, and the woven back's colour */
@@ -62,7 +55,7 @@ export function sleeveKind(id: string): SleeveKind | null {
   return null;
 }
 
-/** A sleeve id's dye and back. Unknown ids (a catalog that hasn't loaded, "random" unpicked) wear the default. */
+/** A sleeve id's dye and back. Unknown ids (a removed sleeve, "random" unpicked) wear the default. */
 export function sleeveOf(id: string | undefined): Sleeve {
   const kind = id ? sleeveKind(id) : null;
   if (!id || !kind) return sleeveOf(DEFAULT_SLEEVE);
