@@ -46,7 +46,7 @@ function feederPath(from: Point, to: Point): string {
   return `M ${start.x} ${start.y} Q ${control.x} ${control.y} ${to.x} ${to.y}`;
 }
 
-/** Attack arrows of one color and focus state: the usual oxblood (no color), a player's earned arrow color (B300), or per-defender colors in multi-defender combat. */
+/** Attack arrows of one color and focus state: the usual oxblood (no color), or a defender's color in multi-defender combat. */
 interface AttackLayer {
   color: string | null;
   dim: boolean;
@@ -63,17 +63,17 @@ function layerFor(layers: AttackLayer[], color: string | null, dim: boolean): At
   return layer;
 }
 
-/** An earned color re-inks the arrow's layers (Arrows.module.css reads these). */
+/** A defender's color re-inks the arrow's layers (Arrows.module.css reads these). */
 function tintStyle(color: string | null): CSSProperties | undefined {
   return color ? ({ '--attack': color, '--attack-flow': `color-mix(in srgb, ${color} 45%, white)` } as CSSProperties) : undefined;
 }
 
 /**
- * Arrows on the table: attackers to what they will swing at (oxblood, or the attacking player's earned color): what
+ * Arrows on the table: attackers to what they will swing at (oxblood): what
  * they attack, or their blockers once blocked; what the top of the stack targets (ink); and while choosing targets,
  * a live arrow from the spell to the pointer (amber).
  */
-export function Arrows({ sourceId, targetIds, targetLabels, live, attacks, leads, tints, defenderColors }: {
+export function Arrows({ sourceId, targetIds, targetLabels, live, attacks, leads, defenderColors }: {
   sourceId: string | null;
   targetIds: string[];
   /** optional short labels for multi-target spells/abilities (shown as numbered badges along each target arrow) */
@@ -83,8 +83,6 @@ export function Arrows({ sourceId, targetIds, targetLabels, live, attacks, leads
   attacks: [string, string][];
   /** each permanent's stack lead: a stack of attacking tokens draws one arrow */
   leads: ReadonlyMap<string, string>;
-  /** permanents whose controller earned an arrow color: their attacks are drawn in it */
-  tints?: ReadonlyMap<string, string>;
   /** defender id -> distinct color when attacking multiple defenders at once */
   defenderColors?: ReadonlyMap<string, string>;
 }) {
@@ -158,19 +156,18 @@ export function Arrows({ sourceId, targetIds, targetLabels, live, attacks, leads
     const bundleColor = multiDefender ? (defenderColors?.get(bundle.defender) ?? null) : null;
     const dim = focusDefender !== null && bundle.defender !== focusDefender;
     const sources = bundle.sources
-      .map((source) => ({ at: center(source.id), color: bundleColor ?? tints?.get(source.id) ?? null }))
-      .filter((source): source is { at: Point; color: string | null } => !!source.at);
+      .map((source) => center(source.id))
+      .filter((at): at is Point => !!at);
     if (sources.length === 0) continue;
     if (isTrunk(bundle)) {
-      const join = trunkJoin(sources.map((source) => source.at), to);
-      // a trunk is one player's horde: it takes the defender's color in multi-defender combat, else its first stack's
-      const layer = layerFor(layers, sources[0].color, dim);
-      sources.forEach((source) => layer.feeders.push(feederPath(source.at, join)));
+      const join = trunkJoin(sources, to);
+      const layer = layerFor(layers, bundleColor, dim);
+      sources.forEach((at) => layer.feeders.push(feederPath(at, join)));
       layer.paths.push(attackPath(join, to, 0, 1));
       // the count sits where the feeders meet, clear of the defender's board
-      trunks.push({ at: join, count: bundle.count, color: sources[0].color, dim });
+      trunks.push({ at: join, count: bundle.count, color: bundleColor, dim });
     } else {
-      sources.forEach((source) => single.push({ from: source.at, to, color: source.color, dim }));
+      sources.forEach((at) => single.push({ from: at, to, color: bundleColor, dim }));
     }
   }
   single.forEach((arrow, index) => layerFor(layers, arrow.color, arrow.dim).paths.push(attackPath(arrow.from, arrow.to, index, single.length)));

@@ -6,7 +6,7 @@ describe('cosmetics catalog', () => {
     expect(catalogItem('sleeve', 'set-ukiyo-tides')?.color).toBe('#2c4a8c');
     expect(catalogItem('playmat', 'clockwk-mat')?.shades).toHaveLength(7);
     const items = useCosmetics.getState().items;
-    expect(items.some((item) => item.kind === 'cardstyle' || item.kind === 'land')).toBe(false);
+    expect(new Set(items.map((item) => item.kind))).toEqual(new Set(['sleeve', 'playmat']));
     expect(new Set(items.map((item) => `${item.kind}:${item.id}`)).size).toBe(items.length);
   });
 });

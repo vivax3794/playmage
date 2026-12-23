@@ -3,10 +3,9 @@ import type { CareerCatalogItem } from '../../protocol/generated/views';
 import bundled from './data/cosmetics.json';
 import capsules from './data/capsule-cosmetics.json';
 
-/** The cosmetics catalog: every look the client can draw, with names, rarity and how each looks. */
+/** The cosmetics catalog: every sleeve and playmat the client can draw, with names and how each looks. */
 
-export type CatalogKind = 'sleeve' | 'playmat' | 'arrow' | 'spark' | 'stamp';
-export type Rarity = 'common' | 'uncommon' | 'rare' | 'mythic';
+export type CatalogKind = 'sleeve' | 'playmat';
 
 interface CatalogState {
   items: CareerCatalogItem[];
@@ -49,19 +48,6 @@ export function catalogName(item: Pick<CareerCatalogItem, 'name' | 'es' | 'id'> 
   if (!item) return '';
   return (locale.startsWith('es') ? item.es : undefined) ?? item.name ?? item.id ?? '';
 }
-
-export function rarityOf(item: CareerCatalogItem | undefined): Rarity {
-  const rarity = item?.rarity;
-  return rarity === 'uncommon' || rarity === 'rare' || rarity === 'mythic' ? rarity : 'common';
-}
-
-/** The rarity colours, shared by titles, locker tiles and reward lines. */
-export const RARITY_COLORS: Record<Rarity, string> = {
-  common: '#c9c3b4',
-  uncommon: '#9fc3d6',
-  rare: '#e2c27a',
-  mythic: '#f08a4b',
-};
 
 /** One item, re-rendering when the catalog arrives (components that draw a look). */
 export function useCatalogItem(kind: CatalogKind, id: string | undefined | null): CareerCatalogItem | undefined {

@@ -17,7 +17,6 @@ describe('LooksSettings', () => {
     useLooks.setState({ mine: {}, theirs: {} });
     useSettings.getState().update({ ...DEFAULT_SETTINGS });
     setCatalog([
-      { kind: 'arrow', id: 'ember', name: 'Ember', color: '#ff6600' },
       { kind: 'sleeve', id: 'set-tides', name: 'Tides', color: '#2c4a8c', series: 'tides' },
       { kind: 'playmat', id: 'tide-mat', name: 'Tide Mat', dye: '#2c4a8c', shades: ['#000', '#111', '#222', '#333', '#444', '#555', '#666'] },
     ]);
@@ -25,32 +24,17 @@ describe('LooksSettings', () => {
 
   afterEach(cleanup);
 
-  test('chooses for your side or for opponents', () => {
-    render(<LooksSettings />);
-    fireEvent.click(screen.getByRole('tab', { name: 'Battlefield' }));
-    fireEvent.click(screen.getByRole('radio', { name: 'Ember' }));
-    expect(useLooks.getState().mine.arrow).toBe('ember');
-    expect(useLooks.getState().theirs.arrow).toBeUndefined();
-
-    fireEvent.click(screen.getByRole('radio', { name: "Opponents'" }));
-    expect(screen.getByRole('radio', { name: 'Ember' }).getAttribute('aria-checked')).toBe('false');
-    fireEvent.click(screen.getByRole('radio', { name: 'Ember' }));
-    expect(useLooks.getState().theirs.arrow).toBe('ember');
-
-    const arrows = screen.getByRole('radiogroup', { name: 'Attack arrow' });
-    fireEvent.click(arrows.querySelector('[aria-checked="false"]')!);
-    expect(useLooks.getState().theirs).toEqual({});
-  });
-
   test('picks your default sleeve and the sleeve for opponents', () => {
     render(<LooksSettings />);
     fireEvent.click(screen.getByRole('tab', { name: 'Sleeve' }));
     fireEvent.click(screen.getByRole('radio', { name: 'Orrery' }));
     expect(useLooks.getState().mine).toEqual({ sleeve: 'back-orrery' });
+    expect(useLooks.getState().theirs).toEqual({});
 
     fireEvent.click(screen.getByRole('radio', { name: "Opponents'" }));
     fireEvent.click(screen.getByRole('radio', { name: 'Tides' }));
     expect(useLooks.getState().theirs).toEqual({ sleeve: 'set-tides' });
+    expect(useLooks.getState().mine).toEqual({ sleeve: 'back-orrery' });
   });
 
   test('the table is one look for every seat: the playmat, the opponents half and the art', () => {
@@ -77,8 +61,8 @@ describe('LooksSettings', () => {
     expect(within(art).getByRole('option', { name: "The playmat's painting" }).hasAttribute('disabled')).toBe(true);
   });
 
-  test('offers sleeves, the table and battlefield touches, and no avatars, frames or card styles', () => {
+  test('offers sleeves and the table, nothing else', () => {
     render(<LooksSettings />);
-    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Sleeve', 'Table', 'Battlefield']);
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Sleeve', 'Table']);
   });
 });

@@ -18,8 +18,7 @@ import styles from './Vfx.module.css';
  * in sage, shockwaves where cards land, bursts where spells resolve, lunges when combat damage is dealt and ink
  * dissolving where creatures die. Damage, healing and the bolts of noncombat damage come from the game events a view
  * carries (exact even when a creature dies in the same update); the rest, and servers without events, from the
- * difference between two game views. A player who earned hit sparks (B300) throws a brief burst of them, in the
- * spark's color, where their creatures' combat damage lands.
+ * difference between two game views.
  *
  * Combat (#413) is drawn strike by strike (combatStrikes.ts): each attacker swings at each creature it hits and its
  * blockers swing back, a double striker swings twice, trample carries on to the player, and the number and splash land
@@ -44,7 +43,7 @@ const SWEEP = 170;
 const PHASE_GAP = 140;
 
 type EffectKind =
-  | 'damage' | 'heal' | 'enter' | 'resolve' | 'death' | 'charge' | 'bolt' | 'spark'
+  | 'damage' | 'heal' | 'enter' | 'resolve' | 'death' | 'charge' | 'bolt'
   | 'dust' | 'crack' | 'slash' | 'void' | 'motes' | 'carry' | 'shield' | 'lethal'
   | 'exile' | 'shatter' | 'puff' | 'counter' | 'pt' | 'beam' | 'attach';
 
@@ -58,8 +57,6 @@ interface Effect {
   size?: number;
   /** where a bolt, a stream of motes, a trample carry or a beam lands */
   to?: { x: number; y: number };
-  /** a hit spark's color */
-  color?: string;
   /** a counter's text ("+1/+1", "−3") */
   label?: string;
   /** a variant: an infect hit, a deathtouch death, a growing or shrinking creature, a heavy landing */
@@ -82,7 +79,7 @@ interface Snapshot {
 }
 
 const LIFETIME: Record<EffectKind, number> = {
-  damage: 1300, heal: 1300, enter: 700, resolve: 800, death: 900, charge: 600, bolt: 480, spark: 760,
+  damage: 1300, heal: 1300, enter: 700, resolve: 800, death: 900, charge: 600, bolt: 480,
   dust: 700, crack: 1100, slash: 420, void: 800, motes: 900, carry: 520, shield: 650, lethal: 1400,
   exile: 950, shatter: 950, puff: 800, counter: 1100, pt: 700, beam: 700, attach: 600,
 };
@@ -115,11 +112,9 @@ const toInt = (value: unknown) => {
 
 const angleOf = (from: Point, to: Point) => (Math.atan2(to.y - from.y, to.x - from.x) * 180) / Math.PI;
 
-export function Vfx({ view, myPlayerId, sparks }: {
+export function Vfx({ view, myPlayerId }: {
   view: GameView | null;
   myPlayerId: string | null;
-  /** players who earned hit sparks: player id to the spark's color */
-  sparks?: ReadonlyMap<string, string>;
 }) {
   const [effects, setEffects] = useState<Effect[]>([]);
   const spellEffects = useSettings((state) => state.settings.spellEffects);
@@ -129,11 +124,6 @@ export function Vfx({ view, myPlayerId, sparks }: {
   // where each permanent stood on the last view: a creature that dies from a hit is struck where it stood (the card's
   // last placement already is its graveyard pile, where it flies)
   const boardSpots = useRef(new Map<string, Point>());
-  // read when a view arrives: a look arriving later doesn't replay the last view's effects
-  const sparksRef = useRef(sparks);
-  useEffect(() => {
-    sparksRef.current = sparks;
-  }, [sparks]);
   const [hurt, setHurt] = useState(0);
   const previous = useRef<Snapshot | null>(null);
   const nextKey = useRef(0);
@@ -218,11 +208,6 @@ export function Vfx({ view, myPlayerId, sparks }: {
       else after(ms, () => setHurt((value) => value + 1));
     };
     const elementOf = (id: string) => stage.element?.querySelector(`[data-object-id="${CSS.escape(id)}"]`) ?? null;
-    // the spark color of whoever controls a creature (now, or before it died in this update)
-    const sparkOf = (id: string) => {
-      const controller = (now.permanents.get(id) ?? before.permanents.get(id))?.controllerId;
-      return controller ? sparksRef.current?.get(controller) ?? null : null;
-    };
 
     // where a card or player is now, or where a card stood before it left (a creature killed by this damage)
     const pointOf = (id: string) => {
@@ -326,14 +311,12 @@ export function Vfx({ view, myPlayerId, sparks }: {
         if (!biggest || WEIGHT_RANK[heft] > WEIGHT_RANK[biggest.weight]) biggest = { weight: heft, at: contact };
         if (!to) continue;
         const isPlayer = now.players.has(item.to);
-        // the hit: splash and number, the target knocked back (or shaken), sparks the striker's player earned
+        // the hit: splash and number, the target knocked back (or shaken)
         // without events the number comes from the life and damage the views show, not from the guessed strike
         if (!item.estimated) addAt(contact, { kind: 'damage', ...to, value: item.amount, tone: item.infect ? 'infect' : undefined });
         if (fancy && from) recoil(bodyOf(item.to), from, to, heft, contact);
         else shake(bodyOf(item.to), isPlayer ? 10 : 8, contact);
         if (item.to === myPlayerId) flushAt(contact);
-        const color = sparkOf(item.from);
-        if (color) addAt(contact, { kind: 'spark', ...to, color });
         if (!fancy) continue;
         if (heft === 'heavy' || heft === 'huge') addAt(contact, { kind: 'dust', ...to, size: heft === 'huge' ? 1.5 : 1 });
         if (heft === 'huge') addAt(contact, { kind: 'crack', ...to, angle: from ? angleOf(from, to) : 0 });
@@ -592,13 +575,6 @@ const DROPLETS = Array.from({ length: 12 }, (_, i) => ({
   size: 8 + (i * 13) % 12,
 }));
 
-/** A hit spark: a few small bits thrown a short way, unevenly. */
-const SPARKS = Array.from({ length: 9 }, (_, i) => {
-  const angle = (i / 9) * Math.PI * 2 + (i % 3) * 0.4;
-  const distance = 34 + (i * 23) % 30;
-  return { dx: Math.cos(angle) * distance, dy: Math.sin(angle) * distance };
-});
-
 /** Dust thrown low and wide by a heavy hit or a heavy landing. */
 const DUST = Array.from({ length: 14 }, (_, i) => {
   const angle = (i / 14) * Math.PI * 2 + (i % 2) * 0.2;
@@ -667,14 +643,6 @@ function EffectView({ effect }: { effect: Effect }) {
       return <span className={styles.charge} style={position} />;
     case 'bolt':
       return <Bolt from={effect} to={effect.to ?? effect} />;
-    case 'spark':
-      return (
-        <div className={styles.sparks} style={vars({ ...position, '--spark': effect.color ?? '' })}>
-          {SPARKS.map((spark, index) => (
-            <span key={index} className={styles.sparkBit} style={vars({ '--dx': `${spark.dx}px`, '--dy': `${spark.dy}px` })} />
-          ))}
-        </div>
-      );
     case 'dust':
       return (
         <div className={styles.point} style={position}>

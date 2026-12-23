@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { Stamp } from 'lucide-react';
-import { useId, useState, type CSSProperties, type ReactNode } from 'react';
-import type { CareerCatalogItem, PlayerLook } from '../../protocol/generated/views';
+import { useId, useState, type ReactNode } from 'react';
+import type { PlayerLook } from '../../protocol/generated/views';
 import { api } from '../connection';
 import { useI18n, useT, type MessageKey } from '../i18n';
 import { Art } from '../looks/Art';
@@ -11,29 +10,24 @@ import { clothOf, clothSwatch, MAT_CLOTHS, shadeOf, type MatCloth } from '../mat
 import { useSettings, type PlaySettings } from '../stores/settings';
 import { Button } from '../ui/Button';
 import { DEFAULT_SLEEVE } from '../ui/sleeves';
-import { catalogItem, catalogName, catalogOf, rarityOf, RARITY_COLORS, useCatalog, type CatalogKind } from '../ui/cosmeticsCatalog';
+import { catalogItem, catalogName, useCatalog } from '../ui/cosmeticsCatalog';
 import styles from './LooksSettings.module.css';
 
-type Section = 'sleeve' | 'table' | 'battlefield';
+type Section = 'sleeve' | 'table';
 
 const SECTIONS: { id: Section; label: MessageKey }[] = [
   { id: 'sleeve', label: 'settings.looks.sleeve' },
   { id: 'table', label: 'settings.looks.table' },
-  { id: 'battlefield', label: 'settings.looks.battlefield' },
 ];
 
-/**
- * Settings, Looks: every piece of the cosmetics catalog. Seat pieces are chosen for your side or for every opponent;
- * the table is one for everyone.
- */
+/** Settings, Looks: sleeves, for your side or for every opponent, and the table, one for everyone. */
 export function LooksSettings() {
   const t = useT();
   const [side, setSide] = useState<LookSide>('mine');
   const [section, setSection] = useState<Section>('sleeve');
   const look = useLooks((state) => state[side]);
-  const catalog = useCatalog();
   const choose = (patch: Partial<PlayerLook>) => useLooks.getState().choose(side, patch);
-  const shelf = { side, look, catalog, choose };
+  const shelf = { side, look, choose };
 
   return (
     <div className={styles.looks}>
@@ -66,7 +60,6 @@ export function LooksSettings() {
       <div id="looks-panel" role="tabpanel" aria-labelledby={`looks-tab-${section}`} className={styles.panel}>
         {section === 'sleeve' && <SleeveShelf {...shelf} />}
         {section === 'table' && <TableShelf />}
-        {section === 'battlefield' && <BattlefieldShelf {...shelf} />}
       </div>
     </div>
   );
@@ -75,26 +68,7 @@ export function LooksSettings() {
 interface ShelfProps {
   side: LookSide;
   look: PlayerLook;
-  catalog: readonly CareerCatalogItem[];
   choose(patch: Partial<PlayerLook>): void;
-}
-
-/** One catalog piece: its picture, name and rarity. */
-function Tile({ item, on, onPick, children }: { item: CareerCatalogItem; on: boolean; onPick(): void; children: ReactNode }) {
-  const locale = useI18n((state) => state.locale);
-  return (
-    <button
-      type="button"
-      role="radio"
-      aria-checked={on}
-      className={styles.tile}
-      style={{ '--rarity': RARITY_COLORS[rarityOf(item)] } as CSSProperties}
-      onClick={onPick}
-    >
-      <span className={styles.preview} aria-hidden="true">{children}</span>
-      <span className={styles.name}>{catalogName(item, locale)}</span>
-    </button>
-  );
 }
 
 /** "None" or "Default" at the head of a shelf. */
@@ -264,59 +238,3 @@ function MatCardForm() {
   );
 }
 
-const SPECKS = [[12, 8], [52, 10], [14, 33], [50, 32]];
-
-type BattlefieldKind = CatalogKind & ('arrow' | 'spark' | 'stamp');
-
-const BATTLEFIELD: { kind: BattlefieldKind; title: MessageKey }[] = [
-  { kind: 'arrow', title: 'settings.looks.arrow' },
-  { kind: 'spark', title: 'settings.looks.spark' },
-  { kind: 'stamp', title: 'settings.looks.stamp' },
-];
-
-function BattlefieldSample({ kind, item }: { kind: BattlefieldKind; item?: CareerCatalogItem }) {
-  const paint = item?.color ?? 'var(--ink-soft)';
-  if (kind === 'arrow') {
-    return (
-      <svg className={styles.sample} viewBox="0 0 64 40" aria-hidden="true">
-        <path d="M6 34C18 10 38 6 54 10" fill="none" stroke={paint} strokeWidth="4" strokeLinecap="round" />
-        <path d="M46 3l12 7-11 9" fill="none" stroke={paint} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    );
-  }
-  if (kind === 'spark') {
-    return (
-      <svg className={styles.sample} viewBox="0 0 64 40" aria-hidden="true">
-        {Array.from({ length: 8 }, (_, index) => {
-          const angle = (index / 8) * Math.PI * 2;
-          return <line key={index} x1={32 + 6 * Math.cos(angle)} y1={20 + 6 * Math.sin(angle)} x2={32 + 16 * Math.cos(angle)} y2={20 + 16 * Math.sin(angle)} stroke={paint} strokeWidth="2.5" strokeLinecap="round" />;
-        })}
-        {SPECKS.map(([x, y]) => <circle key={`${x}-${y}`} cx={x} cy={y} r="2" fill={paint} />)}
-      </svg>
-    );
-  }
-  const drawn = <Stamp size={32} aria-hidden="true" />;
-  return item?.id ? <Art kind="stamp" id={item.id} size={52} fallback={drawn} /> : drawn;
-}
-
-function BattlefieldShelf({ look, catalog, choose }: ShelfProps) {
-  const t = useT();
-  return (
-    <>
-      {BATTLEFIELD.map(({ kind, title }) => (
-        <Shelf key={kind} id={kind} title={t(title)}>
-          <div className={styles.tiles} role="radiogroup" aria-labelledby={`looks-${kind}`}>
-            <PlainTile on={!look[kind]} label={t('settings.looks.default')} onPick={() => choose({ [kind]: undefined })}>
-              <BattlefieldSample kind={kind} />
-            </PlainTile>
-            {catalogOf(kind, catalog).map((item) => (
-              <Tile key={item.id} item={item} on={look[kind] === item.id} onPick={() => choose({ [kind]: item.id })}>
-                <BattlefieldSample kind={kind} item={item} />
-              </Tile>
-            ))}
-          </div>
-        </Shelf>
-      ))}
-    </>
-  );
-}

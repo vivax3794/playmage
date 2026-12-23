@@ -25,8 +25,6 @@ import './matchMessages';
 import { useChoiceKeyboard } from './useChoiceKeyboard';
 import { useMatchUi } from './matchUi';
 import { useKeyboardHints } from './useKeyboardHints';
-import { stampArt } from './touches';
-import { usePaintedArt } from '../looks/art';
 import styles from './Overlays.module.css';
 
 /**
@@ -649,7 +647,7 @@ const END_GAME: Record<string, MessageKey> = { won: 'match.end.wonGame', lost: '
 const END_MATCH: Record<string, MessageKey> = { won: 'match.end.wonMatch', lost: 'match.end.lostMatch', draw: 'match.end.drawMatch' };
 
 /** The end of a game: who won, the match score, opponent deck(s), and where to go next. */
-export function GameOverOverlay({ message, endInfo, myName, onLeave, leaveLabel = 'Back to Play', onPlayAgain, onReview, onViewLog, rewards, stamps, opponentDecks }: {
+export function GameOverOverlay({ message, endInfo, myName, onLeave, leaveLabel = 'Back to Play', onPlayAgain, onReview, onViewLog, rewards, opponentDecks }: {
   message: string;
   endInfo: GameEndView | null;
   /** the player's name, to tell from the server's message who won when there is no end-of-game info */
@@ -663,13 +661,10 @@ export function GameOverOverlay({ message, endInfo, myName, onLeave, leaveLabel 
   onViewLog?(): void;
   /** what the game paid, once the server says (B277) */
   rewards?: ReactNode;
-  /** victory stamps (B300): yours, and the opponent's in a game against one; the winner's is pressed on the result */
-  stamps?: { mine: string | null; theirs: string | null };
   /** fallback map of non-human opponent seat name -> deck name when endInfo has not arrived yet (#416) */
   opponentDecks?: Record<string, string>;
 }) {
   const t = useT();
-  const paintedArt = usePaintedArt();
   const [inspectingBoard, setInspectingBoard] = useState(false);
 
   // Escape returns from board inspection back to the result overlay (unless a zone, card sheet, or log is open)
@@ -695,7 +690,6 @@ export function GameOverOverlay({ message, endInfo, myName, onLeave, leaveLabel 
     : result ? t(END_GAME[result]) : stripMarkup(endInfo?.gameInfo) || message;
   // why a match ended early ("Bob has quit the match.")
   const extra = stripMarkup(endInfo?.additionalInfo);
-  const stamp = !paintedArt ? null : result === 'won' ? stamps?.mine : result === 'lost' ? stamps?.theirs : null;
   const title = t(result ? END_TITLE[result] : 'match.end.over');
 
   // opponent AI deck name(s): server-authoritative GameEndView first, client fallback second (#416)
@@ -726,12 +720,9 @@ export function GameOverOverlay({ message, endInfo, myName, onLeave, leaveLabel 
   return (
     <div className={[styles.scrim, styles.endScrim].join(' ')} role="dialog" aria-modal="true" aria-labelledby="game-over-title">
       <div className={styles.center}>
-        <div className={styles.endHead}>
-          <h2 id="game-over-title" className={[styles.endTitle, result === 'won' ? styles.victory : result === 'lost' ? styles.defeat : ''].join(' ')}>
-            {title}
-          </h2>
-          {stamp && <VictoryStamp id={stamp} />}
-        </div>
+        <h2 id="game-over-title" className={[styles.endTitle, result === 'won' ? styles.victory : result === 'lost' ? styles.defeat : ''].join(' ')}>
+          {title}
+        </h2>
         <p className={styles.subtitle}>{line}</p>
         {deckLine && <p className={styles.opponentDeck}>{deckLine}</p>}
         {extra && <p className={styles.score}>{extra}</p>}
@@ -760,13 +751,6 @@ export function GameOverOverlay({ message, endInfo, myName, onLeave, leaveLabel 
       </div>
     </div>
   );
-}
-
-/** The winner's stamp, pressed onto the result a moment after it lands; a picture that fails to load just isn't there. */
-function VictoryStamp({ id }: { id: string }) {
-  const [failed, setFailed] = useState(false);
-  if (failed) return null;
-  return <img className={styles.victoryStamp} src={stampArt(id)} alt="" aria-hidden="true" draggable={false} onError={() => setFailed(true)} />;
 }
 
 /** A zone's cards laid out to read (graveyard, exile, revealed). */

@@ -55,6 +55,14 @@ export function shadeOf(cloth: MatCloth): MatCloth {
   return { ...cloth, id: `${cloth.id}-shade`, shades: cloth.shades.map((shade) => darken(shade, 0.35)) as MatCloth['shades'] };
 }
 
+/**
+ * The dye of the opponents' half of the table (MatchStage.module.css .theirCloth): the cloth's own shades, darkest at
+ * the edges like the stage's, so their cards read the same on it.
+ */
+export function theirClothBox(cloth: MatCloth): CSSProperties {
+  return { '--their-950': cloth.shades[0], '--their-700': cloth.shades[3] } as CSSProperties;
+}
+
 /** The cloth the opponents' half is dyed in, or null when it's the same as yours. */
 export function theirClothOf(choice: TheirCloth, mine: MatCloth): MatCloth | null {
   if (choice === 'same') return null;

@@ -101,8 +101,7 @@ import type { ManaAnswer } from '../../core/game/manaAnswers';
 import { isTriggerOrderPrompt } from '../../core/game/autoAnswer';
 import { myTriggers } from '../../core/game/triggerOrder';
 import { PermanentStack } from './PermanentStack';
-import { clothOf, clothStyle, matArtOf, theirClothOf } from './playmats';
-import { arrowTints, pairsOf, sparkColorOf, stampOf, theirClothBox } from './touches';
+import { clothOf, clothStyle, matArtOf, theirClothBox, theirClothOf } from './playmats';
 import { useCosmetics } from '../ui/cosmeticsCatalog';
 import { contrastingSleeve, opponentSleeve, useDefaultSleeve, useLooks } from '../looks/looks';
 import { PhaseLadder } from './PhaseLadder';
@@ -686,23 +685,6 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
   }, [catalog, matCloth, theirChoice]);
   const matStyle = clothStyle(myCloth);
   const tableArt = matArtOf(matArt, myCloth, sleeves.cover, matCard);
-  // what the players chose for the battlefield (touches.ts): arrow colors, hit sparks and stamps
-  const seated = useMemo(() => [board.me, ...board.opponents].filter((one): one is PlayerBoard => !!one), [board.me, board.opponents]);
-  const arrowTint = useMemo(() => {
-    void catalog;
-    return arrowTints(seated.map((one) => ({ look: lookOf(one.player), permanents: Object.keys(one.player.battlefield ?? {}) })));
-  }, [catalog, seated, lookOf]);
-  // keyed by text, so a new game view doesn't hand the effects and every card a new lookup (the catalog arriving
-  // changes the text)
-  const sparkKey = seated.map((one) => `${one.player.playerId}=${sparkColorOf(lookOf(one.player)) ?? ''}`).join(',');
-  const sparks = useMemo(() => pairsOf(sparkKey), [sparkKey]);
-  const stamps = useMemo(() => {
-    void catalog;
-    return {
-      mine: board.me?.isMe ? stampOf(lookOf(board.me.player)) : null,
-      theirs: board.opponents.length === 1 ? stampOf(lookOf(board.opponents[0].player)) : null,
-    };
-  }, [catalog, board.me, board.opponents, lookOf]);
 
   const [plateRef, plateRight] = useRightEdge();
 
@@ -898,8 +880,8 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
               />
             )}
             {defenders && (attackDrop.manualDefender || !(automation.attackPlayerByDefault && defaultDefender(defenders))) && <DefenderPicker attacker={attackerName} options={defenders} onPick={onClick} />}
-            <Vfx view={view} myPlayerId={myId} sparks={sparks} />
-            <Arrows sourceId={arrowSource} targetIds={arrowTargets} live={choosingTargets} attacks={attacks} leads={leads} tints={arrowTint} defenderColors={defenderColors} />
+            <Vfx view={view} myPlayerId={myId} />
+            <Arrows sourceId={arrowSource} targetIds={arrowTargets} live={choosingTargets} attacks={attacks} leads={leads} defenderColors={defenderColors} />
             <PlaneBanner view={view} playable={clickable} canAct={canAct && !awaitingServer} onRoll={onClick} />
             <SchemeBanner />
             <DieRollBanner />
@@ -1016,7 +998,6 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
                 // a rematch is only dealt against the computer; people go back to Tables
                 onPlayAgain={mode === 'play' && deckId && !eventId && vsAi ? playAgain : undefined}
                 onViewLog={() => useMatchUi.getState().toggleLog(true)}
-                stamps={stamps}
                 opponentDecks={vsAi && deckId ? playOpponentDecks : undefined}
               />
             )}
