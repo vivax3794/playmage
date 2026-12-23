@@ -13,11 +13,19 @@ const TYPES = [
   { value: 'other', label: 'Something else' },
 ] as const;
 
-/** Feedback for the server's staff: it lands in the admin console's Feedback inbox. */
+const TITLE_LENGTH = 60;
+
+/** The first line of the message, shortened: servers list feedback by title. */
+function feedbackTitle(text: string): string {
+  const line = text.split('\n', 1)[0].trim();
+  return line.length > TITLE_LENGTH ? `${line.slice(0, TITLE_LENGTH - 1)}…` : line;
+}
+
+/** Feedback for whoever runs the server: XMage stores it with the server's feedback. */
 export function FeedbackDialog({ open, onOpenChange }: { open: boolean; onOpenChange(open: boolean): void }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title="Send feedback" width="sm"
-      description="The server's staff read it. Say what you were doing; the page you are on and the app version are sent with it.">
+      description="It goes to whoever runs this server, not to Playmage's makers. Say what you were doing; the page you are on and the app version are sent with it.">
       {open && <FeedbackForm onDone={() => onOpenChange(false)} />}
     </Dialog>
   );
@@ -36,8 +44,9 @@ function FeedbackForm({ onDone }: { onDone(): void }) {
     try {
       const commitTag = APP_COMMIT && !APP_VERSION.includes(shortCommit(APP_COMMIT)) ? ` (${shortCommit(APP_COMMIT)})` : '';
       const context = `${window.location.pathname} · ${APP_VERSION}${commitTag}`;
-      await api.sendFeedback(useSession.getState().userName, '', type, message.trim(), context);
-      notify('Feedback sent', 'Thanks. The server’s staff will read it.');
+      const text = message.trim();
+      await api.sendFeedback(useSession.getState().userName, feedbackTitle(text), type, `${text}\n\n${context}`, null);
+      notify('Feedback sent', 'Thanks. Whoever runs this server will read it.');
       onDone();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : String(caught));
