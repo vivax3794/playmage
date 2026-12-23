@@ -42,9 +42,5 @@ export function commitUrl(commit: string, repo: string | null = SOURCE_REPO_URL)
   return repo ? `${repo}/commit/${commit}` : null;
 }
 
-/**
- * Where the site lives, for links people share (table invites, the deck bookmarklet). The page's own origin on the
- * web; the packaged app runs from https://localhost, so its build names the site (VITE_PUBLIC_ORIGIN).
- */
-export const PUBLIC_ORIGIN = (import.meta.env.VITE_PUBLIC_ORIGIN as string | undefined)?.trim().replace(/\/+$/, '')
-  || (typeof window === 'undefined' ? '' : window.location.origin);
+/** Where the site lives, for links people share (table invites, the deck bookmarklet). */
+export const PUBLIC_ORIGIN = typeof window === 'undefined' ? '' : window.location.origin;
