@@ -1,11 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
-import { Crown, Stamp } from 'lucide-react';
+import { Stamp } from 'lucide-react';
 import { useId, useState, type CSSProperties, type ReactNode } from 'react';
 import type { CareerCatalogItem, PlayerLook } from '../../protocol/generated/views';
 import { api } from '../connection';
 import { useI18n, useT, type MessageKey } from '../i18n';
 import { Art } from '../looks/Art';
-import { PlateFrame } from '../looks/PlateFrame';
 import { contrastingSleeve, useDefaultSleeve, useLooks, type LookSide } from '../looks/looks';
 import { SleevePicker } from '../looks/SleevePicker';
 import { clothOf, clothSwatch, MAT_CLOTHS, shadeOf, type MatCloth } from '../match/playmats';
@@ -15,11 +14,9 @@ import { DEFAULT_SLEEVE } from '../ui/sleeves';
 import { catalogItem, catalogName, catalogOf, rarityOf, RARITY_COLORS, useCatalog, type CatalogKind } from '../ui/cosmeticsCatalog';
 import styles from './LooksSettings.module.css';
 
-type Section = 'avatar' | 'frame' | 'sleeve' | 'table' | 'battlefield';
+type Section = 'sleeve' | 'table' | 'battlefield';
 
 const SECTIONS: { id: Section; label: MessageKey }[] = [
-  { id: 'avatar', label: 'settings.looks.avatar' },
-  { id: 'frame', label: 'settings.looks.frame' },
   { id: 'sleeve', label: 'settings.looks.sleeve' },
   { id: 'table', label: 'settings.looks.table' },
   { id: 'battlefield', label: 'settings.looks.battlefield' },
@@ -32,7 +29,7 @@ const SECTIONS: { id: Section; label: MessageKey }[] = [
 export function LooksSettings() {
   const t = useT();
   const [side, setSide] = useState<LookSide>('mine');
-  const [section, setSection] = useState<Section>('avatar');
+  const [section, setSection] = useState<Section>('sleeve');
   const look = useLooks((state) => state[side]);
   const catalog = useCatalog();
   const choose = (patch: Partial<PlayerLook>) => useLooks.getState().choose(side, patch);
@@ -67,8 +64,6 @@ export function LooksSettings() {
         ))}
       </div>
       <div id="looks-panel" role="tabpanel" aria-labelledby={`looks-tab-${section}`} className={styles.panel}>
-        {section === 'avatar' && <AvatarShelf {...shelf} />}
-        {section === 'frame' && <FrameShelf {...shelf} />}
         {section === 'sleeve' && <SleeveShelf {...shelf} />}
         {section === 'table' && <TableShelf />}
         {section === 'battlefield' && <BattlefieldShelf {...shelf} />}
@@ -119,74 +114,6 @@ function Shelf({ id, title, note, children }: { id: string; title?: string; note
       {note && <p className={styles.note}>{note}</p>}
       {children}
     </section>
-  );
-}
-
-/** A catalog avatar: its painting, or its drawn crest. */
-function AvatarPicture({ item }: { item: CareerCatalogItem | undefined }) {
-  const crest = item?.path ? (
-    <span className={styles.crest} style={{ '--crest-light': item.light ?? '#7a7466', '--crest-dark': item.dark ?? '#22201b' } as CSSProperties}>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d={item.path} />
-      </svg>
-    </span>
-  ) : <span className={styles.crest} aria-hidden="true" />;
-  return item?.id ? <Art kind="avatar" id={item.id} size={56} className={styles.avatar} fallback={crest} /> : crest;
-}
-
-function AvatarShelf({ look, catalog, choose }: ShelfProps) {
-  const t = useT();
-  return (
-    <Shelf id="avatar">
-      <div className={styles.tiles} role="radiogroup" aria-label={t('settings.looks.avatar')}>
-        <PlainTile on={!look.avatar} label={t('settings.looks.none')} onPick={() => choose({ avatar: undefined })}>
-          <AvatarPicture item={undefined} />
-        </PlainTile>
-        {catalogOf('avatar', catalog).map((item) => (
-          <Tile key={item.id} item={item} on={look.avatar === item.id} onPick={() => choose({ avatar: item.id })}>
-            <AvatarPicture item={item} />
-          </Tile>
-        ))}
-      </div>
-    </Shelf>
-  );
-}
-
-function FrameShelf({ look, catalog, choose }: ShelfProps) {
-  const t = useT();
-  const avatarItem = catalog.find((item) => item.kind === 'avatar' && item.id === look.avatar);
-  const avatar = <AvatarPicture item={avatarItem} />;
-  return (
-    <>
-      <Shelf id="frame" title={t('settings.looks.frame.plate')}>
-        <div className={styles.tiles} role="radiogroup" aria-labelledby="looks-frame">
-          <PlainTile on={!look.frame} label={t('settings.looks.none')} onPick={() => choose({ frame: undefined })}>{avatar}</PlainTile>
-          {catalogOf('frame', catalog).map((item) => (
-            <Tile key={item.id} item={item} on={look.frame === item.id} onPick={() => choose({ frame: item.id })}>
-              <PlateFrame frame={item.id}>{avatar}</PlateFrame>
-            </Tile>
-          ))}
-        </div>
-      </Shelf>
-      <Shelf id="cmdframe" title={t('settings.looks.frame.command')}>
-        <div className={styles.tiles} role="radiogroup" aria-labelledby="looks-cmdframe">
-          <PlainTile on={!look.commandFrame} label={t('settings.looks.default')} onPick={() => choose({ commandFrame: undefined })}>
-            <span className={styles.cmdPlain} aria-hidden="true"><Crown size={18} /></span>
-          </PlainTile>
-          {catalogOf('cmdframe', catalog).map((item) => (
-            <Tile key={item.id} item={item} on={look.commandFrame === item.id} onPick={() => choose({ commandFrame: item.id })}>
-              <span
-                className={styles.cmd}
-                style={{ '--cmd-ring': item.ring ?? '#e2c27a', '--cmd-accent': item.accent ?? '#9e7328' } as CSSProperties}
-                aria-hidden="true"
-              >
-                <Crown size={20} />
-              </span>
-            </Tile>
-          ))}
-        </div>
-      </Shelf>
-    </>
   );
 }
 

@@ -4,10 +4,7 @@ import { COMMANDER_DAMAGE_LETHAL } from '../../core/game/commander';
 import { POOL_MANA, poolId } from '../../core/game/payment';
 import { ROPE_SECONDS, ropeSecondsLeft, ropeVisible } from '../../core/game/rope';
 import { availableMana } from '../../core/game/availableMana';
-import type { PlayerLook, PlayerView } from '../../protocol/generated/views';
-import { Art } from '../looks/Art';
-import { PlateFrame } from '../looks/PlateFrame';
-import { useCatalogItem } from '../ui/cosmeticsCatalog';
+import type { PlayerView } from '../../protocol/generated/views';
 import { useT } from '../i18n';
 import './matchMessages';
 import { ManaCost } from '../ui/ManaCost';
@@ -49,8 +46,6 @@ export interface PlayerPlateProps {
   onHoverChange?(hovering: boolean): void;
   /** outside your range of influence: you can't affect this player, nor they you */
   outOfRange?: boolean;
-  /** the seat's look (looks/looks.ts): its avatar and plate frame */
-  look?: PlayerLook | null;
 }
 
 const ROPE_TICK_MS = 250;
@@ -138,7 +133,7 @@ function useOnBeat(value: number, id: string | undefined): number {
 /** A player's seat: who they are, their life, counters, floating mana and clock. */
 export function PlayerPlate({
   player, isMe, targetable, selected, deciding, sleeve, onClick, toPay, payable, onPay,
-  commanderDamage = [], compact = false, commanderDamageExpanded, onHoverChange, outOfRange = false, look,
+  commanderDamage = [], compact = false, commanderDamageExpanded, onHoverChange, outOfRange = false,
 }: PlayerPlateProps) {
   const t = useT();
   // the total changes when what changes it lands on the table (the swing connecting, the motes arriving), not before
@@ -187,14 +182,6 @@ export function PlayerPlate({
   // the player's sigil from their profile, or their initial
   const sigil = sigilOf(player.userData?.avatarId);
   const initial = (player.name ?? '?').slice(0, 1).toUpperCase();
-  // a look's avatar replaces the initial, with its drawn crest as the fallback
-  const avatar = useCatalogItem('avatar', look?.avatar);
-  const crest = avatar?.path ? { light: avatar.light ?? '#7a7466', dark: avatar.dark ?? '#22201b', path: avatar.path } : undefined;
-  const drawnAvatar = crest ? (
-    <svg className={styles.crest} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d={crest.path} />
-    </svg>
-  ) : <span aria-hidden="true">{sigil ? <SigilIcon sigil={sigil} size="1em" /> : initial}</span>;
 
   return (
     <div
@@ -228,20 +215,14 @@ export function PlayerPlate({
       data-object-id={player.playerId}
       data-player
     >
-      <PlateFrame frame={look?.frame}>
-        <div
-          className={styles.avatar}
-          style={crest ? ({ '--crest-light': crest.light, '--crest-dark': crest.dark } as CSSProperties) : undefined}
-          data-crest={crest ? '' : undefined}
-        >
-          {avatar?.id ? <Art kind="avatar" id={avatar.id} size={72} className={styles.avatarArt} fallback={drawnAvatar} /> : drawnAvatar}
-          {ticking && (
-            <svg className={styles.rope} viewBox="0 0 100 100" role="img" aria-label={`${Math.ceil(timeLeft)} seconds left`}>
-              <circle cx="50" cy="50" r="47" pathLength={ROPE_SECONDS} strokeDasharray={`${timeLeft} ${ROPE_SECONDS}`} />
-            </svg>
-          )}
-        </div>
-      </PlateFrame>
+      <div className={styles.avatar}>
+        <span aria-hidden="true">{sigil ? <SigilIcon sigil={sigil} size="1em" /> : initial}</span>
+        {ticking && (
+          <svg className={styles.rope} viewBox="0 0 100 100" role="img" aria-label={`${Math.ceil(timeLeft)} seconds left`}>
+            <circle cx="50" cy="50" r="47" pathLength={ROPE_SECONDS} strokeDasharray={`${timeLeft} ${ROPE_SECONDS}`} />
+          </svg>
+        )}
+      </div>
       <div className={styles.info}>
         <div className={styles.name}>
           {player.name}

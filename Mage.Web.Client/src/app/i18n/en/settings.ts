@@ -20,10 +20,6 @@ export default {
   'settings.looks.side.mine': 'Yours',
   'settings.looks.side.theirs': 'Opponents\'',
   'settings.looks.sections': 'Kinds of look',
-  'settings.looks.avatar': 'Avatar',
-  'settings.looks.frame': 'Frame',
-  'settings.looks.frame.plate': 'Plate frame',
-  'settings.looks.frame.command': 'Commander frame',
   'settings.looks.table': 'Table',
   'settings.looks.sleeve': 'Sleeve',
   'settings.looks.sleeve.mine': 'Your decks wear this sleeve unless you give one its own on the Decks screen.',
@@ -39,7 +35,6 @@ export default {
   'settings.looks.arrow': 'Attack arrow',
   'settings.looks.spark': 'Hit spark',
   'settings.looks.stamp': 'Result stamp',
-  'settings.looks.none': 'None',
   'settings.looks.default': 'Default',
 
   'settings.account.email': 'Email address',

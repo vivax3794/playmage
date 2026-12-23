@@ -5,7 +5,7 @@ import capsules from './data/capsule-cosmetics.json';
 
 /** The cosmetics catalog: every look the client can draw, with names, rarity and how each looks. */
 
-export type CatalogKind = 'avatar' | 'title' | 'frame' | 'cmdframe' | 'sleeve' | 'playmat' | 'pet' | 'emote' | 'arrow' | 'spark' | 'stamp';
+export type CatalogKind = 'sleeve' | 'playmat' | 'arrow' | 'spark' | 'stamp';
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'mythic';
 
 interface CatalogState {
@@ -62,16 +62,6 @@ export const RARITY_COLORS: Record<Rarity, string> = {
   rare: '#e2c27a',
   mythic: '#f08a4b',
 };
-
-/** The emote set and sticker of a sticker id. */
-export function stickerOf(id: string | undefined): { set: CareerCatalogItem; phrase: string; es?: string; free: boolean } | null {
-  if (!id) return null;
-  for (const set of catalogOf('emote')) {
-    const sticker = set.stickers?.find((one) => one.id === id);
-    if (sticker) return { set, phrase: sticker.phrase ?? id, es: sticker.es, free: !!set.free };
-  }
-  return null;
-}
 
 /** One item, re-rendering when the catalog arrives (components that draw a look). */
 export function useCatalogItem(kind: CatalogKind, id: string | undefined | null): CareerCatalogItem | undefined {

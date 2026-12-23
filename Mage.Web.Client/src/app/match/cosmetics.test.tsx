@@ -15,46 +15,11 @@ beforeEach(() => {
   useSettings.getState().update({ paintedArt: true });
 });
 
-function plate(isMe: boolean, look = { avatar: 'owl', frame: 'frame-bronze' }) {
-  return <PlayerPlate player={{ playerId: isMe ? 'me' : 'opponent', name: isMe ? 'Alice' : 'Bob' }} isMe={isMe} look={look} targetable={false} selected={false} deciding={false} onClick={() => undefined} />;
-}
-
 describe('battlefield cosmetics', () => {
-  test.each([true, false])('painted avatar and frame render for isMe=%s and fall back on image errors', (isMe) => {
-    const { container } = render(plate(isMe));
-    const avatar = container.querySelector('img[src="/career-art/avatar/owl.webp"]')!;
-    const frame = container.querySelector('img[src="/career-art/plate-frame/frame-bronze.webp"]')!;
-    expect(avatar).toBeTruthy();
-    expect(frame).toBeTruthy();
-    fireEvent.error(avatar);
-    fireEvent.error(frame);
-    expect(container.querySelectorAll('img').length).toBe(0);
-    expect(container.querySelector('[data-crest] svg path')).toBeTruthy();
-    expect(container.querySelector('[data-frame] > svg')).toBeTruthy();
-  });
-
-  test('Painted art off retains the crest and frame for both seats', () => {
-    useSettings.getState().update({ paintedArt: false });
-    const { container } = render(<>{plate(true)}{plate(false)}</>);
-    expect(container.querySelectorAll('img').length).toBe(0);
-    expect(container.querySelectorAll('[data-crest] svg path').length).toBe(2);
-    expect(container.querySelectorAll('[data-frame] > svg').length).toBe(2);
-  });
-
-  test('empty and unknown cosmetics keep the initial and do not draw a broken frame', () => {
-    const { container, rerender } = render(plate(true, { avatar: '', frame: '' }));
+  test('a seat shows its initial, with no painted avatar or frame', () => {
+    const { container } = render(<PlayerPlate player={{ playerId: 'me', name: 'Alice' }} isMe targetable={false} selected={false} deciding={false} onClick={() => undefined} />);
     expect(container.textContent).toContain('A');
-    rerender(plate(true, { avatar: 'unknown', frame: 'unknown' }));
     expect(container.querySelector('img')).toBeNull();
-    expect(container.querySelector('[data-frame]')).toBeNull();
-  });
-
-  test('a catalog arriving after the look draws the avatar and frame', () => {
-    setCatalog([]);
-    const { container } = render(plate(false));
-    expect(container.querySelector('img')).toBeNull();
-    act(() => { loadTestCatalog(); });
-    expect(container.querySelectorAll('img').length).toBe(2);
   });
 
   test("a catalog playmat's painting prints across the table, with the deck print as the missing-image and art-off fallback", () => {

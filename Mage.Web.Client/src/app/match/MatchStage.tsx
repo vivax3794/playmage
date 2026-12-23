@@ -741,7 +741,6 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
                 count={board.opponents.length}
                 fieldSlot={fieldSlotOf(opponent, index)}
                 sleeve={theirSleeves.get(opponent.player.playerId!) ?? sleeves.theirs}
-                look={lookOf(opponent.player)}
                 handCount={opponent.player.handCount ?? 0}
                 revealed={control && control.player.playerId === opponent.player.playerId
                   ? control.hand
@@ -772,7 +771,6 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
                     player={board.me.player}
                     isMe={board.me.isMe}
                     sleeve={sleeves.mine}
-                    look={lookOf(board.me.player)}
                     targetable={clickable.has(board.me.player.playerId!)}
                     selected={interaction.selected.has(board.me.player.playerId!)}
                     deciding={canAct && interaction.mode !== 'waiting'}
@@ -793,7 +791,6 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
                     clickable={canAct ? clickable : undefined}
                     onCast={onClick}
                     inHand={offZoneInHand}
-                    commandFrame={myLook?.commandFrame}
                   />
                 </div>
               </>
@@ -1123,9 +1120,8 @@ function Row({ groups, left, width, top, ideal, min, forward, label, flip, ...re
 }
 
 /** An opponent's half: their rows mirrored above the seam, their seat, piles and hidden hand. */
-function OpponentSide({ board, index, count, fieldSlot, sleeve, handCount, revealed, deciding, layout, commanders, commanderDamage, commanderDamageExpanded, outOfRange, look, ...row }: RowProps & {
+function OpponentSide({ board, index, count, fieldSlot, sleeve, handCount, revealed, deciding, layout, commanders, commanderDamage, commanderDamageExpanded, outOfRange, ...row }: RowProps & {
   layout: MatchLayout;
-  look: PlayerLook | undefined;
   board: PlayerBoard;
   index: number;
   count: number;
@@ -1168,18 +1164,17 @@ function OpponentSide({ board, index, count, fieldSlot, sleeve, handCount, revea
             commanderDamageExpanded={commanderDamageExpanded}
             onHoverChange={count > 1 ? onHoverDefender : undefined}
             outOfRange={outOfRange}
-            look={look}
           />
           {count > 1 && (
             <div className={styles.theirMini}>
-              <MiniPiles player={player} sleeve={sleeve} commanders={commanders} commandFrame={look?.commandFrame} />
+              <MiniPiles player={player} sleeve={sleeve} commanders={commanders} />
             </div>
           )}
         </div>
       )}
       {count === 1 && (
         <div className={styles.theirPiles} style={layout.theirPiles}>
-          <Piles player={player} sleeve={sleeve} isMe={false} commanders={commanders} commandFrame={look?.commandFrame} />
+          <Piles player={player} sleeve={sleeve} isMe={false} commanders={commanders} />
         </div>
       )}
       {place && fieldSlot && fieldSlot.count > 1 && !layout.tall && (
