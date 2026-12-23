@@ -1,8 +1,25 @@
 import { describe, expect, test } from 'vitest';
-import type { GameEventView } from '../../protocol/generated/views';
-import { eventVisuals } from './vfxEvents';
+import type { GameEventView, PermanentView } from '../../protocol/generated/views';
+import { eventVisuals, walkerOf } from './vfxEvents';
 
 const event = (fields: GameEventView): GameEventView => fields;
+
+describe('walkerOf', () => {
+  const liliana: PermanentView = { id: 'w1', name: 'Liliana of the Veil', controllerId: 'p1', cardTypes: ['PLANESWALKER'] };
+  const bears: PermanentView = { id: 'c1', name: 'Grizzly Bears', controllerId: 'p1', cardTypes: ['CREATURE'] };
+
+  test("finds the walker from the Java server's ability, named only Ability", () => {
+    const ability = { name: 'Ability', controllerId: 'p1', sourceCard: { id: 'w1', name: 'Liliana of the Veil' } };
+    expect(walkerOf(ability, [bears, liliana])).toBe(liliana);
+  });
+
+  test('finds it by name when the ability carries its source name, and never picks a non-walker', () => {
+    expect(walkerOf({ name: 'Liliana of the Veil', controllerId: 'p1' }, [liliana])).toBe(liliana);
+    expect(walkerOf({ name: 'Liliana of the Veil', controllerId: 'p2' }, [liliana])).toBeUndefined();
+    const bearsAbility = { name: 'Ability', controllerId: 'p1', sourceCard: { id: 'c1' } };
+    expect(walkerOf(bearsAbility, [bears])).toBeUndefined();
+  });
+});
 
 describe('eventVisuals', () => {
   test('damage adds up per target, and a creature that died still gets its number', () => {

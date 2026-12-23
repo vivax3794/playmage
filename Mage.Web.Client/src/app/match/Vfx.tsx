@@ -1,13 +1,10 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { CardView, CombatGroupView, GameView, PermanentView } from '../../protocol/generated/views';
 import { useSettings } from '../stores/settings';
-import { resolvedCasts } from './cardVfx';
 import { holdFlight, landingIn, lastPlacement, motionAllowed, standIn } from './flip';
-import { BLOCKING, BOLT_MS, noteBeats, signatureImpact } from './beats';
+import { BLOCKING, BOLT_MS, noteBeats } from './beats';
 import { cardKey } from './boardModel';
-import { SignatureVfx } from './SignatureVfx';
-import { lifetimeOf, type Point, type SignatureEffect } from './signatureShapes';
-import { eventVisuals } from './vfxEvents';
+import { eventVisuals, walkerOf } from './vfxEvents';
 import { fighterOf } from '../../core/game/combatPreview';
 import { combatSide, hitWeight, stableDefender, strikesFromCombat, strikesFromEvents, WEIGHT_RANK, type HitWeight, type Strike } from '../../core/game/combatStrikes';
 import { flightOffset, recoil, shake, swing, TABLE_SHAKE, thump } from './combatMotion';
@@ -29,15 +26,15 @@ import styles from './Vfx.module.css';
  * when the swing connects. With fancy combat effects (the default) a hit is weighed by its damage: a big one winds up,
  * holds on contact, knocks its target back and shakes the table, and the keywords show what they did (a slash for
  * first strike, a dark mark for deathtouch, motes of life for lifelink). The board gets heavier landings for big
- * creatures, puffs for tokens, counters popping onto cards and beams for planeswalker abilities.
- *
- * The spells and abilities people play most also get an effect of their own when they resolve (cardVfx.ts,
- * SignatureVfx.tsx): lightning for Lightning Bolt, a glyph for Counterspell, a sweep of light for Wrath of God. The
- * Spell effects setting chooses those, only the plain effects, or no spell effects at all.
+ * creatures, puffs for tokens, counters popping onto cards and beams for planeswalker abilities. The Spell effects
+ * setting turns off the burst where spells resolve, the bolts of noncombat damage and the planeswalker beams.
  */
 
-/** at most this many signature effects play at once: a storm turn shouldn't bury the board */
-const MAX_SIGNATURES = 4;
+interface Point {
+  x: number;
+  y: number;
+}
+
 /** attackers swing one after another, this far apart, up to MAX_STAGGER of them; the rest swing with the last */
 const STAGGER = 70;
 const MAX_STAGGER = 6;
@@ -125,10 +122,9 @@ export function Vfx({ view, myPlayerId, sparks }: {
   sparks?: ReadonlyMap<string, string>;
 }) {
   const [effects, setEffects] = useState<Effect[]>([]);
-  const [signatures, setSignatures] = useState<SignatureEffect[]>([]);
-  const cardEffects = useSettings((state) => state.settings.cardEffects);
+  const spellEffects = useSettings((state) => state.settings.spellEffects);
   const fancy = useSettings((state) => state.settings.combatFx) !== 'simple';
-  // where each stack object was drawn on the last view: a resolved spell's effect starts there
+  // where each stack object was drawn on the last view: a beam aimed at a spell lands there
   const stackSpots = useRef(new Map<string, Point>());
   // where each permanent stood on the last view: a creature that dies from a hit is struck where it stood (the card's
   // last placement already is its graveyard pile, where it flies)
@@ -238,43 +234,13 @@ export function Vfx({ view, myPlayerId, sparks }: {
       const placement = lastPlacement(now.permanents.get(id)?.cardId ?? before.permanents.get(id)?.cardId ?? id) ?? lastPlacement(id);
       return placement ? { x: placement.x + placement.width / 2, y: placement.y + placement.height / 2 } : null;
     };
-    // signature effects of the spells and abilities that resolved
-    const casts = cardEffects === 'signature'
-      ? resolvedCasts(before.stackCards, now.stack, view.events, new Set(before.permanents.keys())).slice(0, MAX_SIGNATURES)
-      : [];
-    const signed = new Set(casts.map((cast) => cast.id));
-    const spawnedSignatures: SignatureEffect[] = [];
-    let quake = 0;
     // when this view's blocking playback is over (beats.ts BLOCKING): the next view, and the result screen, wait for it
     let settle = 0;
     const block = (ms: number) => {
       settle = Math.max(settle, ms);
     };
-    for (const cast of casts) {
-      const from = stackSpots.current.get(cast.id) ?? matchLayout(stage).stackPoint;
-      const caster = cast.controllerId ? pointOf(cast.controllerId) : null;
-      const hit = new Set(cast.targets);
-      // what it damaged counts as hit, targeted or not (a Lava Spike's player, a Fiery Confluence's creatures)
-      for (const event of view.events ?? []) {
-        if (event.kind === 'DAMAGE' && event.targetId && (event.sourceId === cast.id || event.sourceId === before.stackCards.get(cast.id)?.cardId)) hit.add(event.targetId);
-      }
-      const targets = [...hit].map((id) => (before.stack.has(id) ? stackSpots.current.get(id) ?? null : pointOf(id))).filter((point): point is Point => !!point);
-      const spills = [...cast.milled].map(([player, count]) => ({ at: pointOf(player), count })).filter((spill): spill is { at: Point; count: number } => !!spill.at);
-      spawnedSignatures.push({ key: nextKey.current++, fx: cast.signature.fx, ink: cast.signature.ink, big: !!cast.signature.big, from, caster, targets, spills, width: stage.width, height: stage.height });
-      if (cast.signature.big) quake = Math.max(quake, 6);
-    }
-    const plainSpells = cardEffects !== 'off';
-    // when a resolving spell's effect reaches each card or player it hit: its number and shake wait for it
+    // when a bolt of noncombat damage reaches each card or player it hit: its number and shake wait for it
     const spellHitAt = new Map<string, number>();
-    for (const cast of casts) {
-      const impact = signatureImpact(cast.signature.fx);
-      const reached = new Set(cast.targets);
-      for (const event of view.events ?? []) {
-        if (event.kind === 'DAMAGE' && event.targetId && (event.sourceId === cast.id || event.sourceId === before.stackCards.get(cast.id)?.cardId)) reached.add(event.targetId);
-      }
-      for (const id of reached) spellHitAt.set(id, Math.max(spellHitAt.get(id) ?? 0, impact));
-      if (reached.size > 0) block(impact + BLOCKING.afterHit);
-    }
 
     // --- combat: strike by strike ------------------------------------------------------------------------------
     const combatNow = combatSide(now.combat);
@@ -406,7 +372,7 @@ export function Vfx({ view, myPlayerId, sparks }: {
       const visuals = eventVisuals(view.events);
       // a bolt flies first: what it hits takes the number and the shake when it arrives
       for (const bolt of visuals.bolts) {
-        if (!plainSpells || signed.has(bolt.from) || [...signed].some((id) => before.stackCards.get(id)?.cardId === bolt.from)) continue;
+        if (!spellEffects) continue;
         const from = pointOf(bolt.from);
         const to = pointOf(bolt.to);
         if (!from || !to) continue;
@@ -555,14 +521,14 @@ export function Vfx({ view, myPlayerId, sparks }: {
     noteBeats(view, { impact: hits.length > 0 ? Math.min(...hits) : 0, land: landAt, settle, changes });
 
     // spells and abilities resolving
-    const departed = [...before.stack].filter((id) => !now.stack.has(id) && !signed.has(id));
-    if (plainSpells && departed.length > 0) add({ kind: 'resolve', ...matchLayout(stage).stackPoint });
+    const departed = [...before.stack].filter((id) => !now.stack.has(id));
+    if (spellEffects && departed.length > 0) add({ kind: 'resolve', ...matchLayout(stage).stackPoint });
     // a planeswalker's ability resolving: a beam from the walker to what it targeted
-    if (fancy) {
+    if (spellEffects && fancy) {
       for (const id of departed) {
         const ability = before.stackCards.get(id);
         if (!ability?.mageObjectType?.startsWith('ABILITY') || !(ability.targets ?? []).length) continue;
-        const walker = [...before.permanents.values()].find((permanent) => permanent.name === ability.name && permanent.controllerId === ability.controllerId && (permanent.cardTypes ?? []).includes('PLANESWALKER'));
+        const walker = walkerOf(ability, before.permanents.values());
         const from = walker ? pointOf(walker.id!) : null;
         if (!from) continue;
         for (const target of ability.targets ?? []) {
@@ -607,21 +573,13 @@ export function Vfx({ view, myPlayerId, sparks }: {
     requestAnimationFrame(() => {
       if (spawned.length > 0) show(spawned);
       if (flush) setHurt((value) => value + 1);
-      if (spawnedSignatures.length > 0) {
-        setSignatures((current) => [...current, ...spawnedSignatures]);
-        for (const effect of spawnedSignatures) {
-          after(lifetimeOf(effect), () => setSignatures((current) => current.filter((item) => item.key !== effect.key)));
-        }
-      }
-      if (quake > 0) shake(stage.element, quake, 0, true);
       measureStack();
     });
-  }, [view, center, stage, myPlayerId, cardEffects, fancy]);
+  }, [view, center, stage, myPlayerId, spellEffects, fancy]);
 
   return (
     <div className={styles.layer} aria-hidden="true">
       {effects.map((effect) => <EffectView key={effect.key} effect={effect} />)}
-      <SignatureVfx effects={signatures} />
       {hurt > 0 && <div key={hurt} className={styles.hurt} />}
       <TriggerSignals view={view} />
     </div>

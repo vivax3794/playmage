@@ -63,8 +63,6 @@ export interface PlaySettings {
   autoDismissReveals: boolean;
   /** battlefield cards are drawn smaller, so big boards stay roomy (local only) */
   compactBoard: boolean;
-  /** other players' quick emotes and emote bubbles stay hidden; your own still show (local only) */
-  muteEmotes: boolean;
   /** pick the only legal target automatically (0 off, 1 when obvious, 2 always) */
   autoTargetLevel: 0 | 1 | 2;
   /** where the game stops to give you priority */
@@ -73,9 +71,9 @@ export interface PlaySettings {
   combatStops: TurnCombatStops;
   /** card motion: placed, flown between zones */
   animations: boolean;
-  /** spells resolving: signature effects for the cards people play most (cardVfx.ts), only the plain effects, or none
-   * (damage numbers stay; local only) */
-  cardEffects: 'signature' | 'simple' | 'off';
+  /** spells resolving: the burst on the stack, bolts of noncombat damage and planeswalker beams (damage numbers stay;
+   * local only) */
+  spellEffects: boolean;
   /** combat: weighted hits with recoil, keyword effects and heavier landings, or the plain lunges (#413; local only) */
   combatFx: 'fancy' | 'simple';
   /** opponents may ask to see your hand */
@@ -128,12 +126,6 @@ export interface PlaySettings {
   matchSize: MatchSize;
   /** playing vs AI: pause on AI spells, resolutions and combat declarations in seconds (0 = instant, up to 5s in 0.5s steps; local only) */
   aiActionDelay: number;
-  /** Career: the player chose to try it (local only; a server Career profile counts too) */
-  careerOptIn: boolean;
-  /** Career: the menu music on Career's screens (synthesized, local only) */
-  careerMusic: boolean;
-  /** Career: the music's volume, 0 to 1, under the master volume (local only) */
-  musicVolume: number;
   /** painted art (generated with an image model: icons, avatars, crests, sleeves, playmat prints) instead of the
    * drawn SVG and CSS art (local only) */
   paintedArt: boolean;
@@ -187,10 +179,9 @@ export const DEFAULT_SETTINGS: PlaySettings = {
   ladderBothTurns: true,
   autoDismissReveals: true,
   compactBoard: false,
-  muteEmotes: false,
   autoTargetLevel: 1,
   animations: true,
-  cardEffects: 'signature',
+  spellEffects: true,
   combatFx: 'fancy',
   allowHandRequests: true,
   autoPass: true,
@@ -217,9 +208,6 @@ export const DEFAULT_SETTINGS: PlaySettings = {
   hoverZoom: true,
   matchSize: 'fit',
   aiActionDelay: 0,
-  careerOptIn: false,
-  careerMusic: true,
-  musicVolume: 0.5,
   paintedArt: true,
   cardBack: DEFAULT_CARD_BACK,
   stops: {

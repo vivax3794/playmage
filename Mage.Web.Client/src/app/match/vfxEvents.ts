@@ -1,4 +1,4 @@
-import type { GameEventView } from '../../protocol/generated/views';
+import type { CardView, GameEventView, PermanentView, StackAbilityView } from '../../protocol/generated/views';
 
 /** What one batch of game events shows on the board: numbers thrown off cards and players, and bolts. */
 export interface EventVisuals {
@@ -62,4 +62,19 @@ export function eventVisuals(events: readonly GameEventView[]): EventVisuals {
     if (rest > 0) visuals.drained.set(player, rest);
   }
   return visuals;
+}
+
+/**
+ * The planeswalker a resolving ability came from. The Java server names every ability "Ability" and carries its source
+ * in `sourceCard`; the name only matches on servers that give the ability its source's name.
+ */
+export function walkerOf<T extends PermanentView>(ability: CardView, permanents: Iterable<T>): T | undefined {
+  const source = (ability as StackAbilityView).sourceCard;
+  const ids = new Set([source?.id, ability.cardId].filter((id): id is string => !!id));
+  const name = source?.name ?? ability.name;
+  for (const permanent of permanents) {
+    if (!(permanent.cardTypes ?? []).includes('PLANESWALKER')) continue;
+    if (ids.has(permanent.id!) || (permanent.name === name && permanent.controllerId === ability.controllerId)) return permanent;
+  }
+  return undefined;
 }

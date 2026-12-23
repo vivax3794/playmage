@@ -173,18 +173,8 @@ export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
           <Row label={t('settings.hideStarterDecks')} detail={t('settings.hideStarterDecks.detail')}>{toggle('hideStarterDecks')}</Row>
           <Row label={t('settings.ladderBothTurns')} detail={t('settings.ladderBothTurns.detail')}>{toggle('ladderBothTurns')}</Row>
           <Row label={t('settings.motion')} detail={t('settings.motion.detail')}>{toggle('animations')}</Row>
-          <Row label={t('settings.cardEffects')} detail={t('settings.cardEffects.detail')}>
-            <select
-              className={styles.select}
-              value={settings.animations ? settings.cardEffects : 'off'}
-              disabled={!settings.animations}
-              aria-label={t('settings.cardEffects')}
-              onChange={(event) => update({ cardEffects: event.target.value as PlaySettings['cardEffects'] })}
-            >
-              <option value="signature">{t('settings.cardEffects.signature')}</option>
-              <option value="simple">{t('settings.cardEffects.simple')}</option>
-              <option value="off">{t('settings.cardEffects.off')}</option>
-            </select>
+          <Row label={t('settings.spellEffects')} detail={t('settings.spellEffects.detail')}>
+            <Switch checked={settings.animations && settings.spellEffects} disabled={!settings.animations} onChange={(value) => update({ spellEffects: value })} />
           </Row>
           <Row label={t('settings.combatFx')} detail={t('settings.combatFx.detail')}>
             <select
@@ -215,7 +205,6 @@ export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
           </Row>
           <Row label={t('settings.autoDismissReveals')} detail={t('settings.autoDismissReveals.detail')}>{toggle('autoDismissReveals')}</Row>
           <Row label={t('settings.compactBoard')} detail={t('settings.compactBoard.detail')}>{toggle('compactBoard')}</Row>
-          <Row label={t('settings.muteEmotes')} detail={t('settings.muteEmotes.detail')}>{toggle('muteEmotes')}</Row>
           <Row label={t('settings.paintedArt')} detail={t('settings.paintedArt.detail')}>{toggle('paintedArt')}</Row>
         </Tabs.Content>
 

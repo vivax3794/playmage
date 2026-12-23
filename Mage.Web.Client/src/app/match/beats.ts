@@ -1,6 +1,5 @@
 import type { CombatGroupView, GameView } from '../../protocol/generated/views';
 import { MAX_HOLD_MS, type Stage } from '../../core/game/pacing';
-import type { Primitive } from './cardVfx';
 
 /**
  * The timeline of each game view the table draws, so everything that view changes happens in order. Vfx.tsx plays a
@@ -19,16 +18,9 @@ import type { Primitive } from './cardVfx';
 /** a plain bolt of noncombat damage flying to what it hits */
 export const BOLT_MS = 480;
 
-/** when each signature effect reaches what it hits (SignatureVfx.tsx); the rest hit as they start */
-const SIGNATURE_IMPACT: Partial<Record<Primitive, number>> = { lightning: 60, fire: 420, counter: 420, tendrils: 450, claws: 120 };
-
-export function signatureImpact(fx: Primitive): number {
-  return SIGNATURE_IMPACT[fx] ?? 0;
-}
-
 /**
  * The blocking policy: how long after each moment the next view waits.
- * - a hit (a swing connecting, a bolt or signature effect arriving): its splash and recoil read before anything moves on
+ * - a hit (a swing connecting, a bolt arriving): its splash and recoil read before anything moves on
  * - the end of each swing: the creature back in its place
  * - a player brought to 0 or less: the lethal moment holds, so the result screen comes after it
  * Not blocking: cards flying between zones, damage numbers floating away, dissolves, rings, counters, beams.

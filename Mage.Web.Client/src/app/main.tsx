@@ -66,8 +66,6 @@ const router = createBrowserRouter([
   // credits and legal notices, readable before signing in
   { path: '/about', lazy: () => import('./screens/AboutScreen').then((m) => ({ Component: m.AboutScreen })) },
   { path: '/changes', lazy: () => import('./screens/ChangesScreen').then((m) => ({ Component: m.ChangesScreen })) },
-  // dev builds only: every signature effect on a mock table (#226)
-  ...(import.meta.env.DEV ? [{ path: '/dev/vfx', lazy: () => import('./dev/VfxGallery').then((m) => ({ Component: m.VfxGallery })) }] : []),
   // dev builds only: combat and board effects on a scripted match (#413)
   ...(import.meta.env.DEV ? [{ path: '/dev/combat', lazy: () => import('./dev/CombatScene').then((m) => ({ Component: m.CombatScene })) }] : []),
   // dev builds only: permanents changed from their printing, on a still board
