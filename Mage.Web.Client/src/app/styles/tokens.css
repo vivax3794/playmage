@@ -45,7 +45,7 @@
   /* positive outcomes (victory, legal) */
   --sage: #8fc19a;
 
-  /* Career's metals: coins and rare finds in brass, mythic finds in copper; rewards, never decisions */
+  /* brass for rules terms, copper for the match's placement hints; never on buttons (DESIGN.md, Colors) */
   --brass: #d6b36a;
   --brass-ink: #e8cf8f;
   --brass-rgb: 214 179 106;

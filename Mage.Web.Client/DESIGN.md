@@ -212,7 +212,9 @@ A monochrome green-and-ivory world with a single hot accent and two quiet semant
 ### Secondary
 - **Oxblood** (`oxblood`, `oxblood-ink`, `danger-text`): damage, attack declarations, destructive buttons, field errors, the error toast.
 - **Sage** (`sage`): positive outcomes only (legal deck, victory scores).
-- **Brass and Copper** (`brass`, `brass-ink`, `copper`, `copper-ink`): Career's reward metals, nowhere else. Brass is what you earned (coins, XP, rares, achievements, a won verdict); copper is the rarest (mythics, level rewards). Never on a button, never for focus or selection.
+- **Brass** (`brass`, `brass-ink`): rules terms, the keywords in rules text that explain themselves on hover, and the kind label on an ability card.
+- **Copper** (`copper`, `copper-ink`): the match's hints about where something goes: the lands auto-pay would tap for the hovered hand card, where a held card would land when arranging, the count on a group of identical cards there.
+- Neither goes on a button, or marks focus or selection.
 
 ### Neutral
 - **Neoprene** (`mat-950` to `mat-600`): the ground. `mat-800` is the app body, `mat-700` the dialog stock, `mat-600` toasts and card-back weave, `mat-900`/`mat-950` the match frame vignette and dark wells. `mat-400` is text selection.
@@ -248,11 +250,9 @@ A monochrome green-and-ivory world with a single hot accent and two quiet semant
 
 ## Layout
 
-App screens sit inside the stitched edge (10px inset) under a thin printed rail: product mark left, Play / Decks / Events / Tables as printed nav labels, settings and profile right. Spacing is a 4px grid (`spacing.1` to `spacing.8`); zones pad 16px, dialogs 24px, gaps between zones 12 to 24px.
+App screens sit inside the stitched edge (10px inset) under a thin printed rail: product mark left, Tables / Decks / Events / History as printed nav labels, settings and the account right. Spacing is a 4px grid (`spacing.1` to `spacing.8`); zones pad 16px, dialogs 24px, gaps between zones 12 to 24px.
 
-The Play screen is the reference composition: deck roster column left, selected deck art printed full-bleed in the right two thirds, the PLAY zone over it with the amber button at its lower right as the largest control.
-
-Desktop first from 1280x720. Two breakpoints exist: 1200px (Home, Tables and the deck builder's binder slim down: narrower roster, smaller binder cards) and 860px (Login). The deck builder sizes itself by container queries instead: its panel and binder rearrange by their own width and height, which the player sets. The match never reflows: it scales the 1920x1080 stage with `min(width/1920, height/1080)` and letterboxes into the mat vignette.
+Desktop first from 1280x720. Two breakpoints exist: 1200px (Tables and the deck builder's binder slim down: narrower roster, smaller binder cards) and 860px (Login). The deck builder sizes itself by container queries instead: its panel and binder rearrange by their own width and height, which the player sets. The match never reflows: it scales the 1920x1080 stage with `min(width/1920, height/1080)` and letterboxes into the mat vignette.
 
 Layers: mat 0, board 10, rail and stitch 40, overlays 100, dialogs 200, toasts 300.
 
@@ -328,9 +328,9 @@ A card that didn't match the card database: an amber-tinted plate with an amber 
 While a deck file, link or list is dragged over a shelf, the zone's printed outline thickens to 2px `ink-strong` and a dark plate says what will happen ("Drop a deck file, link or list"). A deck that has just arrived slides down onto the shelf over 620ms.
 
 ### Deck Builder
-The binder (every card, or a Career pool) and the deck, with the layout in the player's hands and remembered per browser (`decks/builderPrefs.ts`).
+The binder (every card) and the deck, with the layout in the player's hands and remembered per browser (`decks/builderPrefs.ts`).
 - **Split** (default): binder left, deck panel right, and between them a seam: a 4px `ink-ghost` grip that grows and brightens on hover and focus (`role="separator"`, arrow keys, Shift for big steps, Enter or double-click to reset). The panel runs from 300px to whatever leaves the binder 340px.
-- **Deck first**: the deck panel takes the page and the binder becomes a held sheet (mat-700 stock with grain, `ink-faint` outline, held shadow) that slides in over the deck's left 58% on Add cards or `/`, and slides away on Done or Escape. It is positioned inside the page, not fixed, so it works inside Career's transformed shell. A phone keeps its one-pane switch.
+- **Deck first**: the deck panel takes the page and the binder becomes a held sheet (mat-700 stock with grain, `ink-faint` outline, held shadow) that slides in over the deck's left 58% on Add cards or `/`, and slides away on Done or Escape. A phone keeps its one-pane switch.
 - **Panel**: a filled zone that reads by its own size. Narrow: name, then format, count, legality and Saved on one line; zone tabs (Deck, Sideboard or Command zone, Maybe) and the view controls; the cards; then Curve and Basic lands as sections that fold (chevron, Label Print title, a one-line summary when folded), pinned under the cards when the panel is at least 720px tall. Wide (720px and up): the name and its standing share a line and the sections move to a 264px sticky rail beside the cards. The footer is a back chevron, Export, a More menu (lists, Numbers, Sideboard plans, Token art, Cover) and the one amber Play.
 - **Views**: List (names in groups, flowing into columns as the panel widens), Stacks (each group a column of placed cards overlapping to their name bars, a copies tab hanging off the left edge; grouped by mana value the columns run left to right as a curve), Grid (whole cards; each group asks for a row as wide as its cards). Group by type, the player's categories, mana value, color, rarity or nothing; sort by mana value or name; card size by a slider.
 - **A card in the deck**: click for one more, right-click (or `-`) for one less, its More menu to move it between zones, file it in a category, change printing, look closer or take it out. Cards drag onto zone tabs (move) and, grouped by category, onto a group (file); binder cards drag onto the deck. A held card's target gets the 2px `ink-strong` outline of a Drop Target.
@@ -338,44 +338,6 @@ The binder (every card, or a Career pool) and the deck, with the layout in the p
 
 ### Mat Print (signature)
 The selected deck's art printed into the mat in three separations (shadow, light, key) under a mat-green dye and a 4px halftone, masked to fade into the plain mat. Selecting a deck re-prints it: separations slide into register over 620ms.
-
-## Career: game mode
-
-Career is the same playmat with the house lights down: a single-player game mode, not a set of web pages. Everything above still holds; this section adds what a game screen needs.
-
-### Shell and HUD
-Every `/career` route renders inside `CareerShell`: full bleed, the app's header gone. The ground is a Mat Print of the card in front of the player (the next opponent, the chapter's boss, the result's opponent), vignetted toward `void` at the top and bottom. A HUD strip runs across the top: back (Escape does the same), "Career" and the screen's name in Plate caps, the wallet (coins counting up when they change, rare and mythic wildcards, packs to open), the music toggle, settings, and the Level Medallion: the avatar in a brass XP ring with the level on a badge. The hub's backdrop turns through the next duel and the modes' art every nine seconds; still, it stays on the first.
-
-### Portrait Card
-An opponent is their signature card: the art crop in a frame (cover from Career content, or the highest-rarity, highest-cost card of their deck), a name plate in Plate caps with colour pips, and a foot for wins and pay. Sizes sm / md / lg through `--portrait-w`. Locked frames are sealed (dimmed, lock seal); a boss gets a crown; the next one is selected in ink. Until the art loads, the drawn portrait stands in.
-
-### Scenes
-- **Hub**: the next duel as a large portrait with one amber Play, nine mode tiles of placed art (state on each: next node, run record, packs waiting), quests and the weekly goal at the side.
-- **Ladder**: tiers stacked from the champions down, each a numbered rung and a row of portraits; a sealed tier shows the wins still needed as pips.
-- **Versus**: you left, the opponent right, sliding in; VS stamps between them; stakes as brass chips; their opening line; one amber Fight that stays busy while the table is set.
-- **Results**: the verdict stamped over the opponent's frame (brass for victory, ink for defeat) and their last word, then coins count up, the XP bar sweeps level by level, quests tick in, prizes deal in as brass-edged cards. Every beat skips on Skip, Space or Enter.
-- **Pack**: full screen. The sealed wrapper (its hue from the set code, never the card art) tears in two, the cards deal in face down and turn one by one; rares glow brass, mythics copper with a jolt of the table. Reveal all and the summary close it.
-- **Binder**: a shelf of set spines with completion, and the open set two pages at a time, nine pockets each. Owned cards sit in pockets with playset pips; the rest are dashed outlines with number and name. Cards new since the last look catch a brass shine once and keep a NEW tag for the visit.
-- **Campaign**: the chapter's path with the boss at its end, the boss's art behind it; each duel's opponent speaks in a speech card (before the duel, then the parting word once it's won).
-- **Ceremonies**: a new tier, chapter, shop set or achievement gets one full-screen moment the first time (art or crest, kicker, title, one line, Continue). They queue and never repeat.
-- **Capsule machine**: a painted object placed on the mat (oxblood enamel, brass, a glass globe; art/cabinet.mjs), not a drawing. Its capsules are live in the globe: they settle, jump when the glass is tapped, and tumble while the crank wheel turns, one click a notch. One falls through, bounces down the chute and comes up to the middle of the screen, where the player prises it open. Escalation is by what it holds: an ordinary capsule rocks now and then and opens with a thread of light; one that finishes a set leaks its colour at the seam, can't keep still, holds the light a beat and shakes the screen; one that finishes the machine does all of it in gold. Reduced motion lays the heap still and lands every beat at once.
-
-### Motion
-One kit (`career/motion.ts`, `motion.module.css`): deal (staggered rise, capped at ten steps), scene (a screen rises 12px and settles), stamp (lands large and settles), pulse (an ivory breath, three times), count-up, and sequences of beats. No move blocks input for more than 1.2s, everything long can be skipped, and reduced motion or the animations setting turns every move into a plain appearance.
-
-### Sound and music
-Career cues are synthesized like the match's: tap, whoosh, coin and coins, XP, level-up, unlock, tear, flip, rare, mythic, versus, win, loss. A generative pad (Am, F, C, G with pentatonic bells) plays while Career is open and no game is, under its own toggle and volume in Settings, never louder than the effects.
-
-### Voices
-Each Career opponent has five lines in Career content (intro, big play, low life, win, lose). In a Career game they appear as the opponent's speech bubble, each at most once; muting the opponent hides them; free play never has them.
-
-### Navigation
-Arrow keys move a visible ink focus between anything marked `data-nav`, Enter takes it, Escape goes back. A gamepad does the same: d-pad or stick to move, A to take, B to go back.
-
-### Named Rules
-**The Reward Metal Rule.** Brass and copper are for what the player got, never for what they must decide. The decision on a Career screen is still the one amber button.
-
-**The Skippable Rule.** Every Career animation can be skipped or is shorter than a beat; nothing makes the player wait to play.
 
 ## Do's and Don'ts
 
@@ -386,7 +348,6 @@ Arrow keys move a visible ink focus between anything marked `data-nav`, Enter ta
 - **Do** keep the stitched edge and mat grain on every top-level screen.
 - **Do** set match HUD type in stage pixels at 21px or larger.
 - **Do** use placed / lifted / held shadows only for objects on the mat, and keep printed ink flat.
-- **Do** show Career opponents by their card's art in a Portrait Card, and let every Career sequence be skipped.
 
 ### Don't:
 - **Don't** use amber for focus, hover, tabs, filters, the active nav item, decoration or celebration.
@@ -394,4 +355,4 @@ Arrow keys move a visible ink focus between anything marked `data-nav`, Enter ta
 - **Don't** make glass panels, backdrop blur, or navy-and-gold fantasy chrome.
 - **Don't** outline zones, buttons or selected items with layout-shifting borders; use the inset outline weights above.
 - **Don't** use mana colors for UI state.
-- **Don't** use brass or copper outside Career's rewards, or put either on a button.
+- **Don't** use brass or copper for anything but the uses listed under Colors, or put either on a button.

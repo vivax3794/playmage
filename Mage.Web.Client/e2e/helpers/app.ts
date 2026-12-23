@@ -1,8 +1,8 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
 /**
- * Helpers for the new app's end-to-end specs (e2e/app-*.spec.ts). They drive the real UI by role and label,
- * the way a player would. Live specs need a local server: MAGE_E2E_REQUIRE_SERVER=1 (see e2e/README.md).
+ * Helpers for the end-to-end specs (e2e/app-*.spec.ts). They drive the real UI by role and label, the way a player
+ * would. Live specs need a local server: MAGE_E2E_REQUIRE_SERVER=1 (see the README's tests section).
  */
 
 export const requireServer = process.env.MAGE_E2E_REQUIRE_SERVER === '1';

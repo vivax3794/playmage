@@ -24,7 +24,7 @@ gateway, which connects to each XMage server.
 
 ```text
 src/
-├── app/            the new app (index.html, served at /)
+├── app/            the app (index.html, served at /)
 │   ├── main.tsx    routes, global error hooks
 │   ├── screens/    login, decks, events, tables, invite (/join), game route, AI setup
 │   ├── match/      the match stage: board, hand, stack, prompts, overlays, card detail, spectator bar
@@ -57,7 +57,7 @@ shelf, the deck builder's "From a list…" menu, or `/import`:
 - **A link** from Archidekt, TCGplayer, MTGTop8, Scryfall or ManaBox: the server reads the deck (`deckImportFromUrl`).
 - **A link** from Moxfield, MTGGoldfish, AetherHub, TappedOut or Deckstats: these sites block other apps, so the sheet opens the deck on its site, says where its export is, and finishes when the player pastes the list.
 - **A list** in Arena, MTGO, XMage `.dck`, MTGTop8 `.dec` or a site's text export, or a deck file dropped on the shelf.
-- **"Send to Playmat"**, a bookmarklet from Settings → Import: on a deck page it reads the deck in the player's own browser and opens `/import#deck=…`. The deck travels in the URL fragment, which no server sees.
+- **"Send to Playmage"**, a bookmarklet from Settings → Import: on a deck page it reads the deck in the player's own browser and opens `/import#deck=…`. The deck travels in the URL fragment, which no server sees.
 
 ⌘V / Ctrl+V anywhere on Decks or the builder (outside a text field) opens the sheet with whatever is on the
 clipboard, and dropping a file, link or text on the shelf does the same.
@@ -117,7 +117,7 @@ Other scripts:
 npm run test:watch          # Vitest in watch mode
 npm run test:e2e            # Playwright specs against the dev server; specs that need a game server skip
 npm run test:e2e:ci         # the same specs against `vite preview` (run `npm run build` first)
-npm run test:e2e:app        # the new app's live specs (e2e/app-*.spec.ts) against a running local server
+npm run test:e2e:app        # the live specs (e2e/app-*.spec.ts) against a running local server
 npm run test:e2e:import     # deck import against a running local server (MAGE_E2E_NETWORK=1 adds a real Archidekt deck)
 npm run size                # bundle-size budget of the last build
 npm run preview             # serve the production bundle
@@ -130,45 +130,36 @@ Unit tests: `*.test.ts` runs in node; `*.test.tsx` runs in happy-dom with `@test
 End-to-end: specs that need no game server (sign-in and the axe check of the sign-in screen) always run. Specs that play on a real server skip unless `MAGE_E2E_REQUIRE_SERVER=1`. To run them, start a server and then:
 
 ```bash
-PLAYWRIGHT_CHANNEL=chrome npm run test:e2e:app                                    # new app: AI match, decks, tables, full axe pass
+PLAYWRIGHT_CHANNEL=chrome npm run test:e2e:app                                    # AI match, decks, tables, full axe pass
 PLAYWRIGHT_CHANNEL=chrome MAGE_WEB_E2E_BASE_URL=http://localhost:5173 npm run test:e2e:app  # against a dev server you already run
 ```
 
-## Languages
+## Interface text
 
-The interface speaks English (the source) and Spanish. The code is in `src/app/i18n`, with no library: a small
-translator (`translate.ts`) over plain message catalogs, Intl.PluralRules for plurals and Intl.NumberFormat /
-DateTimeFormat for numbers and dates. The language is a setting (Settings → Language, saved with the other
-settings); "auto" follows the browser. `<html lang>` follows the language. Card names, rules text and anything the
-server sends stay in English.
+The interface is English only. Its text lives in message catalogs in `src/app/i18n`, with no library: a small
+translator (`translate.ts`), Intl.PluralRules for plurals and Intl.NumberFormat / DateTimeFormat for numbers and
+dates.
 
-- **English** lives in `i18n/en/*.ts`, one file per area: `core.ts` ships in the entry (shell, sign-in, Decks, the
-  `ui` kit); `settings.ts`, `events.ts`, `about.ts`, `ai.ts` and the others load with the code that uses them, which
-  calls `registerMessages(messages)` at module load.
-- **Other languages** are one lazy chunk each (`i18n/es.ts`), typed `Catalog`: a missing key is a type error, and
-  `catalogs.test.ts` checks every English key and placeholder is there.
+The catalogs are `i18n/en/*.ts`, one file per area. `core.ts` ships in the entry (shell, sign-in, Decks, the `ui`
+kit); `settings.ts`, `events.ts`, `about.ts`, `ai.ts` and the others load with the code that uses them, which calls
+`registerMessages(messages)` at module load.
 
 Using a string:
 
 ```tsx
-const t = useT();                                   // in a component: re-renders when the language changes
-t('decks.updateFrom', { site: 'Moxfield' });        // "{site}" placeholders; numbers are written the language's way
+const t = useT();                                   // in a component
+t('decks.updateFrom', { site: 'Moxfield' });        // "{site}" placeholders
 t('events.minutes', { count: 20 });                 // plural messages: { one: '{count} minute', other: '{count} minutes' }
 notify(translate('events.joined'), ...);            // outside React: `t` from '../i18n' (imported as translate in components)
 <RichText text={t('decks.empty')} parts={{ keys: <kbd>⌘V</kbd> }} />  // an element inside a sentence
 formatNumber(0.6, { style: 'percent' });            // and formatDate(date, options)
 ```
 
-Adding a string: add the key and English text to the right `en/*.ts` file, then the translation to `es.ts`
-(typecheck fails until you do). Keys are `area.thing` (`login.title.signIn`). A key with no message anywhere shows
-as the key itself and warns in dev.
+Adding a string: add the key and its text to the right `en/*.ts` file. Keys are `area.thing` (`login.title.signIn`).
+A key with no message shows as the key itself and warns in dev.
 
-Adding a language: add it to `LOCALES` in `i18n/locales.ts` (code and its own name for itself), copy `es.ts` to
-`<code>.ts` and translate it, and add its loader to `LOADERS` in `i18n/index.ts`. Plural messages may add the forms
-the language needs (`few`, `many`...); a missing form falls back to `other`.
-
-Not translated yet: the match screen, deck builder and importer, draft/build/event screens, social, Tables and
-History. They keep English text inline until they move to `t()`.
+Still inline rather than in catalogs: the match screen, deck builder and importer, draft/build/event screens,
+social, Tables and History.
 
 ## Conventions
 
