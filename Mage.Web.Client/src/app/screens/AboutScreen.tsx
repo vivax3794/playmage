@@ -1,6 +1,6 @@
 import { ArrowLeft } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
-import { APP_NAME } from '../brand';
+import { APP_NAME, SOURCE_REPO_URL } from '../brand';
 import { CommitStamp } from '../CommitStamp';
 import { useServerInfo } from '../queries';
 import { registerMessages, useT } from '../i18n';
@@ -9,18 +9,20 @@ import { RichText } from '../i18n/RichText';
 import styles from './AboutScreen.module.css';
 
 const XMAGE_URL = 'https://github.com/magefree/mage';
-const SOURCE_URL = 'https://github.com/arcanite24/playmat';
+const PLAYMAT_URL = 'https://github.com/arcanite24/playmat';
+const NEXUS_URL = 'https://github.com/Adamychen/xmage-nexus';
 const FAN_CONTENT_POLICY_URL = 'https://company.wizards.com/en/legal/fancontentpolicy';
 const SCRYFALL_URL = 'https://scryfall.com';
 
 registerMessages(messages);
 
-/** Credits, licences and the legal notices a public server needs. Readable before signing in. */
-export function AboutScreen() {
+/** Where the client comes from, credits, licences and the Fan Content notice. Readable before signing in. */
+export function AboutScreen({ sourceRepo = SOURCE_REPO_URL }: { sourceRepo?: string | null }) {
   const navigate = useNavigate();
   const t = useT();
   const serverInfo = useServerInfo().data;
   const app = { app: APP_NAME };
+  const link = (href: string, text: string) => <a href={href} target="_blank" rel="noreferrer">{text}</a>;
   const translation = t('about.wotc.translation', app);
   const versionPrefix = t('about.version', { version: '' }).trim();
   return (
@@ -48,27 +50,29 @@ export function AboutScreen() {
           <p>{t('about.wotc.trademarks')}</p>
         </section>
 
-        <section className={styles.section} aria-labelledby="about-scryfall">
-          <h2 id="about-scryfall">{t('about.images')}</h2>
-          <p>
-            <RichText
-              text={t('about.images.text', app)}
-              parts={{ scryfall: <a href={SCRYFALL_URL} target="_blank" rel="noreferrer">Scryfall</a> }}
-            />
-          </p>
+        <section className={styles.section} aria-labelledby="about-origin">
+          <h2 id="about-origin">{t('about.origin')}</h2>
+          <p><RichText text={t('about.origin.text', app)} parts={{ playmat: link(PLAYMAT_URL, 'Playmat') }} /></p>
+          <p>{t('about.origin.ai', app)}</p>
         </section>
 
-        <section className={styles.section} aria-labelledby="about-xmage">
-          <h2 id="about-xmage">{t('about.source')}</h2>
-          <p>
-            <RichText
-              text={t('about.source.text', app)}
-              parts={{
-                xmage: <a href={XMAGE_URL} target="_blank" rel="noreferrer">XMage</a>,
-                repository: <a href={SOURCE_URL} target="_blank" rel="noreferrer">{t('about.source.repository')}</a>,
-              }}
-            />
-          </p>
+        <section className={styles.section} aria-labelledby="about-credits">
+          <h2 id="about-credits">{t('about.credits')}</h2>
+          <ul>
+            <li><RichText text={t('about.credits.xmage')} parts={{ xmage: link(XMAGE_URL, 'XMage') }} /></li>
+            <li><RichText text={t('about.credits.playmat', app)} parts={{ playmat: link(PLAYMAT_URL, 'Playmat') }} /></li>
+            <li><RichText text={t('about.credits.nexus')} parts={{ nexus: link(NEXUS_URL, 'XMage Nexus') }} /></li>
+            {sourceRepo && (
+              <li>
+                <RichText text={t('about.credits.source', app)} parts={{ repository: link(sourceRepo, t('about.credits.repository')) }} />
+              </li>
+            )}
+          </ul>
+        </section>
+
+        <section className={styles.section} aria-labelledby="about-scryfall">
+          <h2 id="about-scryfall">{t('about.images')}</h2>
+          <p><RichText text={t('about.images.text', app)} parts={{ scryfall: link(SCRYFALL_URL, 'Scryfall') }} /></p>
         </section>
 
         <section className={styles.section} aria-labelledby="about-type">
@@ -82,13 +86,8 @@ export function AboutScreen() {
 
         <section className={styles.section} aria-labelledby="about-data">
           <h2 id="about-data">{t('about.data')}</h2>
-          <ul>
-            <li>{t('about.data.name')}</li>
-            <li>{t('about.data.decks')}</li>
-            <li>{t('about.data.reports')}</li>
-            <li>{t('about.data.errors')}</li>
-          </ul>
-          <p>{t('about.data.chat')}</p>
+          <p>{t('about.data.browser', app)}</p>
+          <p>{t('about.data.server')}</p>
         </section>
 
         <p className={styles.foot}><Link to="/">{t('about.backTo', app)}</Link></p>
