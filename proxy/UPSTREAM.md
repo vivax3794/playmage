@@ -39,4 +39,5 @@ Playmat's WebSocket bridge, readable at the bookmark `playmat-client` under
 | `StockSession` | the session half of Nexus's `ProxyClient` (callback order, outdated updates, handshake messages, keep-alive, grace period) |
 | `JsonCodec`, `CardNameCache`, `PromptMarkers`, `EndGameInfo`, `OptionsMapper` and their tests | Playmat's bridge |
 | `RpcCall`, `RpcMethod`, `RpcException`, `RpcRegistry`, `RpcServer` | Playmat's bridge (`rpc/`, `WebSocketServerImpl`), for a proxy |
+| `CardSearch` | Playmat's `service/CardSearchService`, over stock's `CardCriteria` |
 | everything else | ours |

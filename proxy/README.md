@@ -37,6 +37,7 @@ java --add-opens=java.base/java.io=ALL-UNNAMED --add-opens=java.base/java.util=A
 | `--graceSecs` | `180` | how long a session waits for its page to come back |
 | `--maxSessions` | `0` (no limit) | sessions held at once, waiting ones included |
 | `--maxMessageBytes` | 4 MiB | largest request |
+| `--serverConfig` | none | the server's `config/config.xml`: its deck formats, for `deckValidate`; without it no format is known |
 | `--deserializationFilter` | `on` | `log` only reports the classes it would refuse |
 
 Java 17 or later. The `--add-opens` flags let JBoss serialization reach into the JDK.

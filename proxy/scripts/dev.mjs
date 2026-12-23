@@ -162,5 +162,6 @@ const classPath = [
 start('proxy', 'java', [
   ...opens, '-cp', classPath, 'org.mage.proxy.Main',
   '--host', 'localhost', '--port', options.serverPort, '--wsPort', options.wsPort,
+  '--serverConfig', join(serverDir, 'config', 'config.xml'),
 ], runDir);
 console.log(`dev: proxy on ws://127.0.0.1:${options.wsPort}, server localhost:${options.serverPort}`);

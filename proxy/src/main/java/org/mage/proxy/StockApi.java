@@ -133,7 +133,14 @@ final class StockApi {
                     return names;
                 }),
                 named("getDeckTypes").handler(call -> query(call.session(), SessionImpl::getDeckTypes)),
-                named("getDraftCubes").handler(call -> query(call.session(), SessionImpl::getDraftCubes))
+                named("getDraftCubes").handler(call -> query(call.session(), SessionImpl::getDraftCubes)),
+                named("getExpansionSets").publicAccess().handler(call -> CardSearch.expansionSets()),
+                named("getBasicLandSets").publicAccess().handler(call -> CardSearch.basicLandSets()),
+                named("searchCards").publicAccess().params("criteria", "filters?")
+                        .handler(call -> CardSearch.search(call.jsonObject(0), call.has(1) ? call.jsonObject(1) : null)),
+                named("lookupCards").publicAccess().params("cards").handler(call -> CardSearch.lookup(call.jsonArray(0))),
+                named("deckValidate").publicAccess().params("deckType", "deck")
+                        .handler(call -> DeckFormats.validate(call.string(0), deck(call, 1)))
         );
     }
 

@@ -118,6 +118,11 @@ public class Config {
         return getInt("maxMessageBytes", DEFAULT_MAX_MESSAGE_BYTES);
     }
 
+    /** The server's {@code config.xml}, for its deck formats; empty when not given. */
+    public String getServerConfig() {
+        return get("serverConfig", "");
+    }
+
     public int getGraceSecs() {
         return Math.max(1, getInt("graceSecs", DEFAULT_GRACE_SECS));
     }
