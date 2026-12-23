@@ -140,8 +140,8 @@ export function CardZoom({ large = false, big = false, view, attackTargets, last
   // a spell's chosen modes are listed with their targets among the facts
   const cardRules = allRules.filter((line) => !formatRule(line).chosen);
   const stickers = permanent ? stickersOf(card, base) : [];
-  // the ability's source has left the battlefield: what it had there, as the server last showed it
-  const departed = using && card.id && !onBattlefield(view, card.id) ? lastKnown[card.id] : undefined;
+  // a card that left the battlefield this turn (an ability's source, a creature that died): what it had there
+  const departed = card.id && !onBattlefield(view, card.id) ? lastKnown[card.id] : undefined;
   const x = announcedX(using ?? card);
   const departedFacts = departed ? remembered(departed, x === null) : [];
   const facts = [
@@ -372,10 +372,16 @@ function details(card: PermanentView & CardView, view?: GameView | null, attackT
   return [...lines, ...stackDetails(card, view)];
 }
 
-/** A permanent's counters (and its X, `withX`), as the server last showed them on the battlefield. */
+/**
+ * A permanent's numbers as the server last showed them on the battlefield: power and toughness, damage, counters (and
+ * its X, `withX`). Its other features (abilities, types) stay out: next to a card in another zone they would read as
+ * the card's now.
+ */
 function remembered(permanent: PermanentView, withX: boolean): string[] {
   const x = withX ? announcedX(permanent) : null;
   return [
+    ...(printsPowerToughness(permanent) ? [`${permanent.power}/${permanent.toughness}`] : []),
+    ...((permanent.damage ?? 0) > 0 ? [`${permanent.damage} damage`] : []),
     ...(permanent.counters ?? []).filter((counter) => (counter.count ?? 0) > 0).map((counter) => `${counter.count} × ${counter.name}`),
     ...(x !== null ? [`X = ${x}`] : []),
   ];

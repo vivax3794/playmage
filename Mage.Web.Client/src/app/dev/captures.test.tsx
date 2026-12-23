@@ -40,6 +40,7 @@ function objects(view: GameView): CardView[] {
     ...(view.players ?? []).flatMap((player) => Object.values(player.battlefield ?? {})),
     ...Object.values(view.stack ?? {}),
     ...Object.values(view.myHand ?? {}),
+    ...(view.players ?? []).flatMap((player) => Object.values(player.graveyard ?? {})),
   ];
 }
 
@@ -77,7 +78,9 @@ describe('captured boards', () => {
       await vi.advanceTimersByTimeAsync(500);
     });
     const card = objects(FILES[`./captures/${id}.json`].captures[step].view).find((each) => each.name === name)!;
-    const anchor = view.container.querySelector(`[data-object-id="${CSS.escape(card.id!)}"]`)!;
+    // a graveyard card has no element of its own: it zooms from its pile, as the top card
+    const anchor = view.container.querySelector(`[data-object-id="${CSS.escape(card.id!)}"]`)
+      ?? view.container.querySelector('button[aria-label*="graveyard" i]')!;
     act(() => useMatchUi.getState().setZoom({ card, x: 400, y: 300, anchor }));
     act(() => vi.advanceTimersByTime(400));
     return { ...view, zoom: view.container.querySelector('[class*="zoom"][aria-hidden="true"]')! };
@@ -224,6 +227,16 @@ describe('captured boards', () => {
     // the X is the ability's own line, not repeated among what the source had
     expect(zoom.textContent?.match(/X = 2/g)).toHaveLength(1);
     unmount();
+  });
+
+  test('a creature sacrificed to cast a spell shows, in the graveyard, its power as it left the battlefield', async () => {
+    const { zoom, unmount } = await zoomed('sacrificed-cause', 1, 'Grizzly Bears');
+    expect(zoom.textContent).toContain('As it left the battlefield: 5/5');
+    unmount();
+    // the spell it paid for is no card that left the battlefield
+    const fling = await zoomed('sacrificed-cause', 1, 'Fling');
+    expect(fling.zoom.textContent).not.toContain('As it left the battlefield');
+    fling.unmount();
   });
 
   test("a Room door's trigger zooms as the Room, its rules the trigger", async () => {

@@ -425,6 +425,22 @@ export const BOARD_SCENARIOS: BoardScenario[] = [
     ],
   },
   {
+    id: 'sacrificed-cause',
+    title: 'A spell that counts a creature sacrificed to cast it (Fling, after Giant Growth on Grizzly Bears)',
+    steps: [
+      { add: 'BATTLEFIELD', card: 'Grizzly Bears' },
+      lands('Forest', 1),
+      lands('Mountain', 2),
+      { add: 'HAND', card: 'Giant Growth' },
+      { cast: 'Giant Growth', targets: ['Grizzly Bears'] },
+      { resolve: 'all' },
+      { capture: 'Grizzly Bears pumped to 5/5' },
+      { add: 'HAND', card: 'Fling' },
+      { cast: 'Fling', targets: ['opponent', 'Grizzly Bears'] },
+      { capture: 'Fling on the stack, the Bears in the graveyard' },
+    ],
+  },
+  {
     id: 'room-unlock',
     title: "A Room's second door unlocked, its trigger on the stack (Unholy Annex // Ritual Chamber)",
     steps: [
@@ -494,5 +510,5 @@ export const SCENARIO_TOPICS: { title: string; ids: string[] }[] = [
   { title: 'Card faces', ids: ['animated', 'full-art', 'textless', 'changed-dfc', 'condition-hints'] },
   { title: 'Card shapes', ids: ['split-and-battle', 'room', 'room-opponent', 'room-unlock', 'aftermath', 'adventure', 'flip'] },
   { title: 'Tokens and piles', ids: ['busy-board', 'tokens', 'token-piles', 'target-in-pile'] },
-  { title: 'Stack and choices', ids: ['busy-stack', 'trigger-order', 'scry', 'pay-preview', 'sacrificed-source'] },
+  { title: 'Stack and choices', ids: ['busy-stack', 'trigger-order', 'scry', 'pay-preview', 'sacrificed-source', 'sacrificed-cause'] },
 ];

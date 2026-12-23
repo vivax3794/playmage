@@ -6,7 +6,7 @@ import type { ServerEvent } from '../rpc/RpcClient';
 import { DelayedRelay } from './broadcastDelay';
 import { PacedQueue, type PacedStep, type Stage } from './pacing';
 import { deriveInteraction, type Command, type Interaction } from './interaction';
-import { NO_LAST_KNOWN, rememberSources, type LastKnown } from './lastKnown';
+import { NO_LAST_KNOWN, rememberDeparted, type LastKnown } from './lastKnown';
 import type { Prediction } from './prediction';
 import { PROMPT_EVENTS, parsePrompt, promptGameView, stripMarkup, type Prompt, type PromptEventName } from './prompt';
 import { structuralShare } from './structuralShare';
@@ -26,7 +26,7 @@ export interface GameSessionState {
   playerId: string | null;
   mode: GameSessionMode;
   view: GameView | null;
-  /** the permanents that abilities on the stack come from, as last seen on the battlefield, once they have left it */
+  /** permanents that left the battlefield this turn (or whose abilities are still on the stack), as last seen there */
   lastKnown: LastKnown;
   prompt: Prompt | null;
   interaction: Interaction;
@@ -440,7 +440,7 @@ export class GameSession {
     // the server's view is the truth: whatever the click was expected to do, this shows what it did
     if (this.store.getState().prediction) this.store.setState({ prediction: null });
     const playerId = this.store.getState().playerId ?? (this.store.getState().mode === 'play' ? view.myPlayerId ?? null : null);
-    const lastKnown = rememberSources(this.store.getState().lastKnown, previous, next);
+    const lastKnown = rememberDeparted(this.store.getState().lastKnown, previous, next);
     this.store.setState({ view: next, playerId, lastKnown });
     this.refreshInteraction();
   }
