@@ -65,7 +65,6 @@ const router = createBrowserRouter([
   { path: '/login', element: <LoginScreen /> },
   // credits and legal notices, readable before signing in
   { path: '/about', lazy: () => import('./screens/AboutScreen').then((m) => ({ Component: m.AboutScreen })) },
-  { path: '/changes', lazy: () => import('./screens/ChangesScreen').then((m) => ({ Component: m.ChangesScreen })) },
   // dev builds only: combat and board effects on a scripted match (#413)
   ...(import.meta.env.DEV ? [{ path: '/dev/combat', lazy: () => import('./dev/CombatScene').then((m) => ({ Component: m.CombatScene })) }] : []),
   // dev builds only: permanents changed from their printing, on a still board

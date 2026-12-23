@@ -6,7 +6,6 @@ import type ai from './en/ai';
 import type match from './en/match';
 import type social from './en/social';
 import type guide from './en/guide';
-import type changes from './en/changes';
 import type { Message } from './translate';
 
 /** Languages the app is translated into; English is the source and the fallback. */
@@ -22,8 +21,7 @@ export type LocalePreference = Locale | 'auto';
 /** Every message key, across the English catalogs (core in the entry, the others with their screens). */
 export type MessageKey = keyof typeof core | keyof typeof settings | keyof typeof events | keyof typeof about | keyof typeof ai | keyof typeof match
   | keyof typeof social
-  | keyof typeof guide
-  | keyof typeof changes;
+  | keyof typeof guide;
 
 /** A translation: every key, so a missing one is a type error (and a failing test). */
 export type Catalog = Record<MessageKey, Message>;

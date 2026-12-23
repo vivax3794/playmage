@@ -28,7 +28,6 @@ export default {
   'shell.admin': 'Admin',
   'shell.feedback': 'Send feedback',
   'shell.about': 'About and credits',
-  'shell.changes': 'What this client changes',
   'legal.privacyLink': 'Privacy policy',
   'legal.termsLink': 'Terms',
   'shell.signOut': 'Sign out',

@@ -7,18 +7,17 @@ import match from './en/match';
 import settings from './en/settings';
 import social from './en/social';
 import guide from './en/guide';
-import changes from './en/changes';
 import es from './es';
 import { createTranslator, type Message } from './translate';
 
-const english: Record<string, Message> = { ...core, ...settings, ...events, ...about, ...ai, ...match, ...social, ...guide, ...changes };
+const english: Record<string, Message> = { ...core, ...settings, ...events, ...about, ...ai, ...match, ...social, ...guide };
 
 const placeholders = (message: Message) =>
   new Set((typeof message === 'string' ? [message] : Object.values(message)).flatMap((text) => [...(text ?? '').matchAll(/\{(\w+)\}/g)].map((match) => match[1])));
 
 describe('catalogs', () => {
   test('English namespaces do not reuse a key', () => {
-    const count = [core, settings, events, about, ai, match, social, guide, changes].reduce((total, catalog) => total + Object.keys(catalog).length, 0);
+    const count = [core, settings, events, about, ai, match, social, guide].reduce((total, catalog) => total + Object.keys(catalog).length, 0);
     expect(Object.keys(english)).toHaveLength(count);
   });
 

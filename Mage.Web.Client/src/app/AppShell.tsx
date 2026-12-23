@@ -1,5 +1,5 @@
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
-import { BookOpen, GitFork, Info, LogOut, MessageSquare, Settings, WifiOff, Wrench } from 'lucide-react';
+import { BookOpen, Info, LogOut, MessageSquare, Settings, WifiOff, Wrench } from 'lucide-react';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { APP_NAME } from './brand';
@@ -149,9 +149,6 @@ export function AppShell() {
                 </DropdownMenu.Item>
                 <DropdownMenu.Item className={styles.menuItem} onSelect={() => navigate('/guide')}>
                   <BookOpen size={16} aria-hidden="true" /> {t('shell.guide')}
-                </DropdownMenu.Item>
-                <DropdownMenu.Item className={styles.menuItem} onSelect={() => navigate('/changes')}>
-                  <GitFork size={16} aria-hidden="true" /> {t('shell.changes')}
                 </DropdownMenu.Item>
                 <DropdownMenu.Item className={styles.menuItem} onSelect={() => navigate('/about')}>
                   <Info size={16} aria-hidden="true" /> {t('shell.about')}
