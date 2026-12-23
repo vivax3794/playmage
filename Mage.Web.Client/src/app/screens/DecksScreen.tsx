@@ -1,4 +1,4 @@
-import { ClipboardPaste, Copy, Download, PencilLine, PencilRuler, RefreshCw, Star, Trash2 } from 'lucide-react';
+import { ClipboardPaste, Copy, Download, Layers, PencilLine, PencilRuler, RefreshCw, Star, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { siteById } from '../../core/deckImport/sites';
@@ -14,7 +14,9 @@ import { applyUpdate } from '../../core/deckImport/diff';
 import { filterShelf } from '../../core/decks/tags';
 import { t as translate, useT } from '../i18n';
 import { RichText } from '../i18n/RichText';
-import { SLEEVE_COLORS, chosenSleeve, sleeveFor, useDecks, type RosterDeck } from '../stores/decks';
+import { useDefaultSleeve } from '../looks/looks';
+import { SleevePicker } from '../looks/SleevePicker';
+import { sleeveFor, useDecks, type RosterDeck } from '../stores/decks';
 import { useDeckRoster } from '../stores/useDeckRoster';
 import { openImport, useImportSheet } from '../stores/importSheet';
 import { Button } from '../ui/Button';
@@ -42,8 +44,8 @@ export function DecksScreen() {
   const [removing, setRemoving] = useState<RosterDeck | null>(null);
   const [updating, setUpdating] = useState<string | null>(null);
   const [renaming, setRenaming] = useState<RosterDeck | null>(null);
-  // a sleeve up close (right-click its swatch)
-  const [sleevePreview, setSleevePreview] = useState<{ color: string; name: string } | null>(null);
+  const [sleeveOpen, setSleeveOpen] = useState(false);
+  const defaultSleeve = useDefaultSleeve();
   const selected = roster.find((deck) => deck.id === decks.selectedId) ?? null;
   const arrivedId = useImportSheet((state) => state.arrivedId);
   const navigate = useNavigate();
@@ -131,7 +133,7 @@ export function DecksScreen() {
                 {favorites.map((deck) => (
                   <div key={deck.id} role="listitem" className={[styles.cell, deck.id === arrivedId ? styles.arrived : ''].join(' ')}>
                     <div onDoubleClick={() => navigate(`/decks/${encodeURIComponent(deck.id)}`)}>
-                      <DeckBox deck={deck} sleeve={sleeveFor(decks.sleeves, deck)} selected={deck.id === decks.selectedId} onSelect={() => selectDeck(deck.id)} />
+                      <DeckBox deck={deck} sleeve={sleeveFor(decks.sleeves, deck, defaultSleeve)} selected={deck.id === decks.selectedId} onSelect={() => selectDeck(deck.id)} />
                     </div>
                   </div>
                 ))}
@@ -144,7 +146,7 @@ export function DecksScreen() {
               {others.map((deck) => (
                 <div key={deck.id} role="listitem" className={[styles.cell, deck.id === arrivedId ? styles.arrived : ''].join(' ')}>
                   <div onDoubleClick={() => navigate(`/decks/${encodeURIComponent(deck.id)}`)}>
-                    <DeckBox deck={deck} sleeve={sleeveFor(decks.sleeves, deck)} selected={deck.id === decks.selectedId} onSelect={() => selectDeck(deck.id)} />
+                    <DeckBox deck={deck} sleeve={sleeveFor(decks.sleeves, deck, defaultSleeve)} selected={deck.id === decks.selectedId} onSelect={() => selectDeck(deck.id)} />
                   </div>
                 </div>
               ))}
@@ -171,24 +173,10 @@ export function DecksScreen() {
             <div>
               <h3 className={styles.subLabel}>{t('decks.sleeves')}</h3>
               <div className={styles.sleeveRow}>
-                <div className={styles.sleeves} role="radiogroup" aria-label={t('decks.sleeveColor')}>
-                  {SLEEVE_COLORS.map((color) => (
-                    <button
-                      key={color}
-                      type="button"
-                      role="radio"
-                      aria-checked={chosenSleeve(decks.sleeves, selected) === color}
-                      aria-label={t('decks.sleeve', { color })}
-                      className={styles.swatch}
-                      style={{ background: color }}
-                      onClick={() => decks.setSleeve(selected.id, color)}
-                      onContextMenu={(event) => {
-                        event.preventDefault();
-                        setSleevePreview({ color, name: t('decks.sleeve', { color }) });
-                      }}
-                    />
-                  ))}
-                </div>
+                <span className={styles.sleeveCard} aria-hidden="true">
+                  <CardFace card={{ name: '' }} hidden sleeve={sleeveFor(decks.sleeves, selected, defaultSleeve)} size="small" />
+                </span>
+                <Button variant="print" size="sm" icon={<Layers size={16} />} onClick={() => setSleeveOpen(true)}>{t('decks.sleeve.choose')}</Button>
               </div>
             </div>
             <Button variant="print" icon={<PencilRuler size={16} />} onClick={() => navigate(`/decks/${encodeURIComponent(selected.id)}`)}>
@@ -227,16 +215,19 @@ export function DecksScreen() {
       <RenameDialog deck={renaming} onClose={() => setRenaming(null)} />
 
       <Dialog
-        open={!!sleevePreview}
-        onOpenChange={(open) => !open && setSleevePreview(null)}
-        title={sleevePreview?.name ?? ''}
-        width="sm"
-        footer={<Button variant="quiet" onClick={() => setSleevePreview(null)}>{t('ui.close')}</Button>}
+        open={sleeveOpen && !!selected}
+        onOpenChange={setSleeveOpen}
+        title={t('decks.sleeve.title', { deck: selected?.name ?? '' })}
+        width="lg"
+        footer={<Button variant="quiet" onClick={() => setSleeveOpen(false)}>{t('ui.close')}</Button>}
       >
-        {sleevePreview && (
-          <div className={styles.sleevePreview}>
-            <CardFace card={{ name: '' }} hidden sleeve={sleevePreview.color} size="large" />
-          </div>
+        {selected && (
+          <SleevePicker
+            value={decks.sleeves[selected.id]}
+            onPick={(sleeve) => decks.setSleeve(selected.id, sleeve)}
+            unset={{ sleeve: defaultSleeve, label: t('sleeve.default') }}
+            label={t('decks.sleeves')}
+          />
         )}
       </Dialog>
 

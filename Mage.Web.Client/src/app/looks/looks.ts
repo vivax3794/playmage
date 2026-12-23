@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import type { PlayerLook } from '../../protocol/generated/views';
 import { readJson, writeJson } from '../stores/persist';
-import { CAREER_SLEEVES, careerSleeveOf, provideRandomSleeves } from '../ui/sleeveArt';
+import { DEFAULT_SLEEVE, PLAIN_SLEEVES, sameSleeve, sleeveOf, wornSleeve } from '../ui/sleeves';
 
 /**
  * The looks a match draws, chosen in this browser: one for the player's own side and one for every opponent. Servers
@@ -32,29 +32,19 @@ export const useLooks = create<LooksState>((set, get) => ({
   },
 }));
 
-provideRandomSleeves(() => Object.values(CAREER_SLEEVES));
-
-/** A deck sleeve as a look stores it: a catalog sleeve by id (its back is art), a free one by colour. */
-export function sleeveIdOf(color: string | undefined): string | undefined {
-  if (!color) return undefined;
-  const lower = color.toLowerCase();
-  return careerSleeveOf(lower) ?? lower;
+/** The sleeve decks without one of their own wear. */
+export function useDefaultSleeve(): string {
+  return useLooks((state) => state.mine.sleeve) ?? DEFAULT_SLEEVE;
 }
 
-/** The colour of a look's sleeve; null when this client doesn't know it. */
-export function sleeveColorOf(id: string | undefined): string | null {
-  if (!id) return null;
-  if (/^#[0-9a-f]{6}$/i.test(id)) return id.toLowerCase();
-  return CAREER_SLEEVES[id] ?? null;
+/** A plain dye unlike `mine`, for opponents who'd otherwise wear the same sleeve. */
+export function contrastingSleeve(mine: string): string {
+  const color = sleeveOf(mine).color;
+  return PLAIN_SLEEVES.find((dye) => dye !== color && dye !== PLAIN_SLEEVES[0]) ?? PLAIN_SLEEVES[2];
 }
 
-/** The sleeve a look wears, or the seat's default when it has none. */
-export function playerSleeve(look: PlayerLook | undefined, fallback: string): string {
-  return sleeveColorOf(look?.sleeve) ?? fallback;
-}
-
-/** Only an identical sleeve uses the contrasting seat colour, so opposing cards stay distinguishable. */
-export function opponentSleeve(look: PlayerLook | undefined, mine: string, fallback: string): string {
-  const theirs = playerSleeve(look, fallback);
-  return theirs.toLowerCase() === mine.toLowerCase() ? fallback : theirs;
+/** The opponents' sleeve: their look's (random picked per player and game), unless it looks like mine. */
+export function opponentSleeve(look: PlayerLook | undefined, mine: string, seed: string): string {
+  const theirs = look?.sleeve ? wornSleeve(look.sleeve, seed) : undefined;
+  return theirs && !sameSleeve(theirs, mine) ? theirs : contrastingSleeve(mine);
 }

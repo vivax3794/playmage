@@ -7,7 +7,7 @@ import type { DeckCardLists, DeckImportSource } from '../../core/decks/types';
 import { cleanTags, NO_SHELF_FILTER, type ShelfFilter } from '../../core/decks/tags';
 import { pickMetaDeck, type MetaDeck, type MetaDeckIndex } from '../../core/decks/metaDecks';
 import { readJson, writeJson } from './persist';
-import { RANDOM_SLEEVE, randomSleeveFor } from '../ui/sleeveArt';
+import { wornSleeve } from '../ui/sleeves';
 
 export interface StarterDeck {
   file: string;
@@ -53,9 +53,6 @@ export const RANDOM_META_PREFIX = 'meta-random:';
 
 const COLOR_ORDER = ['white', 'blue', 'black', 'red', 'green'] as const;
 const COLOR_LETTER: Record<(typeof COLOR_ORDER)[number], string> = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' };
-
-/** Sleeve colors: matte dyes, picked to stay readable around card art. */
-export const SLEEVE_COLORS = ['#20302b', '#1f2a44', '#3b1f2b', '#4a2a17', '#2c2c2e', '#3e3a2a', '#24403f', '#5a2320'];
 
 function summaryToRoster(deck: DeckSummary): RosterDeck {
   const colors = COLOR_ORDER.filter((color) => deck.colors?.[color]).map((color) => COLOR_LETTER[color]);
@@ -109,7 +106,8 @@ export interface DeckLibraryState {
   loaded: boolean;
   refresh(): Promise<void>;
   select(id: string): void;
-  setSleeve(id: string, color: string): void;
+  /** a deck's own sleeve (ui/sleeves.ts); undefined goes back to the player's default */
+  setSleeve(id: string, sleeve: string | undefined): void;
   setShelfFilter(filter: Partial<ShelfFilter>): void;
   /** the deck list to send to the server; starter decks are saved to the library on first use */
   loadForPlay(id: string): Promise<{ deck: DeckCardLists; id: string; meta?: MetaDeck }>;
@@ -264,8 +262,10 @@ export const useDecks = create<DeckLibraryState>((set, get) => ({
     set({ selectedId: id });
   },
 
-  setSleeve(id, color) {
-    const sleeves = { ...get().sleeves, [id]: color };
+  setSleeve(id, sleeve) {
+    const sleeves = { ...get().sleeves };
+    if (sleeve) sleeves[id] = sleeve;
+    else delete sleeves[id];
     writeJson(SLEEVES_KEY, sleeves);
     set({ sleeves });
   },
@@ -303,8 +303,7 @@ export const useDecks = create<DeckLibraryState>((set, get) => ({
     const deck = await get().loadList(id);
     const roster = rosterOf(get());
     const taken = roster.map((entry) => entry.name);
-    // the copy wears the sleeve the original shows, even when that is the original's default
-    const sleeve = chosenSleeve(get().sleeves, roster.find((entry) => entry.id === id));
+    const sleeve = get().sleeves[id];
     const starter = id.startsWith(STARTER_PREFIX);
     const name = copyName(deck.name, taken);
     // a copy is the player's own deck: it no longer follows the site it was imported from
@@ -312,7 +311,7 @@ export const useDecks = create<DeckLibraryState>((set, get) => ({
     if (starter) copy.format = starterFormat(get().starters, id);
     const newId = await deckStorage.saveDeck(copy, { forceNew: true });
     await get().refresh();
-    get().setSleeve(newId, sleeve);
+    if (sleeve) get().setSleeve(newId, sleeve);
     get().select(newId);
     return newId;
   },
@@ -369,18 +368,11 @@ export function rosterOf(state: Pick<DeckLibraryState, 'saved' | 'starters'>, hi
   return [...saved, ...state.starters.filter((starter) => !savedNames.has(starter.name)).map(starterToRoster)];
 }
 
-export function sleeveFor(sleeves: Record<string, string>, deck: RosterDeck | null | undefined): string {
-  if (!deck) return SLEEVE_COLORS[0];
-  // "random": one of the player's Career sleeves, a different one each game (ui/sleeveArt.ts)
-  if (sleeves[deck.id] === RANDOM_SLEEVE) return randomSleeveFor(deck.id, SLEEVE_COLORS);
-  if (sleeves[deck.id]) return sleeves[deck.id];
-  // a stable default per deck
-  let hash = 0;
-  for (const char of deck.name) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
-  return SLEEVE_COLORS[hash % SLEEVE_COLORS.length];
-}
-
-/** The sleeve chosen for a deck as the sleeve pickers show it: "random" stays random, anything else is its colour. */
-export function chosenSleeve(sleeves: Record<string, string>, deck: RosterDeck | null | undefined): string {
-  return deck && sleeves[deck.id] === RANDOM_SLEEVE ? RANDOM_SLEEVE : sleeveFor(sleeves, deck);
+/**
+ * The sleeve a deck wears (ui/sleeves.ts): its own, else the player's default. "Random" picks one per `seed` (the
+ * game), steady for that game.
+ */
+export function sleeveFor(sleeves: Record<string, string>, deck: RosterDeck | null | undefined, fallback: string, seed = ''): string {
+  const chosen = (deck && sleeves[deck.id]) || fallback;
+  return wornSleeve(chosen, `${seed}|${deck?.id ?? ''}`);
 }

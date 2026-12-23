@@ -27,6 +27,8 @@ import { APP_NAME } from '../../brand';
 import { SiteMark } from './SiteMark';
 import { PASTE_KEYS } from './text';
 import { cardLookup, useImportFlow, type ImportStep } from './useImportFlow';
+import { useDefaultSleeve } from '../../looks/looks';
+import { sleeveOf } from '../../ui/sleeves';
 import styles from './ImportSheet.module.css';
 
 
@@ -369,6 +371,7 @@ function PreviewStep({ flow, draft, onDone }: { flow: Flow; draft: ImportDraft; 
   const navigate = useNavigate();
   const target = useImportSheet((state) => state.target);
   const sleeves = useDecks((state) => state.sleeves);
+  const defaultSleeve = useDefaultSleeve();
   const server = useServerState();
   const [busy, setBusy] = useState(false);
   const { deck, counts } = useMemo(() => toDeck(draft), [draft]);
@@ -449,7 +452,7 @@ function PreviewStep({ flow, draft, onDone }: { flow: Flow; draft: ImportDraft; 
   const playable = problems.length === 0;
   const ready = issues.length === 0 && playable;
   const problemList = useRef<HTMLUListElement>(null);
-  const sleeve = sleeveFor(sleeves, roster);
+  const sleeve = sleeveFor(sleeves, roster, defaultSleeve);
 
   // a clean import is ready to save: the name takes focus, Enter saves; otherwise the first fix does (FixRow)
   const nameField = useRef<HTMLInputElement>(null);
@@ -463,7 +466,7 @@ function PreviewStep({ flow, draft, onDone }: { flow: Flow; draft: ImportDraft; 
       <section className={styles.deckSide} aria-label="The deck as it lands on your shelf">
         {!into && <MatPrint card={finished.coverCard ?? null} className={styles.deckPrint} />}
         {!into && (
-          <div className={styles.boxStage} style={{ '--sleeve': sleeve } as CSSProperties}>
+          <div className={styles.boxStage} style={{ '--sleeve': sleeveOf(sleeve).color } as CSSProperties}>
             <DeckBox deck={roster} sleeve={sleeve} />
           </div>
         )}

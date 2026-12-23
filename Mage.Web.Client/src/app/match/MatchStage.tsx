@@ -30,7 +30,7 @@ import { offBoardTargets } from '../../core/game/offBoardTargets';
 import { NO_OFF_ZONE_HOLD, nextOffZoneHold, offZonePlayables, type OffZoneHold } from '../../core/game/offZonePlayables';
 import { predict, withPredictedAttack, withPrediction } from '../../core/game/prediction';
 import type { CardView, ChatMessage, GameView, PlayerAction, PlayerLook, PlayerView } from '../../protocol/generated/views';
-import { rosterOf, sleeveFor, SLEEVE_COLORS, useDecks } from '../stores/decks';
+import { rosterOf, sleeveFor, useDecks } from '../stores/decks';
 import { useT, type Translate } from '../i18n';
 import { useAutoAnswers } from '../stores/autoAnswers';
 import { useEvents } from '../stores/events';
@@ -104,7 +104,7 @@ import { PermanentStack } from './PermanentStack';
 import { clothOf, clothStyle } from './playmats';
 import { arrowTints, lookCloth, pairsOf, sparkColorOf, stampOf, theirClothBox } from './touches';
 import { useCosmetics } from '../ui/cosmeticsCatalog';
-import { opponentSleeve, playerSleeve, useLooks } from '../looks/looks';
+import { contrastingSleeve, opponentSleeve, useDefaultSleeve, useLooks } from '../looks/looks';
 import { PhaseLadder } from './PhaseLadder';
 import { DefenderPicker } from './DefenderPicker';
 import { MiniPiles, Piles } from './Piles';
@@ -147,16 +147,17 @@ function useKeptDefenders(view: GameView | null | undefined): GameView['combat']
   return kept.combat;
 }
 
-function useSleeves() {
+function useSleeves(gameId: string) {
   const deckId = usePlay((state) => state.deckId);
   const sleeves = useDecks((state) => state.sleeves);
   const saved = useDecks((state) => state.saved);
   const starters = useDecks((state) => state.starters);
+  const fallback = useDefaultSleeve();
   return useMemo(() => {
     const deck = rosterOf({ saved, starters }).find((candidate) => candidate.id === deckId);
-    const mine = sleeveFor(sleeves, deck);
+    const mine = sleeveFor(sleeves, deck, fallback, gameId);
     return { mine, cover: deck?.cover ?? null };
-  }, [deckId, sleeves, saved, starters]);
+  }, [deckId, sleeves, saved, starters, fallback, gameId]);
 }
 
 export interface MatchStageProps {
@@ -202,7 +203,7 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
   }, [session, mode, aiActionDelay]);
   const viewer = useMatchUi((ui) => ui.viewer);
   const openViewer = useMatchUi((ui) => ui.openViewer);
-  const deckSleeves = useSleeves();
+  const deckSleeves = useSleeves(state.gameId);
   const catalog = useCosmetics((cosmetics) => cosmetics.byKey);
   const [holding, setHolding] = useState(false);
   const fullControl = useSettings((settings) => settings.fullControl);
@@ -461,7 +462,6 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
     (player: PlayerView) => commanderDamageTo(player, commanders, nextCmdrMemory).map((hit) => ({ name: hit.commander.name, amount: hit.amount })),
     [commanders, nextCmdrMemory],
   );
-  useWarmImages(view);
   const gameDeckId = useGames((games) => games.deckIds[state.gameId]);
   // the deck whose saved answers this game gives and adds to
   const learnsMana = automation.deckAnswers && gameDeckId ? gameDeckId : null;
@@ -524,18 +524,20 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
     (player: PlayerView | undefined): PlayerLook | undefined => (player ? (mySeat && player.playerId === mySeat ? myLook : theirLook) : undefined),
     [mySeat, myLook, theirLook],
   );
-  const mine = board.me?.isMe ? deckSleeves.mine : playerSleeve(lookOf(board.me?.player), deckSleeves.mine);
-  const sleeves = useMemo(() => ({
-    ...deckSleeves, mine,
-    theirs: SLEEVE_COLORS.find((color) => color !== mine.toLowerCase() && color !== SLEEVE_COLORS[0]) ?? SLEEVE_COLORS[2],
-  }), [deckSleeves, mine]);
+  // a seat that isn't mine (watching) wears the opponents' look like the others
+  const mine = board.me?.isMe ? deckSleeves.mine : opponentSleeve(lookOf(board.me?.player), '', `${state.gameId}|${board.me?.player.playerId}`);
+  const sleeves = useMemo(() => ({ ...deckSleeves, mine, theirs: contrastingSleeve(mine) }), [deckSleeves, mine]);
   const theirSleeves = useMemo(
     () => {
       void catalog;
-      return new Map(board.opponents.map((opponent) => [opponent.player.playerId!, opponentSleeve(lookOf(opponent.player), mine, sleeves.theirs)]));
+      return new Map(board.opponents.map((opponent) => [
+        opponent.player.playerId!,
+        opponentSleeve(lookOf(opponent.player), mine, `${state.gameId}|${opponent.player.playerId}`),
+      ]));
     },
-    [board.opponents, lookOf, mine, sleeves.theirs, catalog],
+    [board.opponents, lookOf, mine, catalog, state.gameId],
   );
+  useWarmImages(view, [mine, sleeves.theirs, ...theirSleeves.values()]);
   const sleeveOf = useCallback(
     (card: CardView) => (card.controllerId && card.controllerId !== myId ? theirSleeves.get(card.controllerId) ?? sleeves.theirs : sleeves.mine),
     [myId, sleeves, theirSleeves],

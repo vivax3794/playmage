@@ -3,7 +3,7 @@ import type { CardImageRef } from '../../core/images/imageLinks';
 import type { CardView, GameView } from '../../protocol/generated/views';
 import { isStackAbility } from '../../core/game/cards';
 import { useSettings } from '../stores/settings';
-import { cardBackOf } from '../ui/cardBack';
+import { sleeveBack } from '../ui/sleeves';
 import { warmCards, warmImage } from '../ui/imageCache';
 
 function refKey(card: CardImageRef): string {
@@ -39,15 +39,17 @@ function cardsIn(view: GameView): CardView[] {
  * cards and piles, normal, zoom, plus double-faced backs), ahead of decks warmed before the match, so hovering a card
  * or moving it between zones never waits on the network. New cards are warmed as they appear.
  */
-export function useWarmImages(view: GameView | null) {
+export function useWarmImages(view: GameView | null, sleeves: readonly string[]) {
   const seen = useRef(new Set<string>());
   const paintedArt = useSettings((state) => state.settings.paintedArt);
-  const back = useSettings((state) => state.settings.cardBack);
+  const sleeveKey = sleeves.join(',');
 
   useEffect(() => {
-    const backArt = cardBackOf(null, { paintedArt, back });
-    if (backArt) void warmImage(backArt, 'low');
-  }, [paintedArt, back]);
+    for (const sleeve of sleeveKey.split(',')) {
+      const backArt = sleeveBack(sleeve, paintedArt);
+      if (backArt) void warmImage(backArt, 'low');
+    }
+  }, [paintedArt, sleeveKey]);
 
   useEffect(() => {
     if (!view) return;

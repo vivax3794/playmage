@@ -19,6 +19,7 @@ import { motionAllowed } from './flip';
 import { changeIn } from './beats';
 import { useCountedNumber } from './useCountedNumber';
 import { useSettings } from '../stores/settings';
+import { sleeveOf } from '../ui/sleeves';
 import styles from './PlayerPlate.module.css';
 
 export interface PlayerPlateProps {
@@ -29,7 +30,7 @@ export interface PlayerPlateProps {
   selected: boolean;
   /** the player must answer something right now */
   deciding: boolean;
-  /** the player's sleeve color: their seat is dyed to match their cards */
+  /** the player's sleeve (ui/sleeves.ts): their seat is dyed to match their cards */
   sleeve?: string;
   onClick(): void;
   /** while paying a cost: what is still owed */
@@ -208,7 +209,7 @@ export function PlayerPlate({
         player.isActive ? styles.active : '',
         deciding ? styles.deciding : '',
       ].join(' ')}
-      style={sleeve ? ({ '--sleeve': sleeve } as CSSProperties) : undefined}
+      style={sleeve ? ({ '--sleeve': sleeveOf(sleeve).color } as CSSProperties) : undefined}
       role={targetable ? 'button' : 'group'}
       tabIndex={targetable ? 0 : undefined}
       onMouseDown={preventMatchObjectMouseFocus}

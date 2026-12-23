@@ -8,6 +8,7 @@ import { useT } from '../i18n';
 import { abilityKind } from './abilityKind';
 import { CardFace } from './CardFace';
 import { RulesLine } from './RulesText';
+import { sleeveOf } from './sleeves';
 import styles from './AbilityCard.module.css';
 
 /** The ability's rules, then the server's live hints, which follow the rules with an icon name in front (#173). */
@@ -59,7 +60,7 @@ export function AbilityCard({ ability, half, sleeve, style, className }: {
     return <CardFace card={source} compact nameless artFocus={half?.side} sleeve={sleeve} style={style} className={className} overlay={text} />;
   }
   return (
-    <div className={[styles.sleeve, className ?? ''].join(' ')} style={{ ...(sleeve ? { '--sleeve': sleeve } : {}), ...style } as CSSProperties}>
+    <div className={[styles.sleeve, className ?? ''].join(' ')} style={{ ...(sleeve ? { '--sleeve': sleeveOf(sleeve).color } : {}), ...style } as CSSProperties}>
       <div className={styles.plain}>{text}</div>
     </div>
   );

@@ -4,9 +4,10 @@ import type { CareerCatalogItem, PlayerLook } from '../../protocol/generated/vie
 import { useI18n, useT, type MessageKey } from '../i18n';
 import { Art } from '../looks/Art';
 import { PlateFrame } from '../looks/PlateFrame';
-import { useLooks, type LookSide } from '../looks/looks';
+import { contrastingSleeve, useDefaultSleeve, useLooks, type LookSide } from '../looks/looks';
+import { SleevePicker } from '../looks/SleevePicker';
 import { clothOf, clothSwatch } from '../match/playmats';
-import { CardFace } from '../ui/CardFace';
+import { DEFAULT_SLEEVE } from '../ui/sleeves';
 import { catalogName, catalogOf, rarityOf, RARITY_COLORS, useCatalog, type CatalogKind } from '../ui/cosmeticsCatalog';
 import styles from './LooksSettings.module.css';
 
@@ -178,31 +179,31 @@ function FrameShelf({ look, catalog, choose }: ShelfProps) {
   );
 }
 
-/** Sleeves and playmats: your own come from the deck and the Playmat tab, so only opponents' are picked here. */
+/** Sleeves and playmats: your default sleeve (a deck can have its own), and the opponents' sleeve and playmat. */
 function TableShelf({ side, look, catalog, choose }: ShelfProps) {
   const t = useT();
+  const mySleeve = useDefaultSleeve();
+  const sleeves = (
+    <Shelf id="sleeve" title={t('settings.looks.sleeve')} note={side === 'mine' ? t('settings.looks.sleeve.mine') : undefined}>
+      <SleevePicker
+        value={look.sleeve}
+        onPick={(sleeve) => choose({ sleeve })}
+        unset={{ sleeve: side === 'mine' ? DEFAULT_SLEEVE : contrastingSleeve(mySleeve), label: t('settings.looks.default') }}
+        label={t('settings.looks.sleeve')}
+      />
+    </Shelf>
+  );
   if (side === 'mine') {
     return (
       <>
-        <Shelf id="sleeve" title={t('settings.looks.sleeve')} note={t('settings.looks.sleeve.mine')} />
+        {sleeves}
         <Shelf id="cloth" title={t('settings.looks.cloth')} note={t('settings.looks.cloth.mine')} />
       </>
     );
   }
   return (
     <>
-      <Shelf id="sleeve" title={t('settings.looks.sleeve')}>
-        <div className={styles.tiles} role="radiogroup" aria-labelledby="looks-sleeve">
-          <PlainTile on={!look.sleeve} label={t('settings.looks.default')} onPick={() => choose({ sleeve: undefined })}>
-            <span className={styles.card}><CardFace card={{ name: '' }} hidden size="normal" /></span>
-          </PlainTile>
-          {catalogOf('sleeve', catalog).map((item) => (
-            <Tile key={item.id} item={item} on={look.sleeve === item.id} onPick={() => choose({ sleeve: item.id })}>
-              <span className={styles.card}><CardFace card={{ name: '' }} hidden sleeve={item.color} size="normal" /></span>
-            </Tile>
-          ))}
-        </div>
-      </Shelf>
+      {sleeves}
       <Shelf id="cloth" title={t('settings.looks.cloth')}>
         <div className={styles.tiles} role="radiogroup" aria-labelledby="looks-cloth">
           <PlainTile on={!look.cloth} label={t('settings.looks.default')} onPick={() => choose({ cloth: undefined })}>

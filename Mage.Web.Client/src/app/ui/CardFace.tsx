@@ -9,9 +9,8 @@ import type { CardType, CardView, PermanentView, SubType } from '../../protocol/
 import { frameOf } from './cardFrame';
 import { useT } from '../i18n';
 import { ManaCost } from './ManaCost';
-import { cardBackOf } from './cardBack';
 import { useCosmetics } from './cosmeticsCatalog';
-import { sleeveBackOf } from './sleeveArt';
+import { sleeveBack, sleeveOf } from './sleeves';
 import { useSettings } from '../stores/settings';
 import styles from './CardFace.module.css';
 
@@ -52,7 +51,7 @@ export interface CardFaceProps {
    * - 'lazy': below-the-fold cards in long scrollable grids -> loading="lazy"
    */
   priority?: CardImagePriority;
-  /** sleeve color; the deck's sleeves frame every card the player owns */
+  /** the sleeve's id (sleeves.ts): its dye rims the card face down and its back shows */
   sleeve?: string;
   /** show the back of the card (hidden information) */
   hidden?: boolean;
@@ -202,7 +201,7 @@ export function CardFace({
   return (
     <div
       className={[styles.sleeve, className ?? ''].join(' ')}
-      style={{ ...(sleeve ? { '--sleeve': sleeve } : {}), ...(cropped ? { '--frame': frameOf(card as CardView) } : {}), ...style } as CSSProperties}
+      style={{ ...(sleeve ? { '--sleeve': sleeveOf(sleeve).color } : {}), ...(cropped ? { '--frame': frameOf(card as CardView) } : {}), ...style } as CSSProperties}
       data-compact={cropped || undefined}
       data-flip={cropped && (card as Partial<PermanentView>).flipCard ? ((card as Partial<PermanentView>).flipped ? 'flipped' : 'up') : undefined}
       data-focus={(cropped && artFocus) || undefined}
@@ -281,12 +280,11 @@ export function CardFace({
   );
 }
 
-/** The back: a Career sleeve's painted back, the chosen back (Playmat's or the classic one), or the printed weave (see cardBackOf). */
+/** The back: the sleeve's picture, or the printed weave in its dye (see sleeves.ts). */
 function CardBack({ sleeve, label }: { sleeve: string | undefined; label: string }) {
   const paintedArt = useSettings((state) => state.settings.paintedArt);
-  const back = useSettings((state) => state.settings.cardBack);
   useCosmetics((state) => state.byKey);
-  const art = cardBackOf(sleeveBackOf(sleeve), { paintedArt, back });
+  const art = sleeveBack(sleeve, paintedArt);
   const [failed, setFailed] = useState<string | null>(null);
   const showArt = art && art !== failed;
   return (

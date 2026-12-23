@@ -9,7 +9,6 @@ import type { LocalePreference } from '../i18n/locales';
 import type { CardImageRef } from '../../core/images/imageLinks';
 import { readJson, writeJson } from './persist';
 import { useSession } from './session';
-import { DEFAULT_CARD_BACK, type CardBackId } from '../ui/cardBack';
 import type { MatchSize } from '../match/matchLayout';
 
 export interface PlaySettings {
@@ -129,9 +128,6 @@ export interface PlaySettings {
   /** painted art (generated with an image model: icons, avatars, crests, sleeves, playmat prints) instead of the
    * drawn SVG and CSS art (local only) */
   paintedArt: boolean;
-  /** the back of hidden cards: one of Playmat's designs, or the original Magic back loaded from Scryfall like card
-   * pictures (a Career sleeve's back still wins; local only) */
-  cardBack: CardBackId;
 }
 
 /** The kinds of browser notification a player can turn off one by one (#208). */
@@ -209,7 +205,6 @@ export const DEFAULT_SETTINGS: PlaySettings = {
   matchSize: 'fit',
   aiActionDelay: 0,
   paintedArt: true,
-  cardBack: DEFAULT_CARD_BACK,
   stops: {
     // where a play is likely to matter: both players' mains, combat and the opponent's end step; auto-pass still
     // passes them when there is nothing to cast or activate

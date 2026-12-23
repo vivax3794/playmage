@@ -2,7 +2,8 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { deckStorage } from '../../core/decks/DeckStorageService';
 import type { DeckCardLists } from '../../core/decks/types';
-import { RANDOM_META_PREFIX, rosterOf, STARTER_PREFIX, useDecks } from './decks';
+import { RANDOM_SLEEVE } from '../ui/sleeves';
+import { RANDOM_META_PREFIX, rosterOf, sleeveFor, STARTER_PREFIX, useDecks } from './decks';
 
 const BURN: DeckCardLists = {
   name: 'Burn',
@@ -62,6 +63,21 @@ describe('deck library', () => {
     expect(deck.cards.reduce((sum, card) => sum + card.amount, 0)).toBe(60);
     expect(useDecks.getState().saved).toEqual([]);
     await expect(useDecks.getState().loadForPlay(RANDOM_META_PREFIX + 'Constructed - Pauper')).rejects.toThrow();
+  });
+
+  test("a deck wears its own sleeve, else the player's default; random picks one per game", async () => {
+    const id = await deckStorage.saveDeck(BURN, { forceNew: true });
+    await useDecks.getState().refresh();
+    const deck = rosterOf(useDecks.getState()).find((entry) => entry.id === id);
+    expect(sleeveFor(useDecks.getState().sleeves, deck, 'back-orrery')).toBe('back-orrery');
+    useDecks.getState().setSleeve(id, 'classic');
+    expect(sleeveFor(useDecks.getState().sleeves, deck, 'back-orrery')).toBe('classic');
+    useDecks.getState().setSleeve(id, RANDOM_SLEEVE);
+    const worn = sleeveFor(useDecks.getState().sleeves, deck, 'back-orrery', 'game-1');
+    expect(worn).not.toBe(RANDOM_SLEEVE);
+    expect(sleeveFor(useDecks.getState().sleeves, deck, 'back-orrery', 'game-1')).toBe(worn);
+    useDecks.getState().setSleeve(id, undefined);
+    expect(useDecks.getState().sleeves[id]).toBeUndefined();
   });
 
   test('duplicate saves a renamed copy with the same cards and sleeve, without the import source', async () => {

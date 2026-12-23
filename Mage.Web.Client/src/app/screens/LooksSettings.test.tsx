@@ -40,11 +40,12 @@ describe('LooksSettings', () => {
     expect(useLooks.getState().theirs).toEqual({});
   });
 
-  test('picks sleeves and playmats only for opponents', () => {
+  test('picks your default sleeve, and the sleeve and playmat for opponents', () => {
     render(<LooksSettings />);
     fireEvent.click(screen.getByRole('tab', { name: 'Table' }));
-    expect(screen.queryByRole('radio', { name: 'Tides' })).toBeNull();
-    screen.getByText('Your sleeves are chosen per deck, on the Decks screen.');
+    fireEvent.click(screen.getByRole('radio', { name: 'Orrery' }));
+    expect(useLooks.getState().mine).toEqual({ sleeve: 'back-orrery' });
+    expect(screen.queryByRole('radio', { name: 'Tide Mat' })).toBeNull();
 
     fireEvent.click(screen.getByRole('radio', { name: "Opponents'" }));
     fireEvent.click(screen.getByRole('radio', { name: 'Tides' }));

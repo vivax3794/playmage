@@ -23,7 +23,7 @@ export const useCosmetics = create<CatalogState>(() => stateOf([...bundled, ...c
 
 const listeners = new Set<(items: CareerCatalogItem[]) => void>();
 
-/** Called with the catalog now and whenever it's replaced (plain modules that keep lookups, like sleeveArt). */
+/** Called with the catalog now and whenever it's replaced (plain modules that keep lookups, like sleeves.ts). */
 export function onCatalog(listener: (items: CareerCatalogItem[]) => void): void {
   listeners.add(listener);
   listener(useCosmetics.getState().items);

@@ -7,7 +7,6 @@ import { CardFace } from '../ui/CardFace';
 import { PlayerPlate } from './PlayerPlate';
 import { MatPrint } from './MatPrint';
 import { lookCloth } from './touches';
-import { playerSleeve } from '../looks/looks';
 
 vi.mock('../ui/MatPrint', () => ({ MatPrint: () => <div data-testid="deck-print" /> }));
 
@@ -83,8 +82,8 @@ describe('battlefield cosmetics', () => {
     expect(container.childElementCount).toBe(0);
   });
 
-  test('equipped card backs map by sleeve id for both seats and fall back to the weave', () => {
-    const sleeve = playerSleeve({ sleeve: 'copper' }, '#20302b');
+  test("a sleeve's painted back shows on every hidden card and falls back to the weave", () => {
+    const sleeve = 'copper';
     const { container, rerender } = render(<><CardFace card={{}} hidden sleeve={sleeve} /><CardFace card={{}} hidden sleeve={sleeve} /></>);
     const images = container.querySelectorAll('img[src="/career-art/sleeve/copper.webp"]');
     expect(images.length).toBe(2);
@@ -98,7 +97,7 @@ describe('battlefield cosmetics', () => {
   test('card backs refresh when their sleeve arrives in the catalog', () => {
     setCatalog([]);
     const { container } = render(<CardFace card={{}} hidden sleeve="#6e3f24" />);
-    expect(container.querySelector('img')?.getAttribute('src')).not.toContain('/career-art/sleeve/');
+    expect(container.querySelector('img')).toBeNull();
     act(() => { loadTestCatalog(); });
     expect(container.querySelector('img')?.getAttribute('src')).toBe('/career-art/sleeve/copper.webp');
   });
