@@ -12,6 +12,18 @@ async function load() {
   return { GameLog, useMatchUi, connection };
 }
 
+type Connection = Awaited<ReturnType<typeof load>>['connection'];
+
+/** Finds the game chat at once and returns a way to send its lines, as the server does. */
+function liveChat(connection: Connection, chatId: string) {
+  connection.api.chatFindByGame = vi.fn(async () => chatId);
+  connection.api.chatJoin = vi.fn(async () => undefined);
+  let messageId = 0;
+  return (lines: readonly object[]) => act(() => {
+    for (const data of lines) connection.rpc.emit({ method: 'CHATMESSAGE', objectId: chatId, messageId: ++messageId, data } as never);
+  });
+}
+
 beforeEach(() => {
   localStorage.clear();
 });
@@ -113,10 +125,11 @@ describe('GameLog (#249)', () => {
   });
 
   test('opens "What happened" recap scoped to events since the previous turn (#609)', async () => {
-    const { GameLog } = await load();
+    const { GameLog, connection } = await load();
     const { useSession } = await import('../stores/session');
     act(() => useSession.setState({ userName: 'Me' }));
-    const replayLog = [
+    const send = liveChat(connection, 'chat-9');
+    const lines = [
       { messageType: 'GAME', message: "TURN 1 for <font color='#20B2AA'>Me</font> (20 - 20)", turnInfo: 'T1', time: 1 },
       { messageType: 'GAME', message: "<font color='#20B2AA'>Me</font> plays <font color='#B0C4DE' object_id='m1'>Mountain</font>", turnInfo: 'T1.M1', time: 2 },
       { messageType: 'GAME', message: "TURN 2 for <font color='#20B2AA'>Bob</font> (20 - 20)", turnInfo: 'T2', time: 3 },
@@ -124,7 +137,9 @@ describe('GameLog (#249)', () => {
       { messageType: 'TALK', username: 'Bob', message: 'glhf', time: 5 },
       { messageType: 'GAME', message: "TURN 3 for <font color='#20B2AA'>Me</font> (18 - 20)", turnInfo: 'T3', time: 6 },
     ];
-    render(<GameLog gameId="g9" notices={[]} canChat={false} view={null} replayLog={replayLog as never} />);
+    render(<GameLog gameId="g9" notices={[]} canChat={false} view={null} />);
+    await vi.waitFor(() => expect(connection.api.chatJoin).toHaveBeenCalled());
+    send(lines);
 
     fireEvent.click(screen.getByRole('button', { name: 'What just happened (since your last turn)' }));
     expect(screen.getByRole('heading', { name: 'What happened' })).toBeTruthy();
@@ -139,12 +154,15 @@ describe('GameLog (#249)', () => {
   });
 
   test('does not jump back to the bottom when scrolled up and new actions arrive', async () => {
-    const { GameLog, useMatchUi } = await load();
+    const { GameLog, useMatchUi, connection } = await load();
+    const send = liveChat(connection, 'chat-10');
     const log1 = [
       { messageType: 'GAME', message: "TURN 1 for <font color='#20B2AA'>Me</font> (20 - 20)", turnInfo: 'T1', time: 1 },
       { messageType: 'GAME', message: "<font color='#20B2AA'>Me</font> plays Mountain", turnInfo: 'T1.M1', time: 2 },
     ];
-    const { rerender } = render(<GameLog gameId="g10" notices={[]} canChat={false} view={null} replayLog={log1 as never} />);
+    render(<GameLog gameId="g10" notices={[]} canChat={false} view={null} />);
+    await vi.waitFor(() => expect(connection.api.chatJoin).toHaveBeenCalled());
+    send(log1);
     act(() => useMatchUi.getState().toggleLog(true));
 
     const list = screen.getByRole('list');
@@ -158,11 +176,7 @@ describe('GameLog (#249)', () => {
     expect(screen.getByRole('button', { name: /Jump to latest/i })).toBeTruthy();
     scrollTo.mockClear();
 
-    const log2 = [
-      ...log1,
-      { messageType: 'GAME', message: "<font color='#20B2AA'>Me</font> casts Shock", turnInfo: 'T1.M1', time: 3 },
-    ];
-    rerender(<GameLog gameId="g10" notices={[]} canChat={false} view={null} replayLog={log2 as never} />);
+    send([{ messageType: 'GAME', message: "<font color='#20B2AA'>Me</font> casts Shock", turnInfo: 'T1.M1', time: 3 }]);
 
     // Must not yank the user back to the bottom while scrolled up
     expect(scrollTo).not.toHaveBeenCalled();

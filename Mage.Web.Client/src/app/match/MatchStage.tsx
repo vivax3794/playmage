@@ -29,7 +29,7 @@ import { pregameChoice } from '../../core/game/pregame';
 import { offBoardTargets } from '../../core/game/offBoardTargets';
 import { NO_OFF_ZONE_HOLD, nextOffZoneHold, offZonePlayables, type OffZoneHold } from '../../core/game/offZonePlayables';
 import { predict, withPredictedAttack, withPrediction } from '../../core/game/prediction';
-import type { CardView, ChatMessage, GameView, PlayerAction, PlayerView } from '../../protocol/generated/views';
+import type { CardView, GameView, PlayerAction, PlayerView } from '../../protocol/generated/views';
 import { rosterOf, sleeveFor, useDecks } from '../stores/decks';
 import { useT, type Translate } from '../i18n';
 import { useAutoAnswers } from '../stores/autoAnswers';
@@ -161,13 +161,11 @@ function useSleeves(gameId: string) {
 export interface MatchStageProps {
   session: GameSession;
   state: GameSessionState;
-  /** replays: the game log as it stood at the moment shown (the stage doesn't join a chat) */
-  replayLog?: ChatMessage[];
   /** where leaving goes, instead of closing the game and going back to Play */
   onLeave?: () => void;
 }
 
-export function MatchStage({ session, state, replayLog, onLeave }: MatchStageProps) {
+export function MatchStage({ session, state, onLeave }: MatchStageProps) {
   const { view, interaction, playerId, mode, awaitingServer, prediction } = state;
   const revealedHands = useRevealedHands(view, mode !== 'replay');
   const reveals = useReveals(view, mode !== 'replay');
@@ -880,7 +878,7 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
             <SchemeBanner />
             <DieRollBanner />
             {mode === 'play' && <Coach view={view ?? null} mode={choosingStarter ? 'panel' : interaction.mode} awaiting={awaitingServer} gameOver={!!state.gameOver} />}
-            <GameLog gameId={state.gameId} notices={state.notices} canChat={mode !== 'replay'} view={view} replayLog={replayLog} delayMs={state.broadcastDelayMs} inOrder={session.inOrder} />
+            <GameLog gameId={state.gameId} notices={state.notices} canChat={mode !== 'replay'} view={view} delayMs={state.broadcastDelayMs} inOrder={session.inOrder} />
             {mode === 'watch' && !view && state.broadcastDelayMs > 0 && (
               <p className={styles.delayNote} role="status">
                 The table appears in {delayLabel(Math.round(state.broadcastDelayMs / 1000))}: the broadcast delay holds the game back.

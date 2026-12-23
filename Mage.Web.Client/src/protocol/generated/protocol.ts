@@ -2,7 +2,7 @@
 // Regenerate: mvn -pl Mage.Server test -Dtest=WebClientApiDocsTest -Dxmage.updateWebApiDocs=true
 
 import type { AbilityPickerView, AccessOverview, AccessRequest, AccountDetail, AccountEmailStatus, AccountsPage, AdaptiveView, Advice, AllowEntry, Assists, AuditEntry, BasicLandSetInfo, BatchJob, BatchStatus, CardCriteria, CardView, CareerAchievement, CareerAdminView, CareerArchenemyState, CareerCampaign, CareerCard, CareerCatalogItem, CareerChallenge, CareerDaily, CareerDailyPuzzle, CareerGameResult, CareerGauntletState, CareerHall, CareerHorde, CareerLevelTrack, CareerLimitedCoach, CareerLimitedRun, CareerLimitedState, CareerLiveQuest, CareerMachines, CareerMastery, CareerMatch, CareerMinedPuzzle, CareerOpponent, CareerPackResult, CareerPetProgress, CareerPreconResult, CareerProfile, CareerPublicProfile, CareerPullResult, CareerPuzzle, CareerQuests, CareerRun, CareerSavedDeck, CareerSetProgress, CareerShopSet, CareerStarter, CareerState, CareerSwarmRedeemResult, CareerThgState, CareerWeekly, ChatMessage, ClientError, ClientErrorGroup, ContentPackView, DeckCardInfo, DeckCardLists, DeckPutResult, DeckSourceStatus, DeckSyncEntry, DeckValidationResult, DirectoryPage, DraftClientMessage, DraftPickView, ExpansionSetInfo, FeedbackEntry, GameClientMessage, GameEndView, GameTypeView, GameView, GhostDeck, GhostOpponent, GithubSignInResult, HomeActivity, ImportedDeck, InboxNote, Invite, InviteCheck, JobSpec, LadderMatch, LadderMythicRow, LadderOpponent, LadderOpponentDeck, LadderResult, LadderState, Leaderboard, LeagueDeck, LeaguePack, LeagueSet, LeagueStart, LeagueState, ManaType, MatchView, MetaFormat, OidcLogout, OidcSignInResult, Payment, PlayerAction, PlayerEmote, PlayerLook, PlayerReport, PresenceStatus, Puzzle, PuzzleExport, ReplayInfo, RoomUsersView, SelfPlayView, ServerInfo, ServerSettings, ServerState, ServerStats, SharedDeck, SoloSave, SoloTable, SoloTurn, StaffList, StaffMe, StaffMember, StaffResetCode, StartOptions, SupportLedger, SupportStatus, SupportYou, TableClientMessage, TableView, TournamentTypeView, TournamentView, UpdateStatus, UserData, UserRequestMessage, UserView } from './views';
-import type { ReplayPage, WebCardFilters, WebMatchOptions, WebTournamentOptions } from '../options';
+import type { WebCardFilters, WebMatchOptions, WebTournamentOptions } from '../options';
 
 export type UUID = string;
 
@@ -77,7 +77,6 @@ export interface RpcMethods {
   matchQuit: { params: [gameId: UUID, sessionId: string]; result: boolean };
   gameWatchStart: { params: [gameId: UUID, sessionId: string]; result: boolean };
   replayList: { params: []; result: ReplayInfo[] };
-  replayPage: { params: [gameId: UUID, start: number, count: number]; result: ReplayPage | null };
   gameWatchers: { params: [gameId: UUID]; result: string[] };
   gameWatchStop: { params: [gameId: UUID, sessionId: string]; result: boolean };
   sendPlayerUUID: { params: [gameId: UUID, sessionId: string, data?: UUID | null]; result: boolean };
@@ -387,7 +386,6 @@ export const RPC_METHODS: { readonly [M in RpcMethodName]: { readonly access: Rp
   matchQuit: { access: 'session', sessionParam: 1 },
   gameWatchStart: { access: 'session', sessionParam: 1 },
   replayList: { access: 'session', sessionParam: -1 },
-  replayPage: { access: 'session', sessionParam: -1 },
   gameWatchers: { access: 'session', sessionParam: -1 },
   gameWatchStop: { access: 'session', sessionParam: 1 },
   sendPlayerUUID: { access: 'session', sessionParam: 1 },

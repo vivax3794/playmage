@@ -55,11 +55,10 @@ const ICONS: Record<LogIcon, LucideIcon> = {
   info: Dot,
 };
 
-/** Game chat and the game's running log, joined once per game (not for replays, which bring their own log). */
+/** Game chat and the game's running log, joined once per game. */
 function useGameChat(
   gameId: string,
   view: GameView | null,
-  live: boolean,
   delayMs: number,
   cards: { current: Map<string, CardView> },
   inOrder?: (run: () => void) => void,
@@ -81,7 +80,6 @@ function useGameChat(
   // the log stops at the drop
   const loginCount = useSession((state) => state.loginCount);
   useEffect(() => {
-    if (!live) return;
     let cancelled = false;
     let joined: string | null = null;
     api.chatFindByGame(gameId)
@@ -104,7 +102,7 @@ function useGameChat(
       usePresence.getState().clear();
       if (joined) api.chatLeave(joined).catch(() => undefined);
     };
-  }, [gameId, live, loginCount]);
+  }, [gameId, loginCount]);
 
   // line ids run on across a rejoin: the lines from before it stay in the log
   const seq = useRef(0);
@@ -154,30 +152,11 @@ function useGameChat(
   return { entries, send, ready: !!chatId, unread, clearUnread: () => setUnread(0) };
 }
 
-/** Recorded log lines, parsed once each however often the replay passes them. */
-const parsedReplayLines = new WeakMap<ChatMessage, LogEntry | null>();
-let replaySeq = 0;
-
-function replayEntries(log: readonly ChatMessage[]): LogEntry[] {
-  const entries: LogEntry[] = [];
-  for (const message of log) {
-    let entry = parsedReplayLines.get(message);
-    if (entry === undefined) {
-      entry = parseChatMessage(message, `r${replaySeq++}`);
-      parsedReplayLines.set(message, entry);
-    }
-    if (entry) entries.push(entry);
-  }
-  return entries.slice(-MAX_LINES);
-}
-
-export function GameLog({ gameId, notices, canChat, view, replayLog, delayMs = 0, inOrder }: {
+export function GameLog({ gameId, notices, canChat, view, delayMs = 0, inOrder }: {
   gameId: string;
   notices: GameNotice[];
   canChat: boolean;
   view: GameView | null;
-  /** replays: the log up to the moment shown */
-  replayLog?: readonly ChatMessage[];
   /** watching: the broadcast delay, which the log keeps too */
   delayMs?: number;
   /** runs a log line in the game's order, behind the board it belongs to (GameSession.inOrder; also delayed) */
@@ -196,9 +175,7 @@ export function GameLog({ gameId, notices, canChat, view, replayLog, delayMs = 0
   useEffect(() => {
     collectCards(view, cards.current);
   }, [view]);
-  const live = useGameChat(gameId, view, !replayLog, delayMs, cards, inOrder);
-  const recorded = useMemo(() => (replayLog ? replayEntries(replayLog) : null), [replayLog]);
-  const chat = recorded ? { ...live, entries: recorded } : live;
+  const chat = useGameChat(gameId, view, delayMs, cards, inOrder);
   const [draft, setDraft] = useState('');
   const [eventsOnly, setEventsOnly] = useState(false);
   const [pinned, setPinned] = useState(() => readJson(PINNED_KEY, false));

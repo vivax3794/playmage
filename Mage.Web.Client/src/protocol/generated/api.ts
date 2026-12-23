@@ -149,8 +149,6 @@ export function createApi(rpc: RpcCaller) {
       rpc.call('gameWatchStart', gameId, SESSION),
     replayList: () =>
       rpc.call('replayList'),
-    replayPage: (gameId: UUID, start: number, count: number) =>
-      rpc.call('replayPage', gameId, start, count),
     gameWatchers: (gameId: UUID) =>
       rpc.call('gameWatchers', gameId),
     gameWatchStop: (gameId: UUID) =>
