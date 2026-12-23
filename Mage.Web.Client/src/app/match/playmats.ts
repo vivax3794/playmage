@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import type { CardImageRef } from '../../core/images/imageLinks';
 import { catalogOf, onCatalog } from '../ui/cosmeticsCatalog';
 
 /** The neoprene a player's mat is dyed in: the stage's shades, darkest to lightest, and the dye its art takes. */
@@ -7,13 +8,11 @@ export interface MatCloth {
   /** 950, 900, 800, 700, 600, 500, 400 */
   shades: [string, string, string, string, string, string, string];
   dye: string;
-  /** unlocked in Career (a playmat cosmetic of the same id) */
+  /** a catalog playmat, with a painting of its own */
   career?: boolean;
-  /** a thank-you for supporting the server (a supporter perk of the same id) */
-  perk?: boolean;
 }
 
-/** The free cloths everyone has. */
+/** The plain cloths. */
 const FREE_CLOTHS: MatCloth[] = [
   { id: 'green', shades: ['#070c0a', '#0b120f', '#0f1714', '#142019', '#1c2d27', '#27403a', '#3a5a51'], dye: '#2f6b58' },
   { id: 'navy', shades: ['#070a10', '#0b1018', '#0f1520', '#141c2b', '#1c273a', '#28364f', '#3a4c6b'], dye: '#2f4c7a' },
@@ -23,26 +22,62 @@ const FREE_CLOTHS: MatCloth[] = [
   { id: 'charcoal', shades: ['#09090a', '#0e0e10', '#141416', '#1b1b1e', '#25252a', '#34343b', '#4a4a53'], dye: '#55555f' },
 ];
 
-/** supporters' thanks: a deep verdigris with a brass dye, like the supporter sleeve */
-const PATRON_CLOTH: MatCloth = { id: 'patron', shades: ['#050c0a', '#081410', '#0c1b16', '#11261f', '#18352c', '#224a3e', '#326656'], dye: '#a9813f', perk: true };
-
 /**
- * Every cloth: the free ones, Career's (from the cosmetics catalog, ui/cosmeticsCatalog.ts: refilled in place when a
- * new catalog arrives) and the supporters' one.
+ * Every cloth: the plain ones and the catalog's painted playmats (ui/cosmeticsCatalog.ts: refilled in place when a new
+ * catalog arrives).
  */
-export const MAT_CLOTHS: MatCloth[] = [...FREE_CLOTHS, PATRON_CLOTH];
+export const MAT_CLOTHS: MatCloth[] = [...FREE_CLOTHS];
 
 onCatalog((items) => {
   const career = catalogOf('playmat', items).flatMap((item): MatCloth[] => (item.id && item.dye && item.shades?.length === 7
     ? [{ id: item.id, shades: item.shades as MatCloth['shades'], dye: item.dye, career: true }]
     : []));
-  MAT_CLOTHS.splice(0, MAT_CLOTHS.length, ...FREE_CLOTHS, ...career, PATRON_CLOTH);
+  MAT_CLOTHS.splice(0, MAT_CLOTHS.length, ...FREE_CLOTHS, ...career);
 });
 
 export const DEFAULT_CLOTH = MAT_CLOTHS[0];
 
 export function clothOf(id: string | null | undefined): MatCloth {
   return MAT_CLOTHS.find((cloth) => cloth.id === id) ?? DEFAULT_CLOTH;
+}
+
+/** The opponents' half of the table: the same cloth as yours, a darker shade of it, or any cloth by id. */
+export type TheirCloth = 'same' | 'shade' | (string & {});
+
+function darken(hex: string, amount: number): string {
+  const value = Number.parseInt(hex.slice(1), 16);
+  const channel = (shift: number) => Math.round(((value >> shift) & 0xff) * (1 - amount));
+  return `#${[16, 8, 0].map((shift) => channel(shift).toString(16).padStart(2, '0')).join('')}`;
+}
+
+/** A darker shade of a cloth, for the opponents' half: the same colour, so the two halves read as one table. */
+export function shadeOf(cloth: MatCloth): MatCloth {
+  return { ...cloth, id: `${cloth.id}-shade`, shades: cloth.shades.map((shade) => darken(shade, 0.35)) as MatCloth['shades'] };
+}
+
+/** The cloth the opponents' half is dyed in, or null when it's the same as yours. */
+export function theirClothOf(choice: TheirCloth, mine: MatCloth): MatCloth | null {
+  if (choice === 'same') return null;
+  if (choice === 'shade') return shadeOf(mine);
+  const cloth = clothOf(choice);
+  return cloth.id === choice && cloth.id !== mine.id ? cloth : null;
+}
+
+/**
+ * What the table's one print shows: a painted cloth's own painting (with a card for when painted art is off), or a
+ * card's art.
+ */
+export type MatArt = { painting: string; card: CardImageRef | null } | { card: CardImageRef } | null;
+
+/**
+ * The art printed across the whole table: none, the cloth's painting (when it has one), the cover of the deck being
+ * played, or a chosen card (the deck's cover until one is chosen).
+ */
+export function matArtOf(choice: 'none' | 'painting' | 'deck' | 'card', cloth: MatCloth, cover: CardImageRef | null, card: CardImageRef | null): MatArt {
+  if (choice === 'none') return null;
+  if (choice === 'painting' && cloth.career) return { painting: cloth.id, card: cover };
+  const shown = choice === 'card' ? card ?? cover : cover;
+  return shown ? { card: shown } : null;
 }
 
 /** A cloth's swatch: its light middle fading to its dark edge, rimmed in its dye. */

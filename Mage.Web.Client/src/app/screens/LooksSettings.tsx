@@ -1,26 +1,34 @@
+import { useQuery } from '@tanstack/react-query';
 import { Crown, Stamp } from 'lucide-react';
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useId, useState, type CSSProperties, type ReactNode } from 'react';
 import type { CareerCatalogItem, PlayerLook } from '../../protocol/generated/views';
+import { api } from '../connection';
 import { useI18n, useT, type MessageKey } from '../i18n';
 import { Art } from '../looks/Art';
 import { PlateFrame } from '../looks/PlateFrame';
 import { contrastingSleeve, useDefaultSleeve, useLooks, type LookSide } from '../looks/looks';
 import { SleevePicker } from '../looks/SleevePicker';
-import { clothOf, clothSwatch } from '../match/playmats';
+import { clothOf, clothSwatch, MAT_CLOTHS, shadeOf, type MatCloth } from '../match/playmats';
+import { useSettings, type PlaySettings } from '../stores/settings';
+import { Button } from '../ui/Button';
 import { DEFAULT_SLEEVE } from '../ui/sleeves';
-import { catalogName, catalogOf, rarityOf, RARITY_COLORS, useCatalog, type CatalogKind } from '../ui/cosmeticsCatalog';
+import { catalogItem, catalogName, catalogOf, rarityOf, RARITY_COLORS, useCatalog, type CatalogKind } from '../ui/cosmeticsCatalog';
 import styles from './LooksSettings.module.css';
 
-type Section = 'avatar' | 'frame' | 'table' | 'battlefield';
+type Section = 'avatar' | 'frame' | 'sleeve' | 'table' | 'battlefield';
 
 const SECTIONS: { id: Section; label: MessageKey }[] = [
   { id: 'avatar', label: 'settings.looks.avatar' },
   { id: 'frame', label: 'settings.looks.frame' },
+  { id: 'sleeve', label: 'settings.looks.sleeve' },
   { id: 'table', label: 'settings.looks.table' },
   { id: 'battlefield', label: 'settings.looks.battlefield' },
 ];
 
-/** Settings, Looks: every piece of the cosmetics catalog, worn by your side or by every opponent. */
+/**
+ * Settings, Looks: every piece of the cosmetics catalog. Seat pieces are chosen for your side or for every opponent;
+ * the table is one for everyone.
+ */
 export function LooksSettings() {
   const t = useT();
   const [side, setSide] = useState<LookSide>('mine');
@@ -32,14 +40,16 @@ export function LooksSettings() {
 
   return (
     <div className={styles.looks}>
-      <p className={styles.intro}>{t('settings.looks.intro')}</p>
-      <div className={styles.sides} role="radiogroup" aria-label={t('settings.looks.side')}>
-        {(['mine', 'theirs'] as const).map((one) => (
-          <button key={one} type="button" role="radio" aria-checked={side === one} onClick={() => setSide(one)}>
-            {t(one === 'mine' ? 'settings.looks.side.mine' : 'settings.looks.side.theirs')}
-          </button>
-        ))}
-      </div>
+      <p className={styles.intro}>{t(section === 'table' ? 'settings.looks.table.intro' : 'settings.looks.intro')}</p>
+      {section !== 'table' && (
+        <div className={styles.sides} role="radiogroup" aria-label={t('settings.looks.side')}>
+          {(['mine', 'theirs'] as const).map((one) => (
+            <button key={one} type="button" role="radio" aria-checked={side === one} onClick={() => setSide(one)}>
+              {t(one === 'mine' ? 'settings.looks.side.mine' : 'settings.looks.side.theirs')}
+            </button>
+          ))}
+        </div>
+      )}
       <div className={styles.sections} role="tablist" aria-label={t('settings.looks.sections')}>
         {SECTIONS.map(({ id, label }) => (
           <button
@@ -59,7 +69,8 @@ export function LooksSettings() {
       <div id="looks-panel" role="tabpanel" aria-labelledby={`looks-tab-${section}`} className={styles.panel}>
         {section === 'avatar' && <AvatarShelf {...shelf} />}
         {section === 'frame' && <FrameShelf {...shelf} />}
-        {section === 'table' && <TableShelf {...shelf} />}
+        {section === 'sleeve' && <SleeveShelf {...shelf} />}
+        {section === 'table' && <TableShelf />}
         {section === 'battlefield' && <BattlefieldShelf {...shelf} />}
       </div>
     </div>
@@ -179,12 +190,12 @@ function FrameShelf({ look, catalog, choose }: ShelfProps) {
   );
 }
 
-/** Sleeves and playmats: your default sleeve (a deck can have its own), and the opponents' sleeve and playmat. */
-function TableShelf({ side, look, catalog, choose }: ShelfProps) {
+/** Your default sleeve (a deck can have its own), or the opponents' sleeve. */
+function SleeveShelf({ side, look, choose }: ShelfProps) {
   const t = useT();
   const mySleeve = useDefaultSleeve();
-  const sleeves = (
-    <Shelf id="sleeve" title={t('settings.looks.sleeve')} note={side === 'mine' ? t('settings.looks.sleeve.mine') : undefined}>
+  return (
+    <Shelf id="sleeve" note={side === 'mine' ? t('settings.looks.sleeve.mine') : undefined}>
       <SleevePicker
         value={look.sleeve}
         onPick={(sleeve) => choose({ sleeve })}
@@ -193,32 +204,136 @@ function TableShelf({ side, look, catalog, choose }: ShelfProps) {
       />
     </Shelf>
   );
-  if (side === 'mine') {
-    return (
-      <>
-        {sleeves}
-        <Shelf id="cloth" title={t('settings.looks.cloth')} note={t('settings.looks.cloth.mine')} />
-      </>
-    );
-  }
+}
+
+/** A cloth's swatch, with its painting when it has one and the painting is shown. */
+function ClothSwatch({ cloth, painted = true }: { cloth: MatCloth; painted?: boolean }) {
+  return (
+    <span className={styles.cloth} style={clothSwatch(cloth)}>
+      {painted && cloth.career && <Art kind="playmat" id={cloth.id} size={56} className={styles.clothPrint} />}
+    </span>
+  );
+}
+
+const TABLE_ARTS = [
+  ['painting', 'settings.looks.art.painting'],
+  ['deck', 'settings.playmat.art.deck'],
+  ['card', 'settings.playmat.art.card'],
+  ['none', 'settings.playmat.art.none'],
+] as const;
+
+/** The table, the same for every seat: your cloth, the opponents' half, and the art printed across both. */
+function TableShelf() {
+  const t = useT();
+  const locale = useI18n((state) => state.locale);
+  const settings = useSettings((state) => state.settings);
+  const update = useSettings((state) => state.update);
+  useCatalog();
+  const mine = clothOf(settings.matCloth);
+  const nameOf = (cloth: MatCloth) => {
+    const item = cloth.career ? catalogItem('playmat', cloth.id) : undefined;
+    return item ? catalogName(item, locale) : t(`settings.playmat.cloth.${cloth.id}` as MessageKey);
+  };
+  const art = settings.matArt === 'painting' && !mine.career ? 'deck' : settings.matArt;
+
   return (
     <>
-      {sleeves}
       <Shelf id="cloth" title={t('settings.looks.cloth')}>
         <div className={styles.tiles} role="radiogroup" aria-labelledby="looks-cloth">
-          <PlainTile on={!look.cloth} label={t('settings.looks.default')} onPick={() => choose({ cloth: undefined })}>
-            <span className={styles.cloth} style={clothSwatch(clothOf(undefined))} />
-          </PlainTile>
-          {catalogOf('playmat', catalog).map((item) => (
-            <Tile key={item.id} item={item} on={look.cloth === item.id} onPick={() => choose({ cloth: item.id })}>
-              <span className={styles.cloth} style={clothSwatch(clothOf(item.id))}>
-                <Art kind="playmat" id={item.id!} size={56} className={styles.clothPrint} />
-              </span>
-            </Tile>
+          {MAT_CLOTHS.map((cloth) => (
+            <PlainTile key={cloth.id} on={mine.id === cloth.id} label={nameOf(cloth)} onPick={() => update({ matCloth: cloth.id })}>
+              <ClothSwatch cloth={cloth} />
+            </PlainTile>
           ))}
         </div>
       </Shelf>
+      <Shelf id="their-cloth" title={t('settings.looks.theirCloth')} note={t('settings.looks.theirCloth.note')}>
+        <div className={styles.tiles} role="radiogroup" aria-labelledby="looks-their-cloth">
+          <PlainTile on={settings.theirCloth === 'same'} label={t('settings.looks.theirCloth.same')} onPick={() => update({ theirCloth: 'same' })}>
+            <ClothSwatch cloth={mine} />
+          </PlainTile>
+          <PlainTile on={settings.theirCloth === 'shade'} label={t('settings.looks.theirCloth.shade')} onPick={() => update({ theirCloth: 'shade' })}>
+            <ClothSwatch cloth={shadeOf(mine)} painted={false} />
+          </PlainTile>
+          {MAT_CLOTHS.filter((cloth) => cloth.id !== mine.id).map((cloth) => (
+            <PlainTile key={cloth.id} on={settings.theirCloth === cloth.id} label={nameOf(cloth)} onPick={() => update({ theirCloth: cloth.id })}>
+              <ClothSwatch cloth={cloth} painted={false} />
+            </PlainTile>
+          ))}
+        </div>
+      </Shelf>
+      <Shelf id="art" title={t('settings.playmat.art')} note={t('settings.looks.art.note')}>
+        <select
+          className={styles.select}
+          value={art === 'card' && !settings.matCard ? 'deck' : art}
+          aria-label={t('settings.playmat.art')}
+          onChange={(event) => update({ matArt: event.target.value as PlaySettings['matArt'] })}
+        >
+          {TABLE_ARTS.map(([value, key]) => (
+            <option key={value} value={value} disabled={(value === 'card' && !settings.matCard) || (value === 'painting' && !mine.career)}>
+              {value === 'card' && settings.matCard?.name ? `${t(key)}: ${settings.matCard.name}` : t(key)}
+            </option>
+          ))}
+        </select>
+        <MatCardForm />
+      </Shelf>
     </>
+  );
+}
+
+/** Choose a card whose art is printed across the table. */
+function MatCardForm() {
+  const t = useT();
+  const matCard = useSettings((state) => state.settings.matCard);
+  const update = useSettings((state) => state.update);
+  const [name, setName] = useState(matCard?.name ?? '');
+  const [problem, setProblem] = useState<string | null>(null);
+  const listId = useId();
+  const typed = name.trim();
+  const suggestions = useQuery({
+    queryKey: ['playmat-names', typed.toLowerCase()],
+    queryFn: () => api.searchCards({ nameContains: typed, uniqueNames: true, count: 12, start: 0 }),
+    enabled: typed.length >= 3,
+    staleTime: 60_000,
+  });
+
+  async function chooseCard() {
+    setProblem(null);
+    const found = await api.searchCards({ name: typed, uniqueNames: true, count: 1, start: 0 }).catch(() => []);
+    const card = found[0];
+    if (!card?.expansionSetCode || !card.cardNumber) {
+      setProblem(t('settings.playmat.card.missing', { name: typed }));
+      return;
+    }
+    update({ matArt: 'card', matCard: { name: card.name, setCode: card.expansionSetCode, cardNumber: card.cardNumber } });
+  }
+
+  return (
+    <form
+      className={styles.cardForm}
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (typed) void chooseCard();
+      }}
+    >
+      <label className={styles.note} htmlFor={`${listId}-input`}>{t('settings.playmat.card')}</label>
+      <div className={styles.cardRow}>
+        <input
+          id={`${listId}-input`}
+          className={styles.select}
+          value={name}
+          list={listId}
+          autoComplete="off"
+          placeholder={t('settings.playmat.card.placeholder')}
+          onChange={(event) => setName(event.target.value)}
+        />
+        <datalist id={listId}>
+          {(suggestions.data ?? []).map((card) => <option key={card.name} value={card.name} />)}
+        </datalist>
+        <Button type="submit" variant="print" disabled={!typed}>{t('settings.playmat.card.use')}</Button>
+      </div>
+      {problem && <p className={styles.note} role="alert">{problem}</p>}
+    </form>
   );
 }
 

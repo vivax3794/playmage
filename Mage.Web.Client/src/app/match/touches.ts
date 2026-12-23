@@ -1,12 +1,12 @@
 import type { CSSProperties } from 'react';
 import type { CareerCatalogItem, PlayerLook } from '../../protocol/generated/views';
 import { catalogItem } from '../ui/cosmeticsCatalog';
-import { clothOf, type MatCloth } from './playmats';
+import type { MatCloth } from './playmats';
 
 /**
- * The battlefield touches of a player's look, read from the cosmetics catalog: the cloth their half of the table is
- * dyed in, the color of their attack arrows and hit sparks and the stamp pressed on the result when they win. Anything
- * the catalog doesn't know gives nothing, and the table keeps its usual look.
+ * The battlefield touches of a player's look, read from the cosmetics catalog: the color of their attack arrows and
+ * hit sparks and the stamp pressed on the result when they win. Anything the catalog doesn't know gives nothing, and
+ * the table keeps its usual look.
  */
 
 type Lookup = (kind: string, id: string | undefined) => CareerCatalogItem | undefined;
@@ -41,32 +41,11 @@ export function stampArt(id: string): string {
 }
 
 /**
- * The cloth a player chose, or null when they chose none or it isn't known here. A cloth of the stage's own list
- * (playmats.ts) is used as it is; a Career cloth only the catalog knows brings its own shades and dye.
+ * The dye of the opponents' half of the table (MatchStage.module.css .theirCloth): the cloth's own shades, darkest at
+ * the edges like the stage's, so their cards read the same on it.
  */
-export function lookCloth(look: PlayerLook | null | undefined, lookup: Lookup = fromCatalog): MatCloth | null {
-  const id = look?.cloth;
-  if (!id) return null;
-  const known = clothOf(id);
-  if (known.id === id) return known;
-  const item = lookup('playmat', id);
-  const shades = item?.shades;
-  if (!item?.dye || !shades || shades.length !== 7) return null;
-  return { id, shades: shades as MatCloth['shades'], dye: item.dye, career: true };
-}
-
-/**
- * The box and dye of an opponent's cloth on their half of the table: the whole half (MatchStage.module.css
- * .theirCloth) for one opponent, their column of the battlefield for several. The cloth's own shades, darkest at the
- * edges like the stage's, so their cards read the same on it.
- */
-export function theirClothBox(cloth: MatCloth, column: { left: number; width: number } | null): CSSProperties {
-  const style: Record<string, string | number> = { '--their-950': cloth.shades[0], '--their-700': cloth.shades[3] };
-  if (column) {
-    style.left = column.left - 12;
-    style.width = column.width + 24;
-  }
-  return style as CSSProperties;
+export function theirClothBox(cloth: MatCloth): CSSProperties {
+  return { '--their-950': cloth.shades[0], '--their-700': cloth.shades[3] } as CSSProperties;
 }
 
 /**

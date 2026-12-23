@@ -6,7 +6,7 @@ import { setCatalog } from '../ui/cosmeticsCatalog';
 import { CardFace } from '../ui/CardFace';
 import { PlayerPlate } from './PlayerPlate';
 import { MatPrint } from './MatPrint';
-import { lookCloth } from './touches';
+import { clothOf, matArtOf } from './playmats';
 
 vi.mock('../ui/MatPrint', () => ({ MatPrint: () => <div data-testid="deck-print" /> }));
 
@@ -57,29 +57,20 @@ describe('battlefield cosmetics', () => {
     expect(container.querySelectorAll('img').length).toBe(2);
   });
 
-  test('equipped playmats use their art, with the deck print as the missing-image and art-off fallback', () => {
-    const cloth = lookCloth({ cloth: 'sand' });
-    expect(cloth?.career).toBe(true);
-    const { container, getByTestId, rerender } = render(<MatPrint cloth={cloth} card={null} enabled />);
+  test("a catalog playmat's painting prints across the table, with the deck print as the missing-image and art-off fallback", () => {
+    const cover = { name: 'Forest', setCode: 'M21', cardNumber: '274' };
+    const sand = clothOf('sand');
+    expect(sand.career).toBe(true);
+    const art = matArtOf('painting', sand, cover, null);
+    const { container, getByTestId, rerender } = render(<MatPrint art={art} />);
     const image = container.querySelector('img')!;
     expect(image.getAttribute('src')).toBe('/career-art/playmat/sand.webp');
     fireEvent.error(image);
     expect(getByTestId('deck-print')).toBeTruthy();
     act(() => useSettings.getState().update({ paintedArt: false }));
-    rerender(<MatPrint cloth={lookCloth({ cloth: 'navy' })} card={null} enabled />);
+    rerender(<MatPrint key="art-off" art={art} />);
     expect(container.querySelector('img')).toBeNull();
     expect(getByTestId('deck-print')).toBeTruthy();
-    rerender(<MatPrint key="art-off" cloth={cloth} card={null} enabled />);
-    expect(container.querySelector('img')).toBeNull();
-  });
-
-  test('mat art none hides Career paintings and deck prints, and can be switched back on', () => {
-    const { container, rerender } = render(<MatPrint cloth={lookCloth({ cloth: 'sand' })} card={null} enabled={false} />);
-    expect(container.childElementCount).toBe(0);
-    rerender(<MatPrint cloth={lookCloth({ cloth: 'sand' })} card={null} enabled />);
-    expect(container.querySelector('img')).toBeTruthy();
-    rerender(<MatPrint cloth={lookCloth({ cloth: 'navy' })} card={{ name: 'Forest', setCode: 'M21', cardNumber: '274' }} enabled={false} />);
-    expect(container.childElementCount).toBe(0);
   });
 
   test("a sleeve's painted back shows on every hidden card and falls back to the weave", () => {

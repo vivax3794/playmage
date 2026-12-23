@@ -194,6 +194,37 @@
   mix-blend-mode: screen;
 }
 
+.select {
+  height: 40px;
+  min-width: 220px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: rgb(var(--mat-rgb) / 0.6);
+  box-shadow: inset 0 0 0 1.5px var(--ink-faint);
+  color: var(--ink-strong);
+  font-size: var(--text-md);
+}
+
+select.select {
+  justify-self: start;
+}
+
+.cardForm {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.cardRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.cardRow input {
+  flex: 1;
+}
+
 .sample {
   width: 64px;
   height: 40px;

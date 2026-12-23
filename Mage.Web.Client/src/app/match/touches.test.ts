@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { CareerCatalogItem } from '../../protocol/generated/views';
-import { arrowColorOf, arrowTints, lookCloth, pairsOf, sparkColorOf, stampOf } from './touches';
+import { arrowColorOf, arrowTints, pairsOf, sparkColorOf, stampOf } from './touches';
 
 const CATALOG: CareerCatalogItem[] = [
   { kind: 'arrow', id: 'ember', color: '#e0602a' },
@@ -9,8 +9,6 @@ const CATALOG: CareerCatalogItem[] = [
   { kind: 'stamp', id: 'stamp-crown' },
   { kind: 'land', id: 'zen', set: 'zen' },
   { kind: 'land', id: 'vista' },
-  { kind: 'playmat', id: 'copper', dye: '#a06030', shades: ['#1', '#2', '#3', '#4', '#5', '#6', '#7'] },
-  { kind: 'playmat', id: 'torn', dye: '#a06030', shades: ['#1'] },
 ];
 const lookup = (kind: string, id: string | undefined) => CATALOG.find((item) => item.kind === kind && item.id === id);
 
@@ -36,13 +34,6 @@ describe('battlefield touches', () => {
     expect(sparkColorOf({ spark: 'shards' }, lookup)).toBe('#a0e0f8');
     expect(stampOf({ stamp: 'stamp-crown' }, lookup)).toBe('stamp-crown');
     expect(stampOf({ stamp: 'stamp-gone' }, lookup)).toBeNull();
-  });
-
-  test("a cloth of the stage's own list is used as is; a catalog-only cloth needs all seven shades", () => {
-    expect(lookCloth({ cloth: 'navy' }, lookup)?.dye).toBe('#2f4c7a');
-    expect(lookCloth({ cloth: 'copper' }, lookup)).toMatchObject({ id: 'copper', dye: '#a06030', career: true });
-    expect(lookCloth({ cloth: 'torn' }, lookup)).toBeNull();
-    expect(lookCloth({}, lookup)).toBeNull();
   });
 
   test('a text key turns back into the non-empty pairs', () => {

@@ -101,8 +101,8 @@ import type { ManaAnswer } from '../../core/game/manaAnswers';
 import { isTriggerOrderPrompt } from '../../core/game/autoAnswer';
 import { myTriggers } from '../../core/game/triggerOrder';
 import { PermanentStack } from './PermanentStack';
-import { clothOf, clothStyle } from './playmats';
-import { arrowTints, lookCloth, pairsOf, sparkColorOf, stampOf, theirClothBox } from './touches';
+import { clothOf, clothStyle, matArtOf, theirClothOf } from './playmats';
+import { arrowTints, pairsOf, sparkColorOf, stampOf, theirClothBox } from './touches';
 import { useCosmetics } from '../ui/cosmeticsCatalog';
 import { contrastingSleeve, opponentSleeve, useDefaultSleeve, useLooks } from '../looks/looks';
 import { PhaseLadder } from './PhaseLadder';
@@ -673,25 +673,21 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
   // a choice among cards in hand (discard, reveal...): eligible cards take the decision edge
   const choosingInHand = interaction.mode === 'target' && !pickerCards && [...clickable].some((id) => handIds.has(id));
   const opponentIds = useMemo(() => board.opponents.map((opponent) => opponent.player.playerId!), [board.opponents]);
+  // the table (Settings, Looks, Table): one cloth, the opponents' half in a shade or another cloth, and one print
+  // across both halves. The cloths come from the cosmetics catalog, so they're read again when it arrives.
   const matCloth = useSettings((state) => state.settings.matCloth);
+  const theirChoice = useSettings((state) => state.settings.theirCloth);
   const matArt = useSettings((state) => state.settings.matArt);
   const matCard = useSettings((state) => state.settings.matCard);
-  const myCloth = board.me?.isMe ? clothOf(matCloth) : lookCloth(lookOf(board.me?.player)) ?? clothOf(matCloth);
-  const matStyle = clothStyle(myCloth);
-  const myArt = matArt === 'none' ? null : matArt === 'card' ? matCard : sleeves.cover;
-  const opponentArt = useMemo(() => board.opponents.map((opponent) => {
-    const permanent = opponent.front[0]?.lead ?? opponent.back.find((group) => !(group.lead.cardTypes ?? []).includes('LAND'))?.lead;
-    return permanent?.expansionSetCode && permanent.cardNumber
-      ? { setCode: permanent.expansionSetCode, cardNumber: permanent.cardNumber, name: permanent.name }
-      : null;
-  }), [board.opponents]);
-  // what the players earned for the table (touches.ts): opponents' cloths, arrow colors, hit sparks, stamps and land
-  // styles. The lookups read the cosmetics catalog, so they run again when it arrives.
-  const seated = useMemo(() => [board.me, ...board.opponents].filter((one): one is PlayerBoard => !!one), [board.me, board.opponents]);
-  const theirCloths = useMemo(() => {
+  const { myCloth, theirCloth } = useMemo(() => {
     void catalog;
-    return board.opponents.map((opponent) => lookCloth(lookOf(opponent.player)));
-  }, [catalog, board.opponents, lookOf]);
+    const mine = clothOf(matCloth);
+    return { myCloth: mine, theirCloth: theirClothOf(theirChoice, mine) };
+  }, [catalog, matCloth, theirChoice]);
+  const matStyle = clothStyle(myCloth);
+  const tableArt = matArtOf(matArt, myCloth, sleeves.cover, matCard);
+  // what the players chose for the battlefield (touches.ts): arrow colors, hit sparks and stamps
+  const seated = useMemo(() => [board.me, ...board.opponents].filter((one): one is PlayerBoard => !!one), [board.me, board.opponents]);
   const arrowTint = useMemo(() => {
     void catalog;
     return arrowTints(seated.map((one) => ({ look: lookOf(one.player), permanents: Object.keys(one.player.battlefield ?? {}) })));
@@ -728,36 +724,11 @@ export function MatchStage({ session, state, replayLog, onLeave }: MatchStagePro
         };
         return (
           <div className={styles.layout} style={{ ['--seam' as string]: `${layout.seam}px`, ['--hand-raise' as string]: `${layout.handRaise}px` }}>
-            {/* an opponent's own cloth dyes their half of the table (B295); several opponents dye their columns */}
-            {theirCloths.map((cloth, index) => {
-              const opponent = board.opponents[index];
-              const slot = opponent ? fieldSlotOf(opponent, index) : null;
-              if (!cloth || !slot) return null;
-              return (
-                <div
-                  key={opponent?.player.playerId ?? index}
-                  className={slot.count === 1 ? styles.theirCloth : styles.theirClothColumn}
-                  style={theirClothBox(cloth, slot.count === 1 ? null : layout.them(slot.index, slot.count))}
-                  aria-hidden="true"
-                />
-              );
-            })}
+            {/* the opponents' half in its own cloth, blending into yours at the seam */}
+            {theirCloth && <div className={styles.theirCloth} style={theirClothBox(theirCloth)} aria-hidden="true" />}
             <div className={styles.mat} aria-hidden="true" />
-            {/* each half carries its player's deck art, printed faintly into the mat (in their cloth's dye) */}
-            {board.opponents.map((opponent, index) => {
-              const slot = fieldSlotOf(opponent, index);
-              if (!slot) return null;
-              const column = layout.them(slot.index, slot.count);
-              return (
-                <div key={opponent.player.playerId} className={styles.printTheirs} style={{
-                  ...(theirCloths[index] ? clothStyle(theirCloths[index]) : {}),
-                  ...(slot.count > 1 ? { left: column.left, width: column.width, right: 'auto' } : {}),
-                }}>
-                  <MatPrint cloth={theirCloths[index]} card={opponentArt[index]} enabled={matArt !== 'none'} />
-                </div>
-              );
-            })}
-            <div className={styles.printMine}><MatPrint cloth={myCloth} card={myArt} enabled={matArt !== 'none'} chosenCard={matArt === 'card'} /></div>
+            {/* one print across the whole table, in your cloth's dye */}
+            <div className={styles.print}><MatPrint art={tableArt} /></div>
             <div className={styles.seam} aria-hidden="true" />
             {/* under the hand and the controls, over the mat */}
             <Stitch inset={10} radius={22} zIndex={2} />

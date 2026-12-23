@@ -13,10 +13,10 @@ import { useSession } from '../stores/session';
 import { useSettings } from '../stores/settings';
 import { useLooks } from '../looks/looks';
 import { MatchStage } from './MatchStage';
-import type { MatCloth } from './playmats';
+import type { MatArt } from './playmats';
 
 vi.mock('./MatPrint', () => ({
-  MatPrint: ({ cloth, enabled }: { cloth: MatCloth | null; enabled: boolean }) => <div data-cloth={cloth?.id} data-print={enabled} />,
+  MatPrint: ({ art }: { art: MatArt }) => (art ? <div data-table-art={'painting' in art ? art.painting : art.card.name} /> : null),
 }));
 
 beforeEach(() => {
@@ -29,8 +29,8 @@ beforeEach(() => {
     saved: [], sleeves: { 'starter:test': '#6e3f24' },
     starters: [{ file: 'test', name: 'Test', cards: 60, cover: { name: 'Forest', setCode: 'M21', cardNumber: '274' } }],
   });
-  useSettings.getState().update({ matCloth: 'sand', matArt: 'deck', sound: false });
-  useLooks.setState({ mine: { sleeve: '#20302b', cloth: 'navy' }, theirs: { sleeve: '#1f2a44', cloth: 'plum' } });
+  useSettings.getState().update({ matCloth: 'green', theirCloth: 'shade', matArt: 'deck', matCard: null, sound: false });
+  useLooks.setState({ mine: { sleeve: '#20302b' }, theirs: { sleeve: '#1f2a44' } });
 });
 
 afterEach(() => {
@@ -53,31 +53,38 @@ function match(watch = false) {
   return { ...rendered, dispose: () => { rendered.unmount(); session.dispose(); bus.dispose(); } };
 }
 
-test('the own seat uses the deck sleeve and the Settings cloth over the chosen look', () => {
+test('the own seat uses the deck sleeve over the chosen look', () => {
   const { container, dispose } = match();
   const ownPlate = container.querySelector('[data-object-id="me"]');
-  expect(ownPlate).toBeTruthy();
-  expect(container.querySelector('[data-cloth="sand"]')).toBeTruthy();
-  expect(container.querySelector('[data-cloth="plum"]')).toBeTruthy();
-  expect(container.querySelector('[data-cloth="navy"]')).toBeNull();
   expect(ownPlate?.getAttribute('style')).toContain('#6e3f24');
-  act(() => useSettings.getState().update({ matCloth: 'teal' }));
-  expect(container.querySelector('[data-cloth="teal"]')).toBeTruthy();
   act(() => useDecks.setState({ sleeves: { 'starter:test': '#24403f' } }));
   expect(ownPlate?.getAttribute('style')).toContain('#24403f');
-  act(() => useLooks.getState().choose('mine', { sleeve: '#5a2320', cloth: 'oxblood' }));
+  act(() => useLooks.getState().choose('mine', { sleeve: '#5a2320' }));
   expect(ownPlate?.getAttribute('style')).toContain('#24403f');
-  expect(container.querySelector('[data-cloth="teal"]')).toBeTruthy();
+  dispose();
+});
+
+test('the table carries one print across both halves, and the opponents half takes its own cloth', () => {
+  const { container, dispose } = match();
+  const prints = () => [...container.querySelectorAll('[data-table-art]')].map((print) => print.getAttribute('data-table-art'));
+  const theirHalf = () => container.querySelector('[style*="--their-950"]')?.getAttribute('style') ?? null;
+  expect(prints()).toEqual(['Forest']);
+  act(() => useSettings.getState().update({ matArt: 'card', matCard: { name: 'Island', setCode: 'M21', cardNumber: '264' } }));
+  expect(prints()).toEqual(['Island']);
   act(() => useSettings.getState().update({ matArt: 'none' }));
-  expect(container.querySelectorAll('[data-print="false"]').length).toBe(2);
+  expect(prints()).toEqual([]);
+  act(() => useSettings.getState().update({ matCloth: 'green', theirCloth: 'same' }));
+  expect(theirHalf()).toBeNull();
+  act(() => useSettings.getState().update({ theirCloth: 'navy' }));
+  expect(theirHalf()).toContain('#070a10');
+  act(() => useSettings.getState().update({ theirCloth: 'shade' }));
+  expect(theirHalf()).not.toBeNull();
   dispose();
 });
 
 test('watching gives every seat the opponent look and contrasts identical sleeves', () => {
-  useLooks.setState({ theirs: { sleeve: '#1f2a44', cloth: 'navy' } });
+  useLooks.setState({ theirs: { sleeve: '#1f2a44' } });
   const { container, dispose } = match(true);
-  expect(container.querySelector('[data-cloth="navy"]')).toBeTruthy();
-  expect(container.querySelector('[data-cloth="sand"]')).toBeNull();
   const ownPlate = container.querySelector('[data-object-id="me"]');
   const theirPlate = container.querySelector('[data-object-id="them"]');
   expect(ownPlate?.getAttribute('style')).toContain('#1f2a44');

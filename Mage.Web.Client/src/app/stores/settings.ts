@@ -10,6 +10,7 @@ import type { CardImageRef } from '../../core/images/imageLinks';
 import { readJson, writeJson } from './persist';
 import { useSession } from './session';
 import type { MatchSize } from '../match/matchLayout';
+import type { TheirCloth } from '../match/playmats';
 
 export interface PlaySettings {
   /** AI games run on the Rust engine when the server allows it and the decks qualify (beta; sent to the server) */
@@ -105,11 +106,13 @@ export interface PlaySettings {
   flag: string;
   /** the interface language, or "auto" for the browser's (local only) */
   locale: LocalePreference;
-  /** playmat: the cloth the match is dyed in (local only) */
+  /** the table: the cloth your half is dyed in (match/playmats.ts; local only) */
   matCloth: string;
-  /** playmat: the art printed into your half: your deck's cover, a card you chose, or none (local only) */
-  matArt: 'deck' | 'card' | 'none';
-  /** playmat: the chosen card when matArt is 'card' */
+  /** the table: the opponents' half, the same cloth, a darker shade of it or another cloth (local only) */
+  theirCloth: TheirCloth;
+  /** the table: the art printed across it: the cloth's painting, your deck's cover, a card you chose, or none (local only) */
+  matArt: 'painting' | 'deck' | 'card' | 'none';
+  /** the table: the chosen card when matArt is 'card' */
   matCard: CardImageRef | null;
   /** watching: the game is shown this many seconds behind, so a stream of it can't give the players away (local only) */
   broadcastDelay: BroadcastDelay;
@@ -195,6 +198,7 @@ export const DEFAULT_SETTINGS: PlaySettings = {
   flag: 'world',
   locale: 'auto',
   matCloth: 'green',
+  theirCloth: 'shade',
   matArt: 'deck',
   matCard: null,
   broadcastDelay: 0,
