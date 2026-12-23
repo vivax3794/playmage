@@ -88,7 +88,7 @@ export function EventScreen() {
         <Zone label="Standings" className={styles.standings}>
           <table className={styles.table}>
             <thead>
-              <tr><th scope="col">#</th><th scope="col">Player</th><th scope="col">Points</th><th scope="col">Results</th><th scope="col">Now</th></tr>
+              <tr><th scope="col">#</th><th scope="col">Player</th><th scope="col">Points</th><th scope="col">Results</th><th scope="col">Current game</th></tr>
             </thead>
             <tbody>
               {players.map((player, index) => (

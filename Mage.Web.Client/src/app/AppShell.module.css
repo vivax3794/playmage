@@ -189,10 +189,6 @@
   background: var(--ink-ghost);
 }
 
-.menuFoot {
-  padding: 4px 10px 6px;
-}
-
 .buildFoot {
   position: fixed;
   right: calc(var(--stitch-inset) + var(--space-3));

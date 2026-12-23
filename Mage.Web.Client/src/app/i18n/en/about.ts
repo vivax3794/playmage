@@ -4,7 +4,7 @@ export default {
   'about.title': 'About {app}',
   // {version}: v1.2.3, sha-abc1234 or dev
   'about.version': 'Version {version}',
-  'about.lede': '{app} is a free web client for XMage, the open-source Magic: The Gathering rules engine. It plays on stock XMage servers and on Playmat servers. Nobody pays to play, and nothing here is for sale.',
+  'about.lede': "{app} is a free web client for XMage, the open-source Magic: The Gathering rules engine. It plays on stock XMage servers.",
   'about.wotc': 'Wizards of the Coast',
   // {policy} is the link to the Fan Content Policy
   'about.wotc.policy': '{app} is unofficial Fan Content permitted under the {policy}. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.',
@@ -12,7 +12,7 @@ export default {
   'about.wotc.trademarks': 'Magic: The Gathering, its card names, mana symbols and card text are trademarks and copyright of Wizards of the Coast.',
   'about.origin': 'Where it comes from',
   // {playmat} is a link
-  'about.origin.text': "{app} grew out of the web client of {playmat}, an XMage fork with its own server and platform, and still shares parts of it. Most of the match experience has been rebuilt since, and Playmat's platform and server side are gone.",
+  'about.origin.text': "{app} grew out of the web client of {playmat}, an XMage fork with its own server and platform. Most of the match experience has been rebuilt since.",
   'about.origin.ai': 'Every line of {app} is written by an AI (Claude). The person who maintains it plays it, checks what it does and makes design decisions, but does not read the code line by line.',
   'about.credits': 'Credits and licences',
   // {xmage} is a link

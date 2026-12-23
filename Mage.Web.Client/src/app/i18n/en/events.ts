@@ -16,7 +16,7 @@ export default {
   'events.readyToStart': 'Ready to start',
   'events.waitingHost': 'Waiting for host',
   'events.underWay': 'Under way',
-  'events.noneRunning': 'Nothing running right now.',
+  'events.noneRunning': "No events running.",
   'events.view': 'View',
 
   'events.kind.draft': 'Booster draft',

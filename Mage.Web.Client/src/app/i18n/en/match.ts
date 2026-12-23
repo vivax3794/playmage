@@ -128,7 +128,7 @@ export default {
   'match.mana.saveForSpell': 'Always this for {use} with this deck',
   'match.mana.cancelSpell': 'Cancel spell',
   'match.mana.triedTitle': "{source}'s restricted mana can't pay for {use}",
-  'match.mana.triedDetail': 'Auto-pay backed out and untapped everything. Try again: it leaves that mana out now.',
+  'match.mana.triedDetail': "Auto-pay backed out and untapped everything. The next try leaves that mana out.",
   'match.mana.or': 'or',
   'match.mana.keys': '1–9 to choose · Arrows + Enter',
   'match.mana.skip': 'Skip',

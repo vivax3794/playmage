@@ -18,7 +18,6 @@ export default {
   'shell.maintenanceHint': 'New tables can\'t start; games in progress can finish.',
   'shell.settings': 'Settings',
   'shell.guide': 'How to play',
-  'shell.account': 'Account: {name}',
   'shell.feedback': 'Send feedback',
   'shell.about': 'About and credits',
   'shell.signOut': 'Sign out',

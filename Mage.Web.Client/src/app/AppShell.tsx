@@ -135,7 +135,7 @@ export function AppShell() {
           <IconButton label={t('shell.guide')} icon={<BookOpen size={18} />} onClick={() => navigate('/guide')} />
           <IconButton label={t('shell.settings')} icon={<Settings size={18} />} onClick={() => setSettingsOpen(true)} />
           <DropdownMenu.Root>
-            <DropdownMenu.Trigger className={styles.user} aria-label={t('shell.account', { name: userName })}>
+            <DropdownMenu.Trigger className={styles.user}>
               <Avatar name={userName} avatarId={avatarId} size="sm" />
               <span>{userName}</span>
             </DropdownMenu.Trigger>
@@ -157,10 +157,6 @@ export function AppShell() {
                 <DropdownMenu.Item className={styles.menuItem} onSelect={() => void signOut(false)}>
                   <LogOut size={16} aria-hidden="true" /> {t('shell.signOut')}
                 </DropdownMenu.Item>
-                <DropdownMenu.Separator className={styles.menuRule} />
-                <div className={styles.menuFoot}>
-                  <CommitStamp compact serverCommit={serverInfo?.commit} serverVersion={serverInfo?.version} />
-                </div>
               </DropdownMenu.Content>
             </DropdownMenu.Portal>
           </DropdownMenu.Root>

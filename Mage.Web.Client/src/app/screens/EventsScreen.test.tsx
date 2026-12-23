@@ -55,7 +55,7 @@ describe('EventsScreen', () => {
     const ready = tournamentTable({ tableId: 't-ready', tableState: 'READY_TO_START' });
     renderEvents([ready], 'wolfy');
 
-    expect(screen.getByText('Nothing running right now.')).toBeTruthy();
+    expect(screen.getByText('No events running.')).toBeTruthy();
     expect(screen.getByText('Ready to start')).toBeTruthy();
 
     const startButton = screen.getByRole('button', { name: 'Start' }) as HTMLButtonElement;
