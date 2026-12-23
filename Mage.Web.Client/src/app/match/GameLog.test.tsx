@@ -90,6 +90,28 @@ describe('GameLog (#249)', () => {
     expect(connection.api.chatLeave).toHaveBeenCalledWith('chat-7');
   });
 
+  test('shows the lines the server sent before the game chat was found, once each', async () => {
+    const { GameLog, connection, useMatchUi } = await load();
+    let resolveFind!: (id: string) => void;
+    connection.api.chatFindByGame = vi.fn(() => new Promise<string>((resolve) => { resolveFind = resolve; }));
+    connection.api.chatJoin = vi.fn(async () => undefined);
+    const line = (chatId: string, messageId: number, message: string) => connection.rpc.emit({
+      method: 'CHATMESSAGE', objectId: chatId, messageId,
+      data: { messageType: 'GAME', message, turnInfo: 'T0', time: messageId },
+    } as never);
+
+    render(<GameLog gameId="g8" notices={[]} canChat view={null} />);
+    act(() => useMatchUi.getState().toggleLog(true));
+    line('chat-8', 1, 'Bob rolled a die for who goes first: 6');
+    line('lobby', 2, 'someone joined the lobby');
+    await act(async () => resolveFind('chat-8'));
+    line('chat-8', 3, 'Bob keeps their hand');
+
+    await vi.waitFor(() => expect(screen.getByText(/keeps their hand/)).toBeTruthy());
+    expect(screen.getAllByText(/rolled a die/)).toHaveLength(1);
+    expect(screen.queryByText(/joined the lobby/)).toBeNull();
+  });
+
   test('opens "What happened" recap scoped to events since the previous turn (#609)', async () => {
     const { GameLog } = await load();
     const { useSession } = await import('../stores/session');

@@ -12,7 +12,7 @@ import {
   recentTurnRows, type LogEntry, type LogIcon, type LogSegment,
 } from '../../core/game/gameLog';
 import type { CardView, ChatMessage, GameView } from '../../protocol/generated/views';
-import { api, events } from '../connection';
+import { api, chatBacklog, events } from '../connection';
 import { readJson, writeJson } from '../stores/persist';
 import { useSession } from '../stores/session';
 import { useSocial } from '../stores/social';
@@ -108,10 +108,12 @@ function useGameChat(
 
   // line ids run on across a rejoin: the lines from before it stay in the log
   const seq = useRef(0);
+  const handled = useRef(new WeakSet<ChatMessage>());
   useEffect(() => {
     if (!chatId) return;
-    return events.on('CHATMESSAGE', (message: ChatMessage, event) => {
-      if (event.objectId !== chatId) return;
+    const receive = (message: ChatMessage, event: { objectId?: string | null }) => {
+      if (event.objectId !== chatId || handled.current.has(message)) return;
+      handled.current.add(message);
       const parsed = parseChatMessage(message, `c${seq.current++}`);
       if (!parsed) return;
       const me = useSession.getState().userName;
@@ -141,7 +143,9 @@ function useGameChat(
       if (parsed.tone !== 'chat' && inOrder) inOrder(show);
       else if (fromOther) relay.push(show);
       else show();
-    });
+    };
+    for (const line of chatBacklog.of(chatId)) receive(line.message, line.event);
+    return events.on('CHATMESSAGE', receive);
   }, [chatId, gameId, relay, inOrder, cards]);
 
   const send = (text: string) => {

@@ -1,4 +1,5 @@
 import { vi } from 'vitest';
+import { ChatBacklog } from '../core/rpc/ChatBacklog';
 import { EventBus } from '../core/rpc/EventBus';
 import type { ConnectionStatus, ServerEvent } from '../core/rpc/RpcClient';
 
@@ -64,6 +65,7 @@ export function createFakeConnection() {
   };
 
   const events = new EventBus(rpc);
+  const chatBacklog = new ChatBacklog(events);
 
   // every api method is a mock; unknown ones resolve to undefined
   const calls: Record<string, ReturnType<typeof vi.fn>> = {
@@ -81,7 +83,7 @@ export function createFakeConnection() {
     },
   });
 
-  return { rpc, events, api: api as Record<string, ReturnType<typeof vi.fn>>, DEFAULT_SERVER_URL: 'ws://default:17172' };
+  return { rpc, events, chatBacklog, api: api as Record<string, ReturnType<typeof vi.fn>>, DEFAULT_SERVER_URL: 'ws://default:17172' };
 }
 
 export type FakeConnection = ReturnType<typeof createFakeConnection>;
