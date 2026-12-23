@@ -378,18 +378,6 @@ export const BOARD_SCENARIOS: BoardScenario[] = [
     ],
   },
   {
-    id: 'battle-cast',
-    title: 'A battle cast, then its enters trigger on the stack (Invasion of Zendikar)',
-    steps: [
-      lands('Forest', 4),
-      { add: 'HAND', card: 'Invasion of Zendikar' },
-      { cast: 'Invasion of Zendikar' },
-      { capture: 'The battle on the stack' },
-      { resolve: true },
-      { capture: 'Its enters trigger on the stack' },
-    ],
-  },
-  {
     id: 'room',
     title: 'A Room, one door unlocked and then both (Bottomless Pool // Locker Room)',
     steps: [
@@ -487,7 +475,7 @@ export const BOARD_SCENARIOS: BoardScenario[] = [
 export const SCENARIO_TOPICS: { title: string; ids: string[] }[] = [
   { title: 'Walkers, battles and Sagas', ids: ['planeswalker', 'granted-loyalty', 'walker-creature', 'battle', 'saga', 'saga-creatures', 'transformed-saga'] },
   { title: 'Card faces', ids: ['animated', 'full-art', 'textless', 'changed-dfc', 'condition-hints'] },
-  { title: 'Card shapes', ids: ['split-and-battle', 'battle-cast', 'room', 'room-opponent', 'room-unlock', 'aftermath', 'adventure', 'flip'] },
+  { title: 'Card shapes', ids: ['split-and-battle', 'room', 'room-opponent', 'room-unlock', 'aftermath', 'adventure', 'flip'] },
   { title: 'Tokens and piles', ids: ['busy-board', 'tokens', 'token-piles', 'target-in-pile'] },
   { title: 'Stack and choices', ids: ['busy-stack', 'trigger-order', 'scry', 'pay-preview'] },
 ];
