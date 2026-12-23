@@ -9,6 +9,7 @@ import { deriveInteraction, type Command, type Interaction } from './interaction
 import { NO_LAST_KNOWN, rememberDeparted, type LastKnown } from './lastKnown';
 import type { Prediction } from './prediction';
 import { PROMPT_EVENTS, parsePrompt, promptGameView, stripMarkup, type Prompt, type PromptEventName } from './prompt';
+import { withStackControllers } from './stackControllers';
 import { structuralShare } from './structuralShare';
 
 export type GameSessionMode = 'play' | 'watch' | 'replay';
@@ -94,6 +95,7 @@ export class GameSession {
   private paymentCancelSent = false;
   /** the newest game event a view has carried; a view repeated from the server's cache carries old ones again */
   private lastEventSeq = 0;
+  private readonly stackControllers = new Map<string, string>();
   /**
    * every server event for this game passes through here: at once, or after the broadcast delay when watching. Then
    * it waits its turn behind the playback of the views before it (pacing.ts).
@@ -422,7 +424,7 @@ export class GameSession {
     let view = !fromPrompt && prompt && !awaitingServer && hasPlayables(previous) && !hasPlayables(incoming)
       ? { ...incoming, canPlayObjects: previous!.canPlayObjects }
       : incoming;
-    view = this.freshEvents(view);
+    view = withStackControllers(this.freshEvents(view), previous, this.stackControllers);
     const next = previous ? structuralShare(previous, view) : view;
     if (this.store.getState().resyncing) this.store.setState({ resyncing: false });
     if (!fromPrompt && awaitingServer && decidingElsewhere(view, this.store.getState().playerId ?? view.myPlayerId ?? null)) {
