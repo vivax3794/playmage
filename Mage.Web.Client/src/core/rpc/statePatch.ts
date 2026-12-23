@@ -118,10 +118,13 @@ export class GameStateCache {
    */
   receive(method: string, gameId: string | null, data: unknown, state: StateHeader | null): { data: unknown } | undefined {
     if (gameId === null) return { data };
-    if (!state) {
-      if (LAST.has(method)) this.forget(gameId);
-      return { data };
-    }
+    const received = this.apply(gameId, method, data, state);
+    if (LAST.has(method)) this.forget(gameId);
+    return received;
+  }
+
+  private apply(gameId: string, method: string, data: unknown, state: StateHeader | null): { data: unknown } | undefined {
+    if (!state) return { data };
     const inData = !VIEW_IS_DATA.has(method);
     if (state.base === undefined) {
       const view = inData ? (isObject(data) ? data.gameView : undefined) : data;

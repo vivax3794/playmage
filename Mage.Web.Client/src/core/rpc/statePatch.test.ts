@@ -133,4 +133,15 @@ describe('GameStateCache', () => {
     cache.clear();
     expect(cache.size()).toBe(0);
   });
+
+  test('forgets a game whose last event carries its final state, after applying it', () => {
+    const cache = new GameStateCache(() => Promise.resolve(true));
+    cache.receive('GAME_UPDATE', 'g', view(20), { seq: 1 });
+    const over = cache.receive('GAME_OVER', 'g', { message: 'You won' }, { seq: 2, base: 1, patch: { players: [2, { 1: { life: [0] } }] } });
+    expect(over).toEqual({ data: { message: 'You won', gameView: { turn: 1, players: [{ life: 20 }, { life: 0 }] } } });
+    expect(cache.size()).toBe(0);
+    cache.receive('REPLAY_INIT', 'r', view(20), { seq: 1 });
+    cache.receive('REPLAY_DONE', 'r', null, { seq: 2 });
+    expect(cache.size()).toBe(0);
+  });
 });
