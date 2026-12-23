@@ -15,6 +15,7 @@
     "test:e2e:import": "MAGE_E2E_REQUIRE_SERVER=1 playwright test e2e/deck-import.spec.ts --project=chromium-desktop --workers=1",
     "lint": "eslint . --max-warnings 0",
     "preview": "vite preview",
+    "shot": "node scripts/shot.mjs",
     "test:unit": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc -b"
