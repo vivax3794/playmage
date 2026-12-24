@@ -53,7 +53,7 @@ Java 17 or later. The `--add-opens` flags let JBoss serialization reach into the
 
 ## Protocol
 
-JSON-RPC 2.0 over WebSocket, as the web client speaks it (`Mage.Web.Client/src/core/rpc/`): requests with positional
+JSON-RPC 2.0 over WebSocket, as the web client speaks it (`client/src/core/rpc/`): requests with positional
 params, server callbacks pushed as `{"method", "objectId", "messageId", "data"}`.
 
 - `connectUser` logs in. Its restore token (`sessionGetRestoreToken`) takes the session back after a reload or a

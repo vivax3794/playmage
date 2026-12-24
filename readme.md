@@ -9,23 +9,23 @@ battlefield, stack and card zoom and many changes to how much of the game it pla
 deck, stops and more.
 
 It plays on stock XMage servers through a proxy ([`proxy/`](proxy/README.md)) that speaks XMage's protocol for the
-browser, built against the server's own release. A gateway that runs one proxy per listed server and gives the
-client one address is next.
+browser, built against the server's own release. The gateway ([`gateway/`](gateway/README.md)) runs one proxy per
+listed server; giving the client one address for all of them is next.
 
 Every line of this fork was written by an AI (Claude). Its maintainer plays it, checks what it does and spot-checks
 design choices, but doesn't review the code line by line.
 
 ## Working on it
 
-Requirements: the Node.js version in [`Mage.Web.Client/.nvmrc`](Mage.Web.Client/.nvmrc).
+Requirements: the Node.js version in [`client/.nvmrc`](client/.nvmrc).
 
 ```bash
-cd Mage.Web.Client
+cd client
 npm ci
 npm run dev        # http://localhost:5173
 ```
 
-Checks, from `Mage.Web.Client`:
+Checks, from `client`:
 
 ```bash
 npx tsc -b
@@ -34,7 +34,7 @@ npx eslint . --max-warnings 0
 node scripts/check-accessibility.mjs
 ```
 
-The client's guide, [Mage.Web.Client/README.md](Mage.Web.Client/README.md), covers its architecture and tests.
+The client's guide, [client/README.md](client/README.md), covers its architecture and tests.
 
 ## Credits
 

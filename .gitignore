@@ -12,7 +12,7 @@
 .env
 
 # design review screenshots (regenerate with node e2e/review-shots.mjs)
-Mage.Web.Client/.impeccable/review/
+client/.impeccable/review/
 
 # local agent and editor config
 .agent/

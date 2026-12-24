@@ -26,8 +26,8 @@ as the source of truth when resolving behavior questions:
 
 ## Entry Gates
 
-- [ ] `npm test` passes in `Mage.Web.Client`.
-- [ ] `npm run build` passes in `Mage.Web.Client`.
+- [ ] `npm test` passes in `client`.
+- [ ] `npm run build` passes in `client`.
 - [ ] `npm run lint` passes with no warnings.
 - [ ] Callback fixture replay covers the scenario family being certified.
 - [ ] Browser testing includes current desktop Chrome plus one narrow viewport check for responsive overflow.
