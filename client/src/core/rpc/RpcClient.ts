@@ -18,8 +18,11 @@ export type ConnectionStatus = 'idle' | 'connecting' | 'open' | 'reconnecting' |
 export interface ServerEvent<M extends CallbackMethodName = CallbackMethodName> {
   method: M;
   objectId: string | null;
+  /** counts up per server session */
   messageId: number;
   data: CallbackPayloads[M];
+  /** the gateway's id for the server it came from; absent or null from a server reached directly */
+  server?: string | null;
 }
 
 /** The server rejected a call (JSON-RPC error object). */
@@ -145,7 +148,7 @@ export class RpcClient implements RpcCaller {
   private heartbeatTimer: ReturnType<typeof setInterval> | null = null;
   private readonly statusListeners = new Set<Listener<ConnectionStatus>>();
   private readonly eventListeners = new Set<Listener<ServerEvent>>();
-  private readonly sessionStartListeners = new Set<Listener<void>>();
+  private readonly sessionStartListeners = new Set<Listener<string | null>>();
   private readonly sessionLostListeners = new Set<Listener<string>>();
   private readonly signedInElsewhereListeners = new Set<Listener<void>>();
   private openWaiters: { resolve: () => void; reject: (error: Error) => void }[] = [];
@@ -191,7 +194,16 @@ export class RpcClient implements RpcCaller {
     this.rejectOpenWaiters(new ConnectionError('Disconnected'));
   }
 
-  async call<M extends RpcMethodName>(method: M, ...params: RpcMethods[M]['params']): Promise<RpcMethods[M]['result']> {
+  call<M extends RpcMethodName>(method: M, ...params: RpcMethods[M]['params']): Promise<RpcMethods[M]['result']> {
+    return this.send(null, method, params);
+  }
+
+  /** A call to one of the gateway's servers, by its id (`gatewayServers`). */
+  callOn<M extends RpcMethodName>(server: string, method: M, ...params: RpcMethods[M]['params']): Promise<RpcMethods[M]['result']> {
+    return this.send(server, method, params);
+  }
+
+  private async send<M extends RpcMethodName>(server: string | null, method: M, params: RpcMethods[M]['params']): Promise<RpcMethods[M]['result']> {
     if (this.status === 'connecting' || this.status === 'reconnecting') {
       await this.waitForOpen(this.options.waitForOpenMs);
     }
@@ -204,7 +216,7 @@ export class RpcClient implements RpcCaller {
     if (RPC_METHODS[method].access === 'login') {
       // the server starts a new session for this connection before it answers
       this.gameStates.clear();
-      this.sessionStartListeners.forEach((listener) => listener());
+      this.sessionStartListeners.forEach((listener) => listener(server));
     }
 
     return new Promise<RpcMethods[M]['result']>((resolve, reject) => {
@@ -215,7 +227,7 @@ export class RpcClient implements RpcCaller {
       this.pending.set(id, { method, resolve: resolve as (value: unknown) => void, reject, timer });
       try {
         // undefined optional params become null, which the server treats as "not given"
-        socket.send(JSON.stringify({ jsonrpc: '2.0', id, method, params }));
+        socket.send(JSON.stringify(server === null ? { jsonrpc: '2.0', id, method, params } : { jsonrpc: '2.0', id, method, params, server }));
       } catch (error) {
         clearTimeout(timer);
         this.pending.delete(id);
@@ -234,8 +246,11 @@ export class RpcClient implements RpcCaller {
     return () => this.eventListeners.delete(listener);
   }
 
-  /** A new server session starts: a login call on this connection (message ids restart at 0). */
-  onSessionStart(listener: Listener<void>): () => void {
+  /**
+   * A new server session starts: a login call on this connection, its server's message ids restarting at 0. The
+   * listener gets the gateway server the login named, or null for a login that named none.
+   */
+  onSessionStart(listener: Listener<string | null>): () => void {
     this.sessionStartListeners.add(listener);
     return () => this.sessionStartListeners.delete(listener);
   }
@@ -397,6 +412,7 @@ export class RpcClient implements RpcCaller {
         objectId,
         messageId: message.messageId,
         data: (received.data ?? null) as CallbackPayloads[CallbackMethodName],
+        server: typeof message.server === 'string' ? message.server : null,
       };
       this.eventListeners.forEach((listener) => {
         try {

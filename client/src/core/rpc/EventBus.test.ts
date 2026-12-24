@@ -6,14 +6,14 @@ import type { ServerEvent } from './RpcClient';
 /** A stand-in for RpcClient's event surface. */
 function fakeSource() {
   const events = new Set<(event: ServerEvent) => void>();
-  const starts = new Set<() => void>();
+  const starts = new Set<(server: string | null) => void>();
   const statuses = new Set<(status: string) => void>();
   return {
     onEvent: (listener: (event: ServerEvent) => void) => {
       events.add(listener);
       return () => events.delete(listener);
     },
-    onSessionStart: (listener: () => void) => {
+    onSessionStart: (listener: (server: string | null) => void) => {
       starts.add(listener);
       return () => starts.delete(listener);
     },
@@ -22,14 +22,14 @@ function fakeSource() {
       return () => statuses.delete(listener);
     },
     emit: (event: ServerEvent) => events.forEach((listener) => listener(event)),
-    startSession: () => starts.forEach((listener) => listener()),
+    startSession: (server: string | null = null) => starts.forEach((listener) => listener(server)),
     status: (status: string) => statuses.forEach((listener) => listener(status)),
     listenerCount: () => events.size + starts.size + statuses.size,
   };
 }
 
-function event(method: CallbackMethodName, messageId: number, data: unknown = {}): ServerEvent {
-  return { method, messageId, objectId: 'game-1', data } as ServerEvent;
+function event(method: CallbackMethodName, messageId: number, data: unknown = {}, server?: string): ServerEvent {
+  return { method, messageId, objectId: 'game-1', data, server } as ServerEvent;
 }
 
 afterEach(() => {
@@ -88,6 +88,23 @@ describe('EventBus', () => {
     source.status('open');
     source.emit(event('GAME_UPDATE', 2));
     expect(update).toHaveBeenCalledTimes(4);
+  });
+
+  test("orders each gateway server's events by its own message ids, and restarts only the one signed in to", () => {
+    const source = fakeSource();
+    const bus = new EventBus(source);
+    const update = vi.fn();
+    bus.on('GAME_UPDATE', update);
+
+    expect(bus.dispatch(event('GAME_UPDATE', 40, {}, 'beta'))).toBe(true);
+    // ymage counts from its own start: not older than beta's 40
+    expect(bus.dispatch(event('GAME_UPDATE', 3, {}, 'ymage'))).toBe(true);
+    expect(bus.dispatch(event('GAME_UPDATE', 2, {}, 'ymage'))).toBe(false);
+
+    source.startSession('ymage');
+    expect(bus.dispatch(event('GAME_UPDATE', 1, {}, 'ymage'))).toBe(true);
+    expect(bus.dispatch(event('GAME_UPDATE', 39, {}, 'beta'))).toBe(false);
+    expect(update).toHaveBeenCalledTimes(3);
   });
 
   test('a failing handler does not stop the others', () => {

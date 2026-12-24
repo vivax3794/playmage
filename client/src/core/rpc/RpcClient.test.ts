@@ -88,6 +88,29 @@ describe('RpcClient', () => {
     await expect(denied).rejects.toBeInstanceOf(RpcError);
   });
 
+  test("names a gateway server on callOn, and passes on the server of each event", async () => {
+    const client = createClient();
+    const starts: (string | null)[] = [];
+    const events: (string | null | undefined)[] = [];
+    client.onSessionStart((server) => starts.push(server));
+    client.onEvent((event) => events.push(event.server));
+    const connected = client.connect('ws://test');
+    last().open();
+    await connected;
+
+    const signedIn = client.callOn('ymage', 'connectUser', 'me', '', '');
+    expect(last().sent[0]).toEqual({ jsonrpc: '2.0', id: last().sent[0].id, method: 'connectUser', params: ['me', '', ''], server: 'ymage' });
+    last().reply(last().sent[0].id as number, true);
+    await expect(signedIn).resolves.toBe(true);
+    void client.call('serverInfo');
+    expect(last().sent[1]).not.toHaveProperty('server');
+    expect(starts).toEqual(['ymage']);
+
+    last().push('CHATMESSAGE', 1, {}, { server: 'ymage' });
+    last().push('CHATMESSAGE', 2, {});
+    expect(events).toEqual(['ymage', null]);
+  });
+
   test('tells listeners when the server no longer knows the session, and only then', async () => {
     const client = createClient();
     const lost: string[] = [];

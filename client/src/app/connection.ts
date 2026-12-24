@@ -9,6 +9,11 @@ export const events = new EventBus(rpc);
 export const chatBacklog = new ChatBacklog(events);
 export const api = createApi(rpc);
 
+/** The API on one of the gateway's servers, by its id (`gatewayServers`). */
+export function apiFor(server: string) {
+  return createApi({ call: (method, ...params) => rpc.callOn(server, method, ...params) });
+}
+
 export interface ServerUrlEnv {
   configured?: string;
   sameOriginWs?: string;

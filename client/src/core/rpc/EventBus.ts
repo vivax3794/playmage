@@ -5,25 +5,27 @@ export type EventHandler<M extends CallbackMethodName> = (data: CallbackPayloads
 
 interface EventSource {
   onEvent(listener: (event: ServerEvent) => void): () => void;
-  onSessionStart(listener: () => void): () => void;
+  onSessionStart(listener: (server: string | null) => void): () => void;
   onStatus(listener: (status: string) => void): () => void;
 }
 
 /**
  * Typed fan-out of server events, with the server's ordering rule:
  * state snapshots (UPDATE) older than the newest processed event are skipped, everything else is delivered.
- * Message ids are per server session, so ordering restarts with every login or reconnect.
+ * Message ids are per server session, so ordering is kept per server (the gateway's `server` on each event) and
+ * restarts with that server's login, and for every server with a reconnect.
  */
 export class EventBus {
   private readonly handlers = new Map<CallbackMethodName, Set<EventHandler<CallbackMethodName>>>();
   private readonly anyHandlers = new Set<(event: ServerEvent) => void>();
-  private lastMessageId = -1;
+  /** by server; '' for events that name none */
+  private readonly lastMessageIds = new Map<string, number>();
   private readonly unsubscribers: (() => void)[] = [];
 
   constructor(source: EventSource) {
     this.unsubscribers.push(
       source.onEvent((event) => this.dispatch(event)),
-      source.onSessionStart(() => this.resetOrdering()),
+      source.onSessionStart((server) => this.resetOrdering(server)),
       source.onStatus((status) => {
         if (status === 'open') this.resetOrdering();
       }),
@@ -45,8 +47,10 @@ export class EventBus {
     return () => this.anyHandlers.delete(handler);
   }
 
-  resetOrdering(): void {
-    this.lastMessageId = -1;
+  /** Restarts one server's ordering, or every server's. A login naming no server restarts the unnamed one. */
+  resetOrdering(server?: string | null): void {
+    if (server === undefined) this.lastMessageIds.clear();
+    else this.lastMessageIds.delete(server ?? '');
   }
 
   dispose(): void {
@@ -67,10 +71,12 @@ export class EventBus {
       console.warn(`[events] Unknown server event ${event.method}`);
       return false;
     }
-    if (delivery === 'UPDATE' && event.messageId < this.lastMessageId) {
+    const server = event.server ?? '';
+    const last = this.lastMessageIds.get(server) ?? -1;
+    if (delivery === 'UPDATE' && event.messageId < last) {
       return false;
     }
-    this.lastMessageId = Math.max(this.lastMessageId, event.messageId);
+    this.lastMessageIds.set(server, Math.max(last, event.messageId));
 
     this.anyHandlers.forEach((handler) => this.safely(event.method, () => handler(event)));
     this.handlers.get(event.method)?.forEach((handler) =>

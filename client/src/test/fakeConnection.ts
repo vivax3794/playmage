@@ -16,7 +16,7 @@ export function createFakeConnection() {
   let url: string | null = null;
   const statusListeners = new Set<(status: ConnectionStatus) => void>();
   const eventListeners = new Set<(event: ServerEvent) => void>();
-  const sessionListeners = new Set<() => void>();
+  const sessionListeners = new Set<(server: string | null) => void>();
   const lostListeners = new Set<(method: string) => void>();
   const elsewhereListeners = new Set<() => void>();
 
@@ -41,7 +41,7 @@ export function createFakeConnection() {
       eventListeners.add(listener);
       return () => eventListeners.delete(listener);
     },
-    onSessionStart: (listener: () => void) => {
+    onSessionStart: (listener: (server: string | null) => void) => {
       sessionListeners.add(listener);
       return () => sessionListeners.delete(listener);
     },
