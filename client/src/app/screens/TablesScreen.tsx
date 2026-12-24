@@ -1,7 +1,8 @@
 import { Bot, Eye, Link2, Lock, MessageSquare, Plus, UserRound } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { api, apiOn } from '../connection';
+import { useShallow } from 'zustand/react/shallow';
+import { apiOn } from '../connection';
 import { toWire } from '../decks/deckModel';
 import { useT } from '../i18n';
 import { refreshTables, useServerState, useTables, type ServerTable, type TableList } from '../queries';
@@ -288,9 +289,13 @@ function TableChat({ serverId, tableId, userName }: { serverId: string; tableId:
 }
 
 function HostDialog({ open, onOpenChange, deckId }: { open: boolean; onOpenChange(open: boolean): void; deckId: string | null }) {
-  const { data: serverState } = useServerState();
-  const roomId = useSession((state) => state.roomId);
-  const userName = useSession((state) => state.userName);
+  const t = useT();
+  const servers = useSession(useShallow(signedInServers));
+  const [serverId, setServerId] = useState<string | null>(null);
+  const server = servers.find((each) => each.id === serverId) ?? servers[0];
+  const { data: serverState } = useServerState(server?.id);
+  const roomId = server?.roomId ?? null;
+  const userName = server?.userName ?? '';
   const loadForPlay = useDecks((state) => state.loadForPlay);
   const loadList = useDecks((state) => state.loadList);
   const [name, setName] = useState('');
@@ -328,7 +333,8 @@ function HostDialog({ open, onOpenChange, deckId }: { open: boolean; onOpenChang
   const listed = menu.some((group) => group.types.includes(deckType));
 
   async function host() {
-    if (!roomId || !deckId) return;
+    if (!server || !roomId || !deckId) return;
+    const api = apiOn(server.id);
     setBusy(true);
     setError(null);
     try {
@@ -376,7 +382,7 @@ function HostDialog({ open, onOpenChange, deckId }: { open: boolean; onOpenChang
       open={open}
       onOpenChange={onOpenChange}
       title="Host a table"
-      description="Players on this server see it under Open tables."
+      description={t('tables.host.description', { server: server?.label ?? '' })}
       width="lg"
       footer={
         <>
@@ -386,7 +392,19 @@ function HostDialog({ open, onOpenChange, deckId }: { open: boolean; onOpenChang
       }
     >
       <div className={styles.form}>
-        <Field label="Table name" value={name} placeholder={`${userName}'s table`} onChange={(event) => setName(event.target.value)} />
+        {servers.length > 1 ? (
+          <div className={styles.pair}>
+            <label className={styles.selectField}>
+              <span>{t('tables.host.server')}</span>
+              <select value={server?.id} onChange={(event) => setServerId(event.target.value)}>
+                {servers.map((each) => <option key={each.id} value={each.id}>{each.label}</option>)}
+              </select>
+            </label>
+            <Field label="Table name" value={name} placeholder={`${userName}'s table`} onChange={(event) => setName(event.target.value)} />
+          </div>
+        ) : (
+          <Field label="Table name" value={name} placeholder={`${userName}'s table`} onChange={(event) => setName(event.target.value)} />
+        )}
         <div className={styles.pair}>
           <label className={styles.selectField}>
             <span>Format</span>

@@ -67,6 +67,8 @@ export default {
   'tables.server.listFailed': "Can't list tables",
   'tables.server.signingIn': 'Signing in',
   'tables.server.signedOut': 'Signed out',
+  'tables.host.server': 'Server',
+  'tables.host.description': 'Players on {server} see it under Open tables.',
 
   // a server the app was signed in to left while the others stay
   'session.left.elsewhere': 'You signed in there on another tab or device.',

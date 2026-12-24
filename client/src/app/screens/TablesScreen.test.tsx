@@ -94,6 +94,30 @@ describe('TablesScreen', () => {
     expect(xdhs.getAttribute('title')).toBe('The server refused the name.');
   });
 
+  test("Host a table hosts on the chosen server, in its room and under the name used there", async () => {
+    const deck = { name: 'Forests', format: 'Constructed - Freeform', cards: [{ cardName: 'Forest', amount: 60 }], sideboard: [] };
+    vi.spyOn(useDecks.getState(), 'loadForPlay').mockResolvedValue({ deck, id: 'starter:test' });
+    vi.spyOn(useDecks.getState(), 'loadList').mockResolvedValue(deck as never);
+    const ymage = apiOn('ymage');
+    vi.spyOn(apiOn('beta'), 'getServerState').mockResolvedValue({ gameTypes: [], deckTypes: [] } as never);
+    vi.spyOn(ymage, 'getServerState').mockResolvedValue({ gameTypes: [{ name: 'Two Player Duel', minPlayers: 2, maxPlayers: 2 }], deckTypes: ['Constructed - Freeform'] } as never);
+    const create = vi.spyOn(ymage, 'roomCreateTable').mockResolvedValue({ tableId: 't-new' } as never);
+    const join = vi.spyOn(ymage, 'roomJoinTable').mockResolvedValue(true);
+    useDecks.setState({ saved: [], starters: [{ file: 'test', name: 'Forests', cards: 60, cover: { name: 'Forest', setCode: 'M21', cardNumber: '274' } }] });
+    show([server('beta', 'alice'), server('ymage', 'al')], { beta: [], ymage: [] }, 'open');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Host a table' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('Players on beta server see it under Open tables.')).toBeTruthy();
+    fireEvent.change(within(dialog).getByLabelText('Server'), { target: { value: 'ymage' } });
+    expect(within(dialog).getByText('Players on ymage server see it under Open tables.')).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Host' }));
+
+    await vi.waitFor(() => expect(join).toHaveBeenCalled());
+    expect(create).toHaveBeenCalledWith('ymage-room', expect.objectContaining({ name: "al's table" }));
+    expect(join).toHaveBeenCalledWith('ymage-room', 't-new', 'al', 'HUMAN', 1, expect.anything(), '');
+  });
+
   test('one server needs no marks', () => {
     show([server('beta', 'alice')], { beta: [duel('t-beta', 'Beta duel')] });
     expect(within(screen.getByText('Beta duel').closest('article')!).queryByText('beta server')).toBeNull();
