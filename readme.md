@@ -10,7 +10,8 @@ deck, stops and more.
 
 It plays on stock XMage servers through a proxy ([`proxy/`](proxy/README.md)) that speaks XMage's protocol for the
 browser, built against the server's own release. The gateway ([`gateway/`](gateway/README.md)) runs one proxy per
-listed server; giving the client one address for all of them is next.
+listed server and gives the client one address for all of them: sign in once, and the lobby lists every server's
+tables.
 
 Every line of this fork was written by an AI (Claude). Its maintainer plays it, checks what it does and spot-checks
 design choices, but doesn't review the code line by line.

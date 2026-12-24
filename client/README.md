@@ -18,7 +18,7 @@ proxy (`../proxy`), which plays on a stock XMage server.
 | Styling | CSS Modules on the design tokens in `src/app/styles/tokens.css` |
 | Sound | Web Audio (`src/app/match/sound.ts`) |
 | Card images | Scryfall, cached in IndexedDB (`src/core/images`) |
-| Tests | Vitest (unit in node, components in happy-dom with Testing Library), an accessibility script, Playwright (browser-only e2e and axe in CI; live-server e2e opt-in; visual baselines local) |
+| Tests | Vitest (unit in node, components in happy-dom with Testing Library), an accessibility script, Playwright (browser-only e2e and axe; live-server e2e opt-in; visual baselines local) |
 
 ## Layout
 
@@ -115,7 +115,7 @@ Other scripts:
 ```bash
 npm run test:watch          # Vitest in watch mode
 npm run test:e2e            # Playwright specs against the dev server; specs that need a game server skip
-npm run test:e2e:ci         # the same specs against `vite preview` (run `npm run build` first)
+npm run test:e2e:preview    # the same specs against `vite preview` (run `npm run build` first)
 npm run test:e2e:app        # the live specs (e2e/app-*.spec.ts) against a running local server
 npm run test:e2e:import     # deck import against a running local server
 npm run size                # bundle-size budget of the last build

@@ -4,7 +4,7 @@ const PORT = Number(process.env.MAGE_WEB_E2E_PORT ?? 4175);
 const baseURL = process.env.MAGE_WEB_E2E_BASE_URL ?? `http://127.0.0.1:${PORT}`;
 // Set PLAYWRIGHT_CHANNEL=chrome to use the installed Google Chrome instead of Playwright's bundled browser.
 const channel = process.env.PLAYWRIGHT_CHANNEL || undefined;
-// MAGE_WEB_E2E_PREVIEW=1 serves the production build (`npm run build` first) with `vite preview`, as CI does
+// MAGE_WEB_E2E_PREVIEW=1 serves the production build (`npm run build` first) with `vite preview`
 const preview = process.env.MAGE_WEB_E2E_PREVIEW === '1';
 
 export default defineConfig({
