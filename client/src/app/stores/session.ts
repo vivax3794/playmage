@@ -31,16 +31,15 @@ export interface ServerSession extends ServerChoice {
   signedInElsewhere: boolean;
 }
 
-/** What a reload signs back in to. */
-interface SignedIn {
+/** The gateway last signed in through, which the sign-in screen opens on. */
+interface LastGateway {
   serverUrl: string;
-  servers: (ServerChoice & { userName: string; passwordless: boolean })[];
 }
 
 /** Server-issued tokens that hand our user (and its tables) back to a later connection, by server key. */
 type RestoreTokens = Record<string, { userName: string; token: string }>;
 
-const SIGNED_IN_KEY = 'playmat.signedIn';
+const LAST_GATEWAY_KEY = 'playmat.signedIn';
 const RESTORE_KEY = 'playmat.restoreTokens';
 
 /** Waits between tries to sign back in to a server the gateway is bringing back up. */
@@ -75,8 +74,6 @@ export interface SessionState {
   /** signs in to each server; true when at least one let us in */
   signIn(serverUrl: string, servers: ServerSignIn[]): Promise<boolean>;
   signOut(keepGames?: boolean): Promise<void>;
-  /** after a reload: sign back in to the servers that need no password or still hold the player for our token */
-  resume(): Promise<boolean>;
   /** signed in somewhere else: take those servers back to this device, with what it already has */
   takeBack(): Promise<boolean>;
 }
@@ -163,8 +160,6 @@ async function signInTo(serverUrl: string, choice: ServerSignIn): Promise<Server
   }
 }
 
-const signedInRecord = () => readJson<SignedIn | null>(SIGNED_IN_KEY, null);
-
 /** The phase and the default server that follow from the servers' own phases. */
 function settled(serverUrl: string, servers: ServerSession[]): Partial<SessionState> {
   const first = servers.find((server) => server.phase === 'signedIn');
@@ -173,19 +168,7 @@ function settled(serverUrl: string, servers: ServerSession[]): Partial<SessionSt
   return { servers, phase: 'signedIn', defaultServer: first.id, serverKey: serverKey(serverUrl, first.id), userName: first.userName, roomId: first.roomId };
 }
 
-function rememberSignedIn(state: Pick<SessionState, 'serverUrl' | 'servers'>): void {
-  writeJson<SignedIn>(SIGNED_IN_KEY, {
-    serverUrl: state.serverUrl,
-    servers: state.servers.filter((server) => server.phase === 'signedIn').map((server) => ({
-      id: server.id,
-      label: server.label,
-      userName: server.userName,
-      passwordless: !passwords.get(serverKey(state.serverUrl, server.id)),
-    })),
-  });
-}
-
-const remembered = signedInRecord();
+const remembered = readJson<LastGateway | null>(LAST_GATEWAY_KEY, null);
 
 export const useSession = create<SessionState>((set, get) => ({
   phase: 'signedOut',
@@ -225,22 +208,8 @@ export const useSession = create<SessionState>((set, get) => ({
       return false;
     }
     set((state) => ({ ...next, loginCount: state.loginCount + 1 }));
-    rememberSignedIn(get());
+    writeJson<LastGateway>(LAST_GATEWAY_KEY, { serverUrl });
     return results.some((result) => result.phase === 'signedIn');
-  },
-
-  async resume() {
-    const record = signedInRecord();
-    // signed in somewhere else: signing back in here would sign the other one out, which would do the same
-    if (!record?.servers.length || get().phase !== 'signedOut' || get().signedInElsewhere) return false;
-    // an account needs its password again unless the server still holds the user for our restore token
-    const choices = record.servers
-      .filter((server) => server.passwordless || restoreToken(serverKey(record.serverUrl, server.id), server.userName))
-      .map((server) => ({ id: server.id, label: server.label, userName: server.userName, password: '' }));
-    if (!choices.length) return false;
-    const ok = await get().signIn(record.serverUrl, choices);
-    if (!ok) set({ error: null });
-    return ok;
   },
 
   async takeBack() {
@@ -270,7 +239,6 @@ export const useSession = create<SessionState>((set, get) => ({
         forgetOpenGames(key, server.userName);
       }
     }
-    writeJson<SignedIn>(SIGNED_IN_KEY, { serverUrl, servers: [] });
     rpc.disconnect();
   },
 }));
@@ -299,7 +267,6 @@ function expire(serverId: string): void {
   saveRestoreToken(key, null);
   forgetOpenGames(key, server.userName);
   updateServer(serverId, { phase: 'signedOut', roomId: null, expired: true }, { error: null, expired: true });
-  rememberSignedIn(useSession.getState());
 }
 
 /**

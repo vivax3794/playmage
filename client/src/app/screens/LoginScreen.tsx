@@ -1,5 +1,5 @@
 import { ChevronDown } from 'lucide-react';
-import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
+import { useEffect, useState, type CSSProperties, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { APP_NAME } from '../brand';
 import { CommitStamp } from '../CommitStamp';
@@ -12,7 +12,6 @@ import type { StarterDeck } from '../stores/decks';
 import { useSession, type ServerSignIn } from '../stores/session';
 import { useSettings } from '../stores/settings';
 import { useSignInBook, type ServerLook } from '../stores/signInBook';
-import { notify } from '../stores/toasts';
 import { Button } from '../ui/Button';
 import { CardFace } from '../ui/CardFace';
 import { Field, SelectField } from '../ui/Field';
@@ -64,20 +63,9 @@ export function LoginScreen() {
   const gatewayUrl = serverUrl.trim();
   const gateway = useGateway(gatewayUrl);
   const art = useRotatingArt();
-  const resumed = useRef(false);
   // another sign-in took the session over: this tab waits for the player instead of taking it back by itself
   const [takingBack, setTakingBack] = useState(false);
   const elsewhere = session.signedInElsewhere || takingBack;
-
-  useEffect(() => {
-    if (resumed.current) return;
-    resumed.current = true;
-    void session.resume().then((ok) => {
-      if (!ok) return;
-      if (restarted) notify(t('login.restarted.title'), t('login.restarted.text'), 'info');
-      navigate(destination, { replace: true });
-    });
-  }, [session, navigate, destination, restarted, t]);
 
   const page = book.gateways[gatewayUrl];
   const looks = page?.looks ?? {};

@@ -18,7 +18,7 @@ function tokens() {
   return JSON.parse(localStorage.getItem('playmat.restoreTokens') ?? '{}');
 }
 
-function signedInSaved() {
+function lastGateway() {
   return JSON.parse(localStorage.getItem('playmat.signedIn') ?? 'null');
 }
 
@@ -42,7 +42,7 @@ afterEach(() => {
 });
 
 describe('session store', () => {
-  test('signs in, remembers the sign-in and the restore token', async () => {
+  test('signs in, remembers the gateway and the restore token', async () => {
     const { useSession, fake } = await load();
     expect(await useSession.getState().signIn(GATEWAY, [direct('alice')])).toBe(true);
 
@@ -50,7 +50,7 @@ describe('session store', () => {
     expect(fake.api.connectUser).toHaveBeenCalledWith('alice', '', '');
     expect(useSession.getState()).toMatchObject({ phase: 'signedIn', roomId: 'room-1', userName: 'alice', defaultServer: '', serverKey: GATEWAY, error: null });
     expect(tokens()).toEqual({ [GATEWAY]: { userName: 'alice', token: 'token-1' } });
-    expect(signedInSaved()).toEqual({ serverUrl: GATEWAY, servers: [{ id: '', label: 'gateway:8787', userName: 'alice', passwordless: true }] });
+    expect(lastGateway()).toEqual({ serverUrl: GATEWAY });
   });
 
   test('goes on as the account name the server spells, whatever case was typed', async () => {
@@ -113,7 +113,6 @@ describe('session store', () => {
         ['beta', 'signedOut', expect.stringMatching(/refused/)],
         ['ymage', 'signedIn', null],
       ]);
-      expect(signedInSaved().servers.map((server: { id: string }) => server.id)).toEqual(['ymage']);
       expect(Object.keys(tokens())).toEqual([`${GATEWAY}#ymage`]);
     });
 
@@ -144,7 +143,6 @@ describe('session store', () => {
       expect(useSession.getState()).toMatchObject({ phase: 'signedIn', defaultServer: 'ymage', expired: false });
       expect(useSession.getState().servers.find((server) => server.id === 'beta')).toMatchObject({ phase: 'signedOut', expired: true });
       expect(Object.keys(tokens())).toEqual([`${GATEWAY}#ymage`]);
-      expect(signedInSaved().servers.map((server: { id: string }) => server.id)).toEqual(['ymage']);
     });
 
     test("the gateway's word that a server closed signs back in to that one only", async () => {
@@ -255,8 +253,6 @@ describe('session store', () => {
     await vi.waitFor(() => expect(useSession.getState().phase).toBe('signedOut'));
     expect(useSession.getState()).toMatchObject({ roomId: null, error: null, expired: true });
     expect(tokens()).toEqual({});
-    // the sign-in screen stays put instead of signing back in silently
-    expect(signedInSaved().servers).toEqual([]);
   });
 
   test('a reconnect the restarted server refuses (an account without its password) signs out the same way', async () => {
@@ -314,39 +310,21 @@ describe('session store', () => {
     await useSession.getState().signOut();
     expect(fake.api.disconnectSession).toHaveBeenLastCalledWith(false);
     expect(tokens()).toEqual({});
-    expect(signedInSaved()).toMatchObject({ serverUrl: GATEWAY, servers: [] });
+    expect(lastGateway()).toEqual({ serverUrl: GATEWAY });
     expect(useSession.getState()).toMatchObject({ phase: 'signedOut', roomId: null, error: null });
   });
 
-  test('resume signs back in to the servers that need no password or still hold the player, and no others', async () => {
-    localStorage.setItem('playmat.signedIn', JSON.stringify({
-      serverUrl: GATEWAY,
-      servers: [
-        { id: 'beta', label: 'beta', userName: 'alice', passwordless: true },
-        { id: 'xdhs', label: 'xdhs', userName: 'alice', passwordless: false },
-        { id: 'ymage', label: 'ymage', userName: 'al', passwordless: false },
-      ],
-    }));
-    localStorage.setItem('playmat.restoreTokens', JSON.stringify({ [`${GATEWAY}#ymage`]: { userName: 'al', token: 'held' } }));
+  test('a reload opens on the last gateway signed out, and the next sign-in brings the restore token', async () => {
     let loaded = await load();
-    expect(loaded.useSession.getState().serverUrl).toBe(GATEWAY);
-    expect(await loaded.useSession.getState().resume()).toBe(true);
-    expect(loaded.useSession.getState().servers.map((server) => server.id)).toEqual(['beta', 'ymage']);
-    expect(loaded.fake.api.connectUser).toHaveBeenCalledWith('al', '', 'held');
+    await loaded.useSession.getState().signIn(GATEWAY, [{ id: 'ymage', label: 'ymage', userName: 'al', password: '' }]);
 
     freshModules();
-    localStorage.setItem('playmat.signedIn', JSON.stringify({ serverUrl: GATEWAY, servers: [{ id: 'xdhs', label: 'xdhs', userName: 'alice', passwordless: false }] }));
     loaded = await load();
-    expect(await loaded.useSession.getState().resume()).toBe(false);
+    expect(loaded.useSession.getState()).toMatchObject({ serverUrl: GATEWAY, phase: 'signedOut', servers: [] });
     expect(loaded.fake.api.connectUser).not.toHaveBeenCalled();
-  });
 
-  test('a failed resume does not show an error on the sign-in screen', async () => {
-    localStorage.setItem('playmat.signedIn', JSON.stringify({ serverUrl: GATEWAY, servers: [{ id: '', label: 'x', userName: 'alice', passwordless: true }] }));
-    const { useSession, fake } = await load();
-    fake.api.connectUser.mockResolvedValueOnce(false);
-    expect(await useSession.getState().resume()).toBe(false);
-    expect(useSession.getState().error).toBeNull();
+    await loaded.useSession.getState().signIn(GATEWAY, [{ id: 'ymage', label: 'ymage', userName: 'al', password: '' }]);
+    expect(loaded.fake.api.connectUser).toHaveBeenCalledWith('al', '', 'token-1');
   });
 
   describe('signed in somewhere else', () => {
@@ -356,8 +334,7 @@ describe('session store', () => {
       fake.rpc.signInElsewhere();
 
       expect(useSession.getState()).toMatchObject({ phase: 'signedOut', roomId: null, signedInElsewhere: true, expired: false, error: null });
-      // the sign-in screen's resume, and a reconnect, both stay put
-      expect(await useSession.getState().resume()).toBe(false);
+      // a reconnect stays put
       fake.rpc.setStatus('reconnecting');
       fake.rpc.setStatus('open');
       await flush();

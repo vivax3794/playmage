@@ -28,8 +28,6 @@ export default {
   'login.submit.busy': 'Shuffling up',
   'login.submit.sit': 'Sit down',
   'login.serverRestarted': 'The server restarted. Sign in again.',
-  'login.restarted.title': 'Server restarted',
-  'login.restarted.text': 'The server restarted while you were connected, so active games could not be restored.',
   'login.elsewhere.title': 'Signed in elsewhere',
   'login.elsewhere.text': '{name} is signed in on another tab or device now, so this one stepped aside. Your tables and games went with it.',
   'login.elsewhere.useHere': 'Use {app} here',
