@@ -1,11 +1,12 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQueries } from '@tanstack/react-query';
 import { Trophy } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import type { MatchView } from '../../protocol/generated/views';
 import { formatRules } from '../../core/decks/formats';
 import { matchPlayers, matchWinner } from '../../core/history/matchRecord';
-import { api } from '../connection';
-import { useSession } from '../stores/session';
+import { apiOn } from '../connection';
+import { signedInServers, useSession, type ServerSession } from '../stores/session';
 import { Zone } from '../ui/Zone';
 import styles from './HistoryScreen.module.css';
 
@@ -17,25 +18,36 @@ function when(time: number | undefined): string {
   return time ? new Date(time).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '';
 }
 
-/** Matches that finished on this server since it last started. */
+interface ServerMatch {
+  server: ServerSession;
+  match: MatchView;
+}
+
+/** Matches that finished on the signed-in servers since each last started. */
 export function HistoryScreen() {
-  const roomId = useSession((state) => state.roomId);
-  const me = useSession((state) => state.userName);
+  const servers = useSession(useShallow(signedInServers));
   const connected = useSession((state) => state.connection === 'open');
   const [mineOnly, setMineOnly] = useState(true);
 
-  const matches = useQuery({
-    queryKey: ['finishedMatches', roomId],
-    queryFn: () => api.roomGetFinishedMatches(roomId!),
-    enabled: !!roomId && connected,
-    refetchInterval: 30_000,
+  const matches = useQueries({
+    queries: servers.map((server) => ({
+      queryKey: ['finishedMatches', server.id, server.roomId],
+      queryFn: () => apiOn(server.id).roomGetFinishedMatches(server.roomId!),
+      enabled: !!server.roomId && connected,
+      refetchInterval: 30_000,
+    })),
+    combine: (results) => ({
+      data: results.flatMap((result, index) => (result.data ?? []).map((match): ServerMatch => ({ server: servers[index], match }))),
+      isPending: results.some((result) => result.isPending),
+    }),
   });
   const shownMatches = useMemo(
-    () => [...(matches.data ?? [])]
-      .filter((match) => !mineOnly || matchPlayers(match.players).includes(me))
-      .sort((a, b) => (b.endTime ?? 0) - (a.endTime ?? 0)),
-    [matches.data, mineOnly, me],
+    () => [...matches.data]
+      .filter(({ server, match }) => !mineOnly || matchPlayers(match.players).includes(server.userName))
+      .sort((a, b) => (b.match.endTime ?? 0) - (a.match.endTime ?? 0)),
+    [matches.data, mineOnly],
   );
+  const several = servers.length > 1;
 
   return (
     <div className={styles.page}>
@@ -55,8 +67,8 @@ export function HistoryScreen() {
             </p>
           )}
           <ul className={styles.list}>
-            {shownMatches.map((match) => (
-              <MatchRow key={match.matchId} match={match} me={me} />
+            {shownMatches.map(({ server, match }) => (
+              <MatchRow key={`${server.id}:${match.matchId}`} match={match} me={server.userName} server={several ? server.label : undefined} />
             ))}
           </ul>
         </Zone>
@@ -65,7 +77,7 @@ export function HistoryScreen() {
   );
 }
 
-function MatchRow({ match, me }: { match: MatchView; me: string }) {
+function MatchRow({ match, me, server }: { match: MatchView; me: string; server?: string }) {
   const won = matchWinner(match.result) === me;
   const players = matchPlayers(match.players);
   return (
@@ -76,7 +88,7 @@ function MatchRow({ match, me }: { match: MatchView; me: string }) {
           {players.length > 0 ? <Players names={players} /> : match.matchName}
         </p>
         <p className={styles.meta}>
-          {[formatRules(match.deckType ?? '').label, match.gameType, match.rated ? 'Rated' : '', when(match.endTime)].filter(Boolean).join(' · ')}
+          {[server, formatRules(match.deckType ?? '').label, match.gameType, match.rated ? 'Rated' : '', when(match.endTime)].filter(Boolean).join(' · ')}
         </p>
         {match.result && <p className={styles.result}>{match.result}</p>}
       </div>

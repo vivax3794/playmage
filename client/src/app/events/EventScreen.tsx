@@ -31,7 +31,8 @@ export function EventScreen() {
   const navigate = useNavigate();
   const live = useEvents((state) => state.tournaments[tournamentId]);
   const construct = useEvents((state) => state.construct);
-  const userName = useSession((state) => state.userName);
+  // the name used on the event's server
+  const userName = useSession((state) => state.servers.find((server) => server.id === live?.server)?.userName ?? state.userName);
   const [quitting, setQuitting] = useState(false);
   // pushed updates arrive while joined; polling covers a reload or a spectator
   const polled = useQuery({
@@ -135,7 +136,7 @@ export function EventScreen() {
         </Zone>
 
         <Zone label="Event chat" className={styles.chat}>
-          <EventChat tournamentId={tournamentId} />
+          <EventChat tournamentId={tournamentId} userName={userName} />
         </Zone>
       </div>
 
@@ -182,7 +183,7 @@ function stateLine(state: string | undefined): string {
 }
 
 /** Everyone in the event, between rounds. */
-function EventChat({ tournamentId }: { tournamentId: string }) {
-  const chat = useChatRoom(tournamentId, (id) => api.chatFindByTournament(id));
+function EventChat({ tournamentId, userName }: { tournamentId: string; userName: string }) {
+  const chat = useChatRoom(tournamentId, (id) => api.chatFindByTournament(id), userName);
   return <ChatPanel label="Event chat" lines={chat.lines} ready={chat.ready} onSend={chat.send} empty="Talk to the other players. /help lists commands." />;
 }

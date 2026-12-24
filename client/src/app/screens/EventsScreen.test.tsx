@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import type { TableView } from '../../protocol/generated/views';
-import { api } from '../connection';
+import { apiOn } from '../connection';
 import { queryClient, tablesKey } from '../queries';
 import { useSession } from '../stores/session';
 import { EventsScreen } from './EventsScreen';
@@ -52,7 +52,7 @@ describe('EventsScreen', () => {
   });
 
   test('lets the host start a full READY_TO_START event from Open to join instead of Under way', async () => {
-    const startSpy = vi.spyOn(api, 'tournamentStart').mockResolvedValue(true);
+    const startSpy = vi.spyOn(apiOn(''), 'tournamentStart').mockResolvedValue(true);
     const ready = tournamentTable({ tableId: 't-ready', tableState: 'READY_TO_START' });
     renderEvents([ready], 'wolfy');
 
@@ -65,6 +65,28 @@ describe('EventsScreen', () => {
 
     fireEvent.click(startButton);
     await waitFor(() => expect(startSpy).toHaveBeenCalledWith('room-1', 't-ready'));
+  });
+
+  test("lists every server's events with the server named, and runs each on its own server", async () => {
+    const session = (id: string, userName: string) => ({ id, label: `${id}.example`, phase: 'signedIn', userName, roomId: `${id}-room`, error: null, expired: false, signedInElsewhere: false } as const);
+    const beta = session('beta', 'alice');
+    const ymage = session('ymage', 'wolfy');
+    useSession.setState({ userName: 'alice', roomId: 'beta-room', defaultServer: 'beta', servers: [beta, ymage] });
+    queryClient.setQueryData(tablesKey(beta), []);
+    queryClient.setQueryData(tablesKey(ymage), [tournamentTable({ tableId: 't-ymage' })]);
+    const startSpy = vi.spyOn(apiOn('ymage'), 'tournamentStart').mockResolvedValue(true);
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter>
+          <EventsScreen />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByText('ymage.example · Sealed Swiss 3 Rounds · Wins: 1, Constr.: 20m')).toBeTruthy();
+    // wolfy is the name used on ymage, so this event is the player's to start
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    await waitFor(() => expect(startSpy).toHaveBeenCalledWith('ymage-room', 't-ymage'));
   });
 
   test('disables Start for host while WAITING and shows Leave for seated guests', () => {

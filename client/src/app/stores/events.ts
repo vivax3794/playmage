@@ -39,6 +39,8 @@ export interface ConstructState {
 
 export interface TournamentState {
   tournamentId: string;
+  /** the gateway server running it; null on a plain server address */
+  server: string | null;
   tableId: string | null;
   view: TournamentView | null;
   over: boolean;
@@ -181,11 +183,11 @@ for (const method of ['CONSTRUCT', 'SIDEBOARD'] as const) {
   });
 }
 
-function openTournament(tournamentId: string, tableId: string | null) {
+function openTournament(tournamentId: string, tableId: string | null, server: string | null) {
   useEvents.setState((state) => ({
     tournaments: {
       ...state.tournaments,
-      [tournamentId]: state.tournaments[tournamentId] ?? { tournamentId, tableId, view: null, over: false },
+      [tournamentId]: state.tournaments[tournamentId] ?? { tournamentId, server, tableId, view: null, over: false },
     },
     currentTournamentId: tournamentId,
     redirect: `/event/${tournamentId}`,
@@ -194,11 +196,11 @@ function openTournament(tournamentId: string, tableId: string | null) {
 }
 
 events.on('START_TOURNAMENT', (message, event) => {
-  if (event.objectId) openTournament(event.objectId, message?.currentTableId ?? null);
+  if (event.objectId) openTournament(event.objectId, message?.currentTableId ?? null, event.server ?? null);
 });
 
 events.on('SHOW_TOURNAMENT', (message, event) => {
-  if (event.objectId) openTournament(event.objectId, message?.currentTableId ?? null);
+  if (event.objectId) openTournament(event.objectId, message?.currentTableId ?? null, event.server ?? null);
 });
 
 for (const method of ['TOURNAMENT_INIT', 'TOURNAMENT_UPDATE'] as const) {
@@ -206,7 +208,7 @@ for (const method of ['TOURNAMENT_INIT', 'TOURNAMENT_UPDATE'] as const) {
     const tournamentId = event.objectId;
     if (!tournamentId) return;
     useEvents.setState((state) => {
-      const current = state.tournaments[tournamentId] ?? { tournamentId, tableId: null, view: null, over: false };
+      const current = state.tournaments[tournamentId] ?? { tournamentId, server: event.server ?? null, tableId: null, view: null, over: false };
       return { tournaments: { ...state.tournaments, [tournamentId]: { ...current, view } } };
     });
   });

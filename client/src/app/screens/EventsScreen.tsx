@@ -5,19 +5,20 @@ import { useNavigate } from 'react-router-dom';
 import { eliminationRounds, fitPlayers, isCubeFromDeck, maxPoolSets, PACK_SOURCES, planEvent, playerCounts, TIMINGS, type EventChoice, type EventKind, type PackSource } from '../../core/events/eventPlan';
 import type { ExpansionSetInfo, PlayerType, TableView, TimingOption } from '../../protocol/generated/views';
 import type { WebTournamentOptions } from '../../protocol/options';
-import { api } from '../connection';
+import { useShallow } from 'zustand/react/shallow';
+import { apiOn, type Api } from '../connection';
 import { toWire } from '../decks/deckModel';
 import { registerMessages, t as translate, useT, type MessageKey } from '../i18n';
 import messages from '../i18n/en/events';
-import { refreshTables, useServerState, useTables } from '../queries';
+import { refreshTables, useServerState, useTables, type ServerTable } from '../queries';
 import { useDecks } from '../stores/decks';
 import { useDeckRoster } from '../stores/useDeckRoster';
 import { useEvents } from '../stores/events';
-import { useSession } from '../stores/session';
+import { signedInServers, useSession } from '../stores/session';
 import { notify } from '../stores/toasts';
 import { Button } from '../ui/Button';
 import { Dialog } from '../ui/Dialog';
-import { Field } from '../ui/Field';
+import { Field, SelectField } from '../ui/Field';
 import { warmDeck } from '../ui/imageCache';
 import { Zone } from '../ui/Zone';
 import styles from './EventsScreen.module.css';
@@ -75,11 +76,8 @@ function isSeatedInEvent(table: Pick<TableView, 'controllerName' | 'seats'>, use
 
 /** Drafts, sealed and constructed events: join one, follow yours, or host a new one. */
 export function EventsScreen() {
-  const defaultServer = useSession((state) => state.defaultServer);
-  const everyTable = useTables().data;
-  const tables = useMemo(() => everyTable.filter(({ server }) => server.id === defaultServer).map(({ table }) => table), [everyTable, defaultServer]);
-  const roomId = useSession((state) => state.roomId);
-  const userName = useSession((state) => state.userName);
+  const tables = useTables().data;
+  const several = useSession((state) => signedInServers(state).length > 1);
   const tournaments = useEvents((state) => state.tournaments);
   const mine = useMemo(() => Object.values(tournaments).filter((tournament) => !tournament.over), [tournaments]);
   const navigate = useNavigate();
@@ -87,14 +85,15 @@ export function EventsScreen() {
   const roster = useDeckRoster();
   const [hosting, setHosting] = useState<EventKind | null>(null);
   const [startingId, setStartingId] = useState<string | null>(null);
-  const events = tables.filter((table) => table.isTournament && table.tableState !== 'FINISHED');
-  const open = events.filter(isOpenEvent);
-  const running = events.filter((table) => !isOpenEvent(table));
+  const events = tables.filter(({ table }) => table.isTournament && table.tableState !== 'FINISHED');
+  const open = events.filter(({ table }) => isOpenEvent(table));
+  const running = events.filter(({ table }) => !isOpenEvent(table));
 
-  async function join(table: TableView) {
+  async function join({ server, table }: ServerTable) {
+    const { roomId, userName } = server;
     if (!roomId || !table.tableId) return;
     // limited events need no deck to join; constructed events take the selected deck
-    let deck = EMPTY_DECK as Parameters<typeof api.roomJoinTournament>[5];
+    let deck = EMPTY_DECK as Parameters<Api['roomJoinTournament']>[5];
     if (!table.limited) {
       const selected = roster.find((deck) => deck.id === useDecks.getState().selectedId)?.id ?? roster[0]?.id;
       if (!selected) {
@@ -104,7 +103,7 @@ export function EventsScreen() {
       deck = toWire((await useDecks.getState().loadForPlay(selected)).deck);
       warmDeck(deck);
     }
-    const ok = await api.roomJoinTournament(roomId, table.tableId, userName, 'HUMAN', 1, deck).catch((error) => {
+    const ok = await apiOn(server.id).roomJoinTournament(roomId, table.tableId, userName, 'HUMAN', 1, deck).catch((error) => {
       notify(translate('events.joinFailed'), error instanceof Error ? error.message : String(error), 'error');
       return null;
     });
@@ -115,11 +114,11 @@ export function EventsScreen() {
     }
   }
 
-  async function start(table: TableView) {
-    if (!roomId || !table.tableId) return;
+  async function start({ server, table }: ServerTable) {
+    if (!server.roomId || !table.tableId) return;
     setStartingId(table.tableId);
     try {
-      const ok = await api.tournamentStart(roomId, table.tableId);
+      const ok = await apiOn(server.id).tournamentStart(server.roomId, table.tableId);
       if (!ok) notify(translate('events.startFailed'), translate('events.couldNotStart'), 'error');
       refreshTables();
     } catch (error) {
@@ -140,7 +139,7 @@ export function EventsScreen() {
         <Zone label={t('events.yours')} tone="filled">
           <div className={styles.list}>
             {mine.map((tournament) => {
-              const tableName = tables.find((table) => table.tableId === tournament.tableId)?.tableName;
+              const tableName = tables.find(({ server, table }) => table.tableId === tournament.tableId && (tournament.server === null || server.id === tournament.server))?.table.tableName;
               return (
                 <button key={tournament.tournamentId} type="button" className={styles.mine} onClick={() => navigate(`/event/${tournament.tournamentId}`)}>
                   <Trophy size={18} aria-hidden="true" />
@@ -175,7 +174,10 @@ export function EventsScreen() {
             <p className={styles.empty}>{t('events.noneWaiting')}</p>
           ) : (
             <div className={styles.list}>
-              {open.map((table) => {
+              {open.map((entry) => {
+                const { server, table } = entry;
+                const { roomId, userName } = server;
+                const api = apiOn(server.id);
                 const owner = isEventOwner(table, userName);
                 const seated = isSeatedInEvent(table, userName);
                 const ready = table.tableState === 'READY_TO_START';
@@ -192,7 +194,7 @@ export function EventsScreen() {
                       variant={ready ? 'decision' : 'print'}
                       disabled={!ready || startingId === table.tableId}
                       busy={startingId === table.tableId}
-                      onClick={() => void start(table)}
+                      onClick={() => void start(entry)}
                     >
                       {t('events.startNow')}
                     </Button>
@@ -202,9 +204,9 @@ export function EventsScreen() {
                     {t('events.leave')}
                   </Button>
                 ) : !ready ? (
-                  <Button size="sm" variant="print" onClick={() => void join(table)}>{t('events.join')}</Button>
+                  <Button size="sm" variant="print" onClick={() => void join(entry)}>{t('events.join')}</Button>
                 ) : null;
-                return <EventRow key={table.tableId} table={table} stateText={stateLabel} action={action} />;
+                return <EventRow key={`${server.id}:${table.tableId}`} table={table} server={several ? server.label : undefined} stateText={stateLabel} action={action} />;
               })}
             </div>
           )}
@@ -214,11 +216,12 @@ export function EventsScreen() {
             <p className={styles.empty}>{t('events.noneRunning')}</p>
           ) : (
             <div className={styles.list}>
-              {running.map((table) => (
+              {running.map(({ server, table }) => (
                 <EventRow
-                  key={table.tableId}
+                  key={`${server.id}:${table.tableId}`}
                   table={table}
-                  action={<Button size="sm" variant="quiet" icon={<Eye size={15} />} onClick={() => table.tableId && api.roomWatchTournament(table.tableId).catch(() => undefined)}>{t('events.view')}</Button>}
+                  server={several ? server.label : undefined}
+                  action={<Button size="sm" variant="quiet" icon={<Eye size={15} />} onClick={() => table.tableId && apiOn(server.id).roomWatchTournament(table.tableId).catch(() => undefined)}>{t('events.view')}</Button>}
                 />
               ))}
             </div>
@@ -233,12 +236,12 @@ export function EventsScreen() {
   );
 }
 
-function EventRow({ table, stateText, action }: { table: TableView; stateText?: string; action: React.ReactNode }) {
+function EventRow({ table, server, stateText, action }: { table: TableView; server?: string; stateText?: string; action: React.ReactNode }) {
   return (
     <article className={styles.row}>
       <div className={styles.rowMain}>
         <h3 className={styles.rowName}>{table.tableName}</h3>
-        <p className={styles.rowMeta}>{table.gameType} · {table.additionalInfoShort || table.deckType}</p>
+        <p className={styles.rowMeta}>{[server, table.gameType, table.additionalInfoShort || table.deckType].filter(Boolean).join(' · ')}</p>
       </div>
       <span className={styles.rowState}>{table.seatsInfo}</span>
       <span className={styles.rowState}>{stateText ?? table.tableStateText}</span>
@@ -248,15 +251,18 @@ function EventRow({ table, stateText, action }: { table: TableView; stateText?: 
 }
 
 function HostDialog({ open, initialKind, onOpenChange }: { open: boolean; initialKind: EventKind; onOpenChange(open: boolean): void }) {
-  const roomId = useSession((state) => state.roomId);
-  const userName = useSession((state) => state.userName);
+  const servers = useSession(useShallow(signedInServers));
+  const [serverId, setServerId] = useState<string | null>(null);
+  const host = servers.find((each) => each.id === serverId) ?? servers[0];
+  const roomId = host?.roomId ?? null;
+  const userName = host?.userName ?? '';
   const t = useT();
-  const server = useServerState();
+  const server = useServerState(host?.id);
   const sets = useQuery({
-    queryKey: ['expansionSets'],
-    queryFn: () => api.getExpansionSets(),
+    queryKey: ['expansionSets', host?.id],
+    queryFn: () => apiOn(host!.id).getExpansionSets(),
     staleTime: Infinity,
-    enabled: open,
+    enabled: open && !!host,
   });
   const boosterSets = useMemo(
     () => (sets.data ?? []).filter((set) => set.hasBoosters).sort((a, b) => (b.releaseDate ?? 0) - (a.releaseDate ?? 0)),
@@ -335,7 +341,8 @@ function HostDialog({ open, initialKind, onOpenChange }: { open: boolean; initia
   }
 
   async function create() {
-    if (!roomId) return;
+    if (!host || !roomId) return;
+    const api = apiOn(host.id);
     setBusy(true);
     try {
       const cubeFromDeck = usesCube && isCubeFromDeck(chosenCube) && cubeDeckId
@@ -366,7 +373,7 @@ function HostDialog({ open, initialKind, onOpenChange }: { open: boolean; initia
       const tableId = table?.tableId;
       if (!tableId) throw new Error(translate('events.notCreated'));
 
-      let deck = EMPTY_DECK as Parameters<typeof api.roomJoinTournament>[5];
+      let deck = EMPTY_DECK as Parameters<Api['roomJoinTournament']>[5];
       if (!limited) {
         if (!chosenDeckId) throw new Error(translate('events.pickDeckToPlay'));
         deck = toWire((await useDecks.getState().loadForPlay(chosenDeckId)).deck);
@@ -407,6 +414,11 @@ function HostDialog({ open, initialKind, onOpenChange }: { open: boolean; initia
       )}
     >
       <div className={styles.form}>
+        {servers.length > 1 && (
+          <SelectField label={t('tables.host.server')} value={host?.id} onChange={(event) => setServerId(event.target.value)}>
+            {servers.map((each) => <option key={each.id} value={each.id}>{each.label}</option>)}
+          </SelectField>
+        )}
         <div className={styles.kinds} role="radiogroup" aria-label={t('events.type')}>
           {KINDS.map((option) => (
             <button
