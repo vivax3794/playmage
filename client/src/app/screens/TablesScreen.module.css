@@ -42,20 +42,23 @@
 /* a table: a strip printed on the mat */
 .row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "name state"
+    "meta meta"
+    "seats actions";
   align-items: center;
-  gap: var(--space-4);
+  column-gap: var(--space-4);
+  row-gap: 2px;
   padding: 10px 14px;
   border-radius: 10px;
   background: rgb(var(--ink-rgb) / 0.035);
   box-shadow: inset 0 0 0 1px var(--ink-ghost);
 }
 
-.rowMain {
-  min-width: 0;
-}
-
 .tableName {
+  grid-area: name;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -67,12 +70,11 @@
 
 .serverBadge {
   flex: none;
-  padding: 1px 7px;
+  padding: 0 7px;
   border-radius: 999px;
   box-shadow: inset 0 0 0 1px var(--ink-ghost);
   color: var(--ink-dim);
   font-size: var(--text-xs);
-  letter-spacing: var(--tracking-print-wide);
 }
 
 .tableNameText {
@@ -82,17 +84,29 @@
 }
 
 .tableMeta {
+  grid-area: meta;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
   font-size: var(--text-sm);
   color: var(--ink-dim);
   white-space: nowrap;
+}
+
+.tableMetaText {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .seats {
+  grid-area: seats;
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
-  margin: 0;
+  min-width: 0;
+  margin: 6px 0 0;
   padding: 0;
   list-style: none;
 }
@@ -129,16 +143,75 @@
 }
 
 .state {
+  grid-area: state;
+  justify-self: end;
   font-size: var(--text-sm);
   color: var(--ink-soft);
   white-space: nowrap;
 }
 
 .rowActions {
+  grid-area: actions;
   display: flex;
   gap: 6px;
   justify-content: flex-end;
-  min-width: 80px;
+  align-self: end;
+}
+
+/* the servers of this sign-in, one chip each */
+.servers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.serverChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgb(var(--ink-rgb) / 0.035);
+  box-shadow: inset 0 0 0 1px var(--ink-ghost);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.serverChipName {
+  color: var(--ink);
+}
+
+.serverChipDetail {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--ink-dim);
+}
+
+.serverDot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ink-faint);
+}
+
+.serverDot[data-state="signedIn"] {
+  background: var(--sage);
+}
+
+.serverDot[data-state="signingIn"],
+.serverDot[data-state="trouble"] {
+  background: var(--brass);
+}
+
+.serverDot[data-state="signedOut"] {
+  background: var(--danger-text);
 }
 
 .deckNote {

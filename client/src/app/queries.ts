@@ -43,6 +43,13 @@ export interface ServerTable {
   table: TableView;
 }
 
+/** A server's table list at a glance: its count once read, and the last error reading it. */
+export interface TableList {
+  serverId: string;
+  count: number | null;
+  error: string | null;
+}
+
 /** The query key of a server's table list: its id at 1. */
 export function tablesKey(server: Pick<ServerSession, 'id' | 'roomId'>): [string, string, string | null] {
   return ['tables', server.id, server.roomId];
@@ -70,6 +77,12 @@ export function useTables() {
     }),
     combine: (results) => ({
       data: results.flatMap((result, index) => (result.data ?? []).map((table): ServerTable => ({ server: servers[index], table }))),
+      /** each signed-in server's list: how many tables, or why it couldn't be read */
+      lists: results.map((result, index): TableList => ({
+        serverId: servers[index].id,
+        count: result.data?.length ?? null,
+        error: result.error ? result.error.message : null,
+      })),
       isLoading: results.some((result) => result.isLoading),
       /** when the oldest of the lists was fetched */
       dataUpdatedAt: Math.min(...results.map((result) => result.dataUpdatedAt)),

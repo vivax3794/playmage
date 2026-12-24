@@ -3,7 +3,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { api, apiOn } from '../connection';
 import { toWire } from '../decks/deckModel';
-import { refreshTables, useServerState, useTables, type ServerTable } from '../queries';
+import { useT } from '../i18n';
+import { refreshTables, useServerState, useTables, type ServerTable, type TableList } from '../queries';
 import { useDecks } from '../stores/decks';
 import { useDeckRoster } from '../stores/useDeckRoster';
 import { signedInServers, useSession } from '../stores/session';
@@ -40,7 +41,7 @@ const STATE_LABEL: Record<string, string> = {
 /** Every table on the servers you're signed in to: join one with your selected deck, watch a game, or host your own. */
 export function TablesScreen() {
   const location = useLocation();
-  const { data: tables, isLoading } = useTables();
+  const { data: tables, lists, isLoading } = useTables();
   const several = useSession((state) => signedInServers(state).length > 1);
   const decks = useDecks();
   const roster = useDeckRoster();
@@ -87,6 +88,7 @@ export function TablesScreen() {
 
   return (
     <div className={styles.page}>
+      <ServerLine lists={lists} />
       <div className={styles.columns}>
         <Zone
           label="Open tables"
@@ -171,19 +173,58 @@ export function TablesScreen() {
 
 const tableKey = ({ server, table }: ServerTable) => `${server.id}:${table.tableId}`;
 
+/** Each server of this sign-in: whether we're in, under which name, and how its table list is doing. */
+function ServerLine({ lists }: { lists: TableList[] }) {
+  const t = useT();
+  const servers = useSession((state) => state.servers);
+  return (
+    <ul className={styles.servers} aria-label={t('tables.servers')}>
+      {servers.map((server) => {
+        const list = lists.find((each) => each.serverId === server.id);
+        let state: string = server.phase;
+        let detail: string;
+        let why: string | undefined;
+        if (server.phase === 'signedIn') {
+          const tables = list?.count == null ? t('tables.server.listing') : t('tables.server.tables', { count: list.count });
+          if (list?.error) {
+            state = 'trouble';
+            why = list.error;
+          }
+          detail = `${t('login.server.as', { name: server.userName })} · ${list?.error ? t('tables.server.listFailed') : tables}`;
+        } else if (server.phase === 'signingIn') {
+          detail = t('tables.server.signingIn');
+        } else {
+          detail = t('tables.server.signedOut');
+          why = server.error ?? undefined;
+        }
+        return (
+          <li key={server.id} className={styles.serverChip} title={why}>
+            <span className={styles.serverDot} data-state={state} aria-hidden="true" />
+            <span className={styles.serverChipName}>{server.label}</span>
+            <span className={styles.serverChipDetail}>{detail}</span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 /** A table in the list; `server` names the server it is on, when the player is signed in to several. */
 export function TableRow({ table, server, children }: { table: TableView; server?: string; children?: React.ReactNode }) {
-  const meta = `${table.gameType} · ${(table.deckType ?? '').replace(/^Constructed - /, '')} · ${table.controllerName}`;
+  // the server names the controller first, then the other seated players, whom the seats list already
+  const host = (table.controllerName ?? '').split(', ')[0];
+  const meta = `${table.gameType} · ${(table.deckType ?? '').replace(/^Constructed - /, '')} · hosted by ${host}`;
   return (
     <article className={styles.row}>
-      <div className={styles.rowMain}>
-        <h3 className={styles.tableName} title={table.tableName}>
-          {server && <span className={styles.serverBadge}>{server}</span>}
-          {table.passworded && <Lock size={14} aria-label="Password required" />}
-          <span className={styles.tableNameText}>{table.tableName}</span>
-        </h3>
-        <p className={styles.tableMeta} title={meta}>{meta}</p>
-      </div>
+      <h3 className={styles.tableName} title={table.tableName}>
+        {table.passworded && <Lock size={14} aria-label="Password required" />}
+        <span className={styles.tableNameText}>{table.tableName}</span>
+      </h3>
+      <span className={styles.state}>{STATE_LABEL[table.tableState ?? ''] ?? table.tableStateText}</span>
+      <p className={styles.tableMeta} title={server ? `${server} · ${meta}` : meta}>
+        {server && <span className={styles.serverBadge}>{server}</span>}
+        <span className={styles.tableMetaText}>{meta}</span>
+      </p>
       <ul className={styles.seats} aria-label="Seats">
         {(table.seats ?? []).map((seat, index) => (
           <li key={index} className={seat.playerName ? styles.seatTaken : styles.seatOpen} title={seat.playerName || 'Open seat'}>
@@ -192,7 +233,6 @@ export function TableRow({ table, server, children }: { table: TableView; server
           </li>
         ))}
       </ul>
-      <span className={styles.state}>{STATE_LABEL[table.tableState ?? ''] ?? table.tableStateText}</span>
       <div className={styles.rowActions}>{children}</div>
     </article>
   );

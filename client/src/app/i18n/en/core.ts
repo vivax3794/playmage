@@ -60,6 +60,14 @@ export default {
   'login.gateway.address': 'Gateway address',
   'login.gateway.unreachable': "Can't reach the gateway. Check its address below and that it is running.",
 
+  // the Tables screen's line of servers
+  'tables.servers': 'Servers',
+  'tables.server.tables': { one: '{count} table', other: '{count} tables' },
+  'tables.server.listing': 'Listing tables',
+  'tables.server.listFailed': "Can't list tables",
+  'tables.server.signingIn': 'Signing in',
+  'tables.server.signedOut': 'Signed out',
+
   // a server the app was signed in to left while the others stay
   'session.left.elsewhere': 'You signed in there on another tab or device.',
   'session.left.restarted': 'It restarted, so its tables and games there are gone.',
