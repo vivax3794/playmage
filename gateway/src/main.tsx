@@ -46,10 +46,18 @@ if (servers.length === 0) {
 }
 const address = `ws://${values.host}:${values.port}/`;
 const status = new Status(servers, { front: address, firstProxy: Number(values['proxy-port']) });
-// every client goes to the first listed server until the gateway routes by table and game
 const allowedOrigins = new Set(values['allowed-origins'].split(',').map((origin) => origin.trim()).filter(Boolean));
-const front = new Front(status, { host: values.host, port: Number(values.port), serverId: servers[0].id, allowedOrigins });
+const front = new Front(status, { host: values.host, port: Number(values.port), primary: servers[0].id, allowedOrigins });
 const gateway = new Gateway(status, { proxyDir: join(gatewayDir, '..', 'proxy'), cache: join(gatewayDir, '.cache') });
+
+// a port already taken is most often another gateway, whose servers and proxies hold the same ports and folders
+try {
+  await front.start();
+} catch (error) {
+  const reason = error instanceof Error ? error.message : String(error);
+  console.error(`Can't take clients on ${address}: ${reason}. Is another gateway running? Stop it first.`);
+  process.exit(1);
+}
 
 let stopping = false;
 async function stop() {
@@ -83,8 +91,5 @@ if (values.log || !process.stdout.isTTY) {
   process.on('exit', () => app.unmount());
 }
 
-front.start().then(
-  () => status.line('gateway', `clients connect to ${address}, which goes to ${servers[0].host}:${servers[0].port}`),
-  (error: Error) => status.line('gateway', `can't listen on ${values.host}:${values.port}: ${error.message}`),
-);
+status.line('gateway', `clients connect to ${address}; calls naming no server go to ${servers[0].host}:${servers[0].port}`);
 void gateway.start();

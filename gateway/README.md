@@ -1,8 +1,8 @@
 # Playmage gateway
 
 Runs a proxy for every XMage server in its list, each built against that server's own release, shows their status in
-the terminal, and gives the web client one address: `ws://localhost:8787`, the sign-in screen's default. For now
-every client there goes to the first listed server; the others are reached at their proxy's own port.
+the terminal, and gives the web client one address for all of them: `ws://localhost:8787`, the sign-in screen's
+default. A client that knows nothing of the gateway sees the first listed server there (see Protocol).
 
 ## Run
 
@@ -26,9 +26,8 @@ A browser lets any site open a WebSocket to localhost, so the gateway refuses pa
 default, a client served from `localhost` or `127.0.0.1` gets in, as do scripts that send no origin. A client
 hosted under another address needs its origin in `--allowed-origins`.
 
-Until a server's proxy is up, the gateway answers the client itself: `ping` succeeds and every other call fails
-with "still starting". After that it passes each client's messages through unchanged, and a proxy closing a
-connection closes the client's with the same code (a dropped proxy as 1012, so the client signs in again).
+One gateway at a time: a second one exits at once, since its servers and proxies would need the same ports and
+folders.
 
 The first start downloads each release (about 250 MB), builds the proxy for it (a minute or two) and each proxy
 builds its card database (a few minutes). After that a start takes seconds. A proxy is built again when its sources
@@ -50,6 +49,45 @@ beta.xmage.today itself (proxy on 8789), then ymage.matoro.cc (proxy on 8790).
 
 Two servers on one release share its download and its proxy build; each gets its own proxy process and card
 database. A proxy or test server that exits is started again after 1 s, then after up to 30 s while it keeps exiting.
+
+## Protocol
+
+The proxy's JSON-RPC (`../proxy/README.md`), with a few additions. A client that uses none of them sees the first
+listed server alone, as if it had connected to that server's proxy.
+
+Each client connection gets its own connection to a server's proxy, opened by the first call for that server. A
+call goes to:
+
+1. the server its `server` member names: `{"jsonrpc": "2.0", "id": 7, "method": "connectUser", "params": […],
+   "server": "beta"}`. The member is removed before the call is passed on.
+2. else, the server that sent one of the UUIDs among its parameters: rooms, tables, games, drafts, tournaments and
+   chats are named by random UUIDs, and the gateway notes every UUID each server sends this connection.
+   `roomJoinTable(…, roomId, tableId, …)` goes to the server whose room and table those are.
+3. else, the first listed server.
+
+Calls without ids, such as `connectUser`, `getServerState`, `searchCards`, `lookupCards` and `deckValidate`, need
+the `server` member for any other server. Each server has its own session: a name, a password and a restore token
+(`sessionGetRestoreToken` with `server`) per server.
+
+Every reply and callback carries `"server": "<id>"` for where it came from. Callback `messageId`s count up per
+server, so a client signed in to several servers orders callbacks per server.
+
+Answered by the gateway:
+
+- `gatewayServers`: `[{"id", "host", "port", "local", "release", "ready"}]`, the listed servers in order.
+- While a server's proxy isn't up: `ping` succeeds, and other calls fail with -32000, "<host>:<port> is still
+  starting" (or "is unavailable" when it failed).
+- An unknown `server`: -32602.
+
+When a server's connection closes:
+
+- for a client that has never named a server, the first listed server's closing closes the client's connection
+  with the same code (4001: signed in elsewhere; a dropped proxy as 1012, so the client signs in again);
+- otherwise the client's connection stays open, its unanswered calls to that server fail with -32001, and the
+  gateway sends `{"method": "GATEWAY_SERVER_CLOSED", "server": "<id>", "data": {"code", "reason"}}`. The next call
+  for that server opens a new connection, where the client signs in again with its token.
+
+Requests without an id (`setCapabilities`) go to every server's connection, including ones opened later.
 
 ## Cache
 
