@@ -583,7 +583,7 @@ export function ActionCluster({
           <div className={[styles.waiting, activeHoldingSpace ? styles.holdingSpace : ''].join(' ')}>{awaiting ? 'Sending…' : 'Waiting'}</div>
         )}
         {onPassTurn && canAct && (
-          <KeyTip keys={formatActionKeyboard(binds.passTurn) || null} label={passTurn ? 'Passing this turn: click to stop' : 'Pass turn: skip to the end of this turn'}>
+          <KeyTip keys={formatActionKeyboard(binds.passTurn) || null} label={passTurn ? 'Passing this turn: click to stop' : 'Pass this turn: every priority until it ends'}>
             <button
               type="button"
               className={[styles.passTurn, passTurn ? styles.passTurnOn : ''].join(' ')}

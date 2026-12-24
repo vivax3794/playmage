@@ -22,11 +22,11 @@ describe('ControlsSettingsTab', () => {
   test('captures keyboard and mouse bindings and reports displaced conflicts', () => {
     render(<ControlsSettingsTab />);
 
-    const passTurnSlot = screen.getByRole('button', { name: /Pass turn: Primary key or mouse button/i });
+    const passTurnSlot = screen.getByRole('button', { name: /Pass this turn: Primary key or mouse button/i });
     fireEvent.click(passTurnSlot);
     expect(passTurnSlot.textContent).toContain('Press key or click');
 
-    // Bind Pass turn to M (displacing Mute audio)
+    // Bind Pass this turn to M (displacing Mute audio)
     fireEvent.keyDown(window, { code: 'KeyM', key: 'm' });
     expect(screen.getByRole('status').textContent).toContain('Mute / unmute audio');
     expect(useKeybinds.getState().binds.mute.primary).toBeNull();
