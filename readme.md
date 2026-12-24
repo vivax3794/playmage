@@ -25,6 +25,10 @@ npm ci
 npm run dev        # http://localhost:5173
 ```
 
+To play, the client needs the gateway running (Node 24, `java` 17 or later, Maven): `npm ci && npm start` in
+`gateway/`. Its first start downloads and builds for a while; then sign in with the server field's default,
+`ws://localhost:8787`, a local test server of XMage's beta release.
+
 Checks, from `client`:
 
 ```bash

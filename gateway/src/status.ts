@@ -17,6 +17,14 @@ export interface ServerStatus {
   /** Only for a local test server. */
   server?: Stage;
   proxy: Stage & { port: number };
+  /** Client connections passed through to this server's proxy. */
+  connections: number;
+}
+
+/** Where clients connect, such as `ws://127.0.0.1:8787/`. */
+export interface FrontStatus extends Stage {
+  address: string;
+  clients: number;
 }
 
 export interface LogLine {
@@ -31,20 +39,32 @@ const LOG_LINES = 200;
 export class Status extends EventEmitter<{ change: []; line: [LogLine] }> {
   private snapshot: readonly ServerStatus[];
   private lines: readonly LogLine[] = [];
+  private frontSnapshot: FrontStatus;
 
-  constructor(servers: readonly ServerEntry[], firstProxyPort: number) {
+  constructor(servers: readonly ServerEntry[], ports: { front: string; firstProxy: number }) {
     super();
     this.snapshot = servers.map((entry, index) => ({
       entry,
       release: { phase: 'waiting' },
       build: { phase: 'waiting' },
       server: entry.local ? { phase: 'waiting' } : undefined,
-      proxy: { phase: 'waiting', port: firstProxyPort + index },
+      proxy: { phase: 'waiting', port: ports.firstProxy + index },
+      connections: 0,
     }));
+    this.frontSnapshot = { phase: 'waiting', address: ports.front, clients: 0 };
   }
 
   servers(): readonly ServerStatus[] {
     return this.snapshot;
+  }
+
+  front(): FrontStatus {
+    return this.frontSnapshot;
+  }
+
+  updateFront(change: (front: FrontStatus) => Partial<FrontStatus>): void {
+    this.frontSnapshot = { ...this.frontSnapshot, ...change(this.frontSnapshot) };
+    this.emit('change');
   }
 
   log(): readonly LogLine[] {

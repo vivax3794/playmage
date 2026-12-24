@@ -8,21 +8,17 @@ One proxy serves one server, and it is built against that server's release: XMag
 
 ## Build
 
-The quickest start is `node scripts/dev.mjs --home https://beta.xmage.today/`. It reads that launcher home's
-`config.json`, downloads its release into `.xmage/releases/<label>/`, builds the proxy for it, and starts the
-release's own server in test mode on `localhost:17171` with the proxy in front on `ws://127.0.0.1:8787`. That is a
-local copy of the beta server, not beta itself. `--no-server` skips the server; the script's header lists the
-other options.
-
-By hand, for a release unpacked anywhere (a folder with `mage-client/` and `mage-server/`):
+The gateway ([`../gateway/`](../gateway/README.md)) downloads each listed server's release, builds a proxy for it and
+runs it; that is the usual way to get one. By hand, for a release unpacked anywhere (a folder with `mage-client/`
+and `mage-server/`):
 
 ```sh
 scripts/xmage-repo.sh <release> <label>   # once per release: its jars as a Maven repository in .xmage/
 mvn -B package -Dxmage.build=<label>      # tests, then target/mage-proxy-<label>.jar
 ```
 
-The label names the build, not the version (`dev.mjs` uses the zip's name, such as `1.4.63-dev_2026-11-17_18-06`):
-forks that keep XMage's version number while their code differs need labels of their own. The tests take about two
+The label names the build, not the version, such as `1.4.63-dev_2026-11-17_18-06`: forks that keep XMage's version
+number while their code differs need labels of their own. The tests take about two
 minutes; the first run builds XMage's card database in `db/` (about 260 MB).
 
 ## Run
@@ -35,8 +31,8 @@ java --add-opens=java.base/java.io=ALL-UNNAMED --add-opens=java.base/java.util=A
      org.mage.proxy.Main --host beta.xmage.today --port 17171
 ```
 
-`<release>` is the release folder the proxy was built from (for `dev.mjs`, `.xmage/releases/<label>/`). This is how
-to play on a real server such as beta: the client signs in to `ws://localhost:8787` and the proxy logs in there.
+`<release>` is the release folder the proxy was built from. The client signs in to `ws://localhost:8787` and the
+proxy logs in to the server named by `--host` and `--port`.
 
 | Option | Default | |
 |---|---|---|

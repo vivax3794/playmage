@@ -84,11 +84,11 @@ npm ci
 npm run dev       # http://localhost:5173/
 ```
 
-The sign-in screen's server field defaults to `ws://localhost:8787`, the proxy (`../proxy/README.md`). To play
-against a local test server of the beta release, start one with the proxy in front of it:
+The sign-in screen's server field defaults to `ws://localhost:8787`, the gateway (`../gateway/README.md`). With its
+shipped server list, that is a local test server of the beta release (any user name, cheats on):
 
 ```bash
-cd ../proxy && node scripts/dev.mjs --home https://beta.xmage.today/
+cd ../gateway && npm ci && npm start
 ```
 
 To debug errors in the browser, `window.__mageErrors()` lists the last 50 reported errors.
