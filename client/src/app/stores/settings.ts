@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
-import { api } from '../connection';
+import { apiOn } from '../connection';
 import type { TurnCombatStops } from '../../core/game/autoPass';
 import type { BroadcastDelay } from '../../core/game/broadcastDelay';
 import { serverStops } from '../../core/game/stops';
@@ -8,6 +8,7 @@ import type { UserData, UserSkipPrioritySteps } from '../../protocol/generated/v
 import type { CardImageRef } from '../../core/images/imageLinks';
 import { readJson, writeJson } from './persist';
 import { useSession } from './session';
+import { lookOn } from './signInBook';
 import type { MatchSize } from '../match/matchLayout';
 import type { TheirCloth } from '../match/playmats';
 
@@ -285,9 +286,15 @@ export const useSettings = create<SettingsState>((set, get) => ({
     void get().syncToServer();
   },
 
+  /** every signed-in server gets the preferences, with its own sigil and flag where the player set one */
   async syncToServer() {
-    if (useSession.getState().phase !== 'signedIn') return;
-    await api.connectSetUserData(null, toUserData(get().settings, get().fullControl), 'web', '').catch(() => undefined);
+    const { phase, serverUrl, servers } = useSession.getState();
+    if (phase !== 'signedIn') return;
+    await Promise.all(servers.filter((server) => server.phase === 'signedIn').map((server) => {
+      const look = lookOn(serverUrl, server.id);
+      const settings = { ...get().settings, avatarId: look.avatarId ?? get().settings.avatarId, flag: look.flag ?? get().settings.flag };
+      return apiOn(server.id).connectSetUserData(null, toUserData(settings, get().fullControl), 'web', '').catch(() => undefined);
+    }));
   },
 }));
 

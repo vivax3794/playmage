@@ -3,15 +3,35 @@ import { RpcClient } from '../core/rpc/RpcClient';
 import { EventBus } from '../core/rpc/EventBus';
 import { ChatBacklog } from '../core/rpc/ChatBacklog';
 
-/** One connection to the server for the whole app; game states come as patches. */
+/** One connection to the gateway (or a server) for the whole app; game states come as patches. */
 export const rpc = new RpcClient({ stateDiffs: true });
 export const events = new EventBus(rpc);
 export const chatBacklog = new ChatBacklog(events);
-export const api = createApi(rpc);
 
-/** The API on one of the gateway's servers, by its id (`gatewayServers`). */
-export function apiFor(server: string) {
-  return createApi({ call: (method, ...params) => rpc.callOn(server, method, ...params) });
+export type Api = ReturnType<typeof createApi>;
+
+/** The gateway server the app plays on; '' when the address is a server itself, or nothing is picked yet. */
+let playingOn = '';
+
+export function setPlayingOn(server: string): void {
+  playingOn = server;
+}
+
+/** The API on the server the app plays on. */
+export const api: Api = createApi({
+  call: (method, ...params) => (playingOn ? rpc.callOn(playingOn, method, ...params) : rpc.call(method, ...params)),
+});
+
+const apis = new Map<string, Api>();
+
+/** The API on one of the gateway's servers by its id (`gatewayServers`), or on the address itself for ''. */
+export function apiOn(server: string): Api {
+  let found = apis.get(server);
+  if (!found) {
+    found = createApi(server ? { call: (method, ...params) => rpc.callOn(server, method, ...params) } : rpc);
+    apis.set(server, found);
+  }
+  return found;
 }
 
 export interface ServerUrlEnv {

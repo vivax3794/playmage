@@ -119,6 +119,7 @@ export interface RpcClientOptions {
 
 interface PendingCall {
   method: string;
+  server: string | null;
   resolve: (value: unknown) => void;
   reject: (error: Error) => void;
   timer: ReturnType<typeof setTimeout>;
@@ -126,6 +127,15 @@ interface PendingCall {
 
 const OPEN = 1;
 const CLOSE_HEARTBEAT_TIMEOUT = 4000;
+
+/** The gateway's word that one of its servers closed our connection to it; the gateway connection stays open. */
+export const GATEWAY_SERVER_CLOSED = 'GATEWAY_SERVER_CLOSED';
+
+export interface ServerClosed {
+  server: string;
+  code: number;
+  reason: string;
+}
 
 type Listener<T> = (value: T) => void;
 
@@ -149,8 +159,9 @@ export class RpcClient implements RpcCaller {
   private readonly statusListeners = new Set<Listener<ConnectionStatus>>();
   private readonly eventListeners = new Set<Listener<ServerEvent>>();
   private readonly sessionStartListeners = new Set<Listener<string | null>>();
-  private readonly sessionLostListeners = new Set<Listener<string>>();
-  private readonly signedInElsewhereListeners = new Set<Listener<void>>();
+  private readonly sessionLostListeners = new Set<(method: string, server: string | null) => void>();
+  private readonly signedInElsewhereListeners = new Set<Listener<string | null>>();
+  private readonly serverClosedListeners = new Set<Listener<ServerClosed>>();
   private openWaiters: { resolve: () => void; reject: (error: Error) => void }[] = [];
   private readonly gameStates = new GameStateCache((gameId) => this.call('gameStateResync', gameId, ''));
 
@@ -224,7 +235,7 @@ export class RpcClient implements RpcCaller {
         this.pending.delete(id);
         reject(new ConnectionError(`No answer from the server for ${method}`));
       }, this.options.requestTimeoutMs);
-      this.pending.set(id, { method, resolve: resolve as (value: unknown) => void, reject, timer });
+      this.pending.set(id, { method, server, resolve: resolve as (value: unknown) => void, reject, timer });
       try {
         // undefined optional params become null, which the server treats as "not given"
         socket.send(JSON.stringify(server === null ? { jsonrpc: '2.0', id, method, params } : { jsonrpc: '2.0', id, method, params, server }));
@@ -257,9 +268,9 @@ export class RpcClient implements RpcCaller {
 
   /**
    * The server turned a call away because this connection has no session (it restarted, or dropped ours): the
-   * listener gets the method's name.
+   * listener gets the method's name and the gateway server that answered (null without a gateway).
    */
-  onSessionLost(listener: Listener<string>): () => void {
+  onSessionLost(listener: (method: string, server: string | null) => void): () => void {
     this.sessionLostListeners.add(listener);
     return () => this.sessionLostListeners.delete(listener);
   }
@@ -267,11 +278,17 @@ export class RpcClient implements RpcCaller {
   /**
    * Another sign-in as the same player (another tab, device or client) took our session over: the bridge closed the
    * connection (it is not reopened), or turned a call away. Signing back in by ourselves would take it back, so the
-   * player decides.
+   * player decides. The listener gets the gateway server it happened on, or null for the connection itself.
    */
-  onSignedInElsewhere(listener: Listener<void>): () => void {
+  onSignedInElsewhere(listener: Listener<string | null>): () => void {
     this.signedInElsewhereListeners.add(listener);
     return () => this.signedInElsewhereListeners.delete(listener);
+  }
+
+  /** One of the gateway's servers closed our connection to it; the gateway opens a new one on the next call there. */
+  onServerClosed(listener: Listener<ServerClosed>): () => void {
+    this.serverClosedListeners.add(listener);
+    return () => this.serverClosedListeners.delete(listener);
   }
 
   private openSocket(status: 'connecting' | 'reconnecting'): void {
@@ -319,7 +336,7 @@ export class RpcClient implements RpcCaller {
           return;
         case 'signedInElsewhere':
           // listeners first, so the app shows why rather than a lost connection
-          this.signedInElsewhereListeners.forEach((listener) => listener());
+          this.signedInElsewhereListeners.forEach((listener) => listener(null));
           this.setStatus('closed');
           this.rejectOpenWaiters(new ConnectionError('Signed in somewhere else'));
           return;
@@ -388,17 +405,30 @@ export class RpcClient implements RpcCaller {
       }
       clearTimeout(call.timer);
       this.pending.delete(id!);
+      // the gateway names the server on every answer, also to calls that left the choice to it
+      const server = typeof message.server === 'string' ? message.server : call.server;
       const error = message.error as { code?: number; message?: string; data?: unknown } | string | undefined;
       if (error) {
         const rejected = typeof error === 'string'
           ? new RpcError(call.method, RPC_ERROR.SERVER_ERROR, error)
           : new RpcError(call.method, error.code ?? RPC_ERROR.SERVER_ERROR, error.message ?? 'Server error', error.data);
         call.reject(rejected);
-        if (isSignedInElsewhere(rejected)) this.signedInElsewhereListeners.forEach((listener) => listener());
-        else if (isSessionLost(rejected)) this.sessionLostListeners.forEach((listener) => listener(call.method));
+        if (isSignedInElsewhere(rejected)) this.signedInElsewhereListeners.forEach((listener) => listener(server));
+        else if (isSessionLost(rejected)) this.sessionLostListeners.forEach((listener) => listener(call.method, server));
       } else {
         call.resolve(message.result ?? null);
       }
+      return;
+    }
+
+    if (message.method === GATEWAY_SERVER_CLOSED && typeof message.server === 'string') {
+      const data = (message.data ?? {}) as { code?: unknown; reason?: unknown };
+      const closed: ServerClosed = {
+        server: message.server,
+        code: typeof data.code === 'number' ? data.code : 1006,
+        reason: typeof data.reason === 'string' ? data.reason : '',
+      };
+      this.serverClosedListeners.forEach((listener) => listener(closed));
       return;
     }
 

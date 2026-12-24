@@ -1,54 +1,46 @@
-import { ArrowLeft, ChevronDown, Fingerprint, KeyRound } from 'lucide-react';
-import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
+import { ChevronDown } from 'lucide-react';
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { APP_NAME } from '../brand';
 import { CommitStamp } from '../CommitStamp';
-import { api, rpc } from '../connection';
-import { useT, type MessageKey } from '../i18n';
-import { RichText } from '../i18n/RichText';
+import { apiOn, rpc } from '../connection';
+import { useT } from '../i18n';
 import { useDefaultSleeve } from '../looks/looks';
-import type { InviteCheck, ServerInfo } from '../../protocol/generated/views';
+import { RpcError } from '../../core/rpc/RpcClient';
+import { DEFAULT_AVATAR_ID, flagChoices, SIGILS, sigilOf } from '../../core/social/identity';
 import type { StarterDeck } from '../stores/decks';
-import { useSession } from '../stores/session';
+import { useSession, type ServerSignIn } from '../stores/session';
+import { useSettings } from '../stores/settings';
+import { useSignInBook, type ServerLook } from '../stores/signInBook';
 import { notify } from '../stores/toasts';
 import { Button } from '../ui/Button';
 import { CardFace } from '../ui/CardFace';
-import { Field } from '../ui/Field';
+import { Field, SelectField } from '../ui/Field';
 import { Mark } from '../ui/Mark';
 import { MatPrint } from '../ui/MatPrint';
+import { SigilIcon } from '../ui/SigilIcon';
 import { wornSleeve } from '../ui/sleeves';
-import { checkPassword } from './accountRules';
 import styles from './LoginScreen.module.css';
 
-// Cloudflare's check loads only on servers that turn it on
-const TurnstileWidget = lazy(() => import('./TurnstileWidget').then((module) => ({ default: module.TurnstileWidget })));
+type GatewayStatus = 'checking' | 'online' | 'offline';
 
-type ServerStatus = 'checking' | 'online' | 'offline';
-type Mode = 'sit' | 'register' | 'forgot' | 'reset' | 'ask' | 'githubName' | 'oidcName';
-
-const MODE_TITLES: Record<Mode | 'signIn', MessageKey> = {
-  sit: 'login.title.sit',
-  signIn: 'login.title.signIn',
-  register: 'login.title.register',
-  forgot: 'login.title.reset',
-  reset: 'login.title.reset',
-  ask: 'login.title.ask',
-  githubName: 'login.title.github',
-  oidcName: 'login.title.oidc',
-};
-
-const PASSWORD_PROBLEMS: Record<NonNullable<ReturnType<typeof checkPassword>>, MessageKey> = {
-  short: 'login.password.short',
-  mix: 'login.password.mix',
-  name: 'login.password.name',
-};
+/** A server on the sign-in list: one of the gateway's, or the address itself (id ''). */
+interface ServerOption {
+  id: string;
+  label: string;
+  release: string | null;
+  ready: boolean;
+}
 
 const DEAL_MS = 700;
 const ART_EVERY_MS = 9000;
+const POLL_MS = 3000;
+const NAME_RULE = /^[A-Za-z0-9_]{3,14}$/;
 
 /**
- * Sitting down at the table: the mat sews its edge in, the name is printed in register, and the player takes a seat
- * with nothing more than a name. Signing in deals the deck across the table on the way to Play.
+ * Sitting down at the table: the mat sews its edge in, the name is printed in register, and the player picks the
+ * servers to sit down on, through the gateway at the address below. Signing in deals the deck across the table on the
+ * way to Play.
  */
 export function LoginScreen() {
   const session = useSession();
@@ -56,230 +48,52 @@ export function LoginScreen() {
   const navigate = useNavigate();
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from;
-  // an invite link (/join?invite=...): registration that lets the account in to a contributors-only server
-  const query = new URLSearchParams(location.search);
-  const invite = query.get('invite') ?? '';
-  // back from GitHub (/auth/github?code=...&state=...)
-  const backFromGithub = location.pathname === '/auth/github';
-  const github = backFromGithub ? { code: query.get('code') ?? '', state: query.get('state') ?? '' } : null;
-  // back from the identity provider (/auth/oidc?code=...&state=...)
-  const backFromOidc = location.pathname === '/auth/oidc';
-  const oidc = backFromOidc ? { code: query.get('code') ?? '', state: query.get('state') ?? '' } : null;
   // game links go stale across sign-ins; anything else is worth returning to, unless the server restarted under it
   const [restarted] = useState(session.expired);
   const destination = !restarted && from && !from.startsWith('/game/') && from !== '/login' ? from : '/';
-  const [userName, setUserName] = useState(session.userName);
-  const [password, setPassword] = useState('');
-  const [remember, setRemember] = useState(true);
-  const [needsPassword, setNeedsPassword] = useState(false);
+  const book = useSignInBook();
+  const avatarId = useSettings((state) => state.settings.avatarId);
+  const flag = useSettings((state) => state.settings.flag);
+  const updateSettings = useSettings((state) => state.update);
   const [serverUrl, setServerUrl] = useState(session.serverUrl);
-  const [editServer, setEditServer] = useState(false);
+  const [editGateway, setEditGateway] = useState(false);
   const [dealing, setDealing] = useState(false);
   const [refused, setRefused] = useState(0);
-  const { status, info } = useServerStatus(serverUrl);
-  const accounts = !!info?.accounts;
-  const contributors = info?.access === 'allowlist';
-  const inviteOnly = info?.registration === 'invite';
-  // this server signs in with the identity provider only: the provider is the only way in
-  const oidcOnly = !!info?.oidcOnly;
-  const maintenanceAt = info?.maintenanceAt ?? 0;
-  // an invite on a provider-only server opens sign-in, since registration is refused server-side
-  const [mode, setMode] = useState<Mode>(invite && !oidcOnly ? 'register' : 'sit');
-  const [note, setNote] = useState('');
-  const [email, setEmail] = useState('');
-  const [code, setCode] = useState('');
-  // a notice another screen left for this one (an account just deleted)
-  const [notice, setNotice] = useState<string | null>((location.state as { notice?: string } | null)?.notice ?? null);
-  const [agreed, setAgreed] = useState(false);
-  const [working, setWorking] = useState(false);
-  // Cloudflare Turnstile's token, when the server asks for one on registering and asking for access
-  const [turnstileToken, setTurnstileToken] = useState('');
-  const [turnstileBroken, setTurnstileBroken] = useState(false);
-  const inviteCheck = useInviteCheck(invite, status === 'online');
+  const [passwords, setPasswords] = useState<Record<string, string>>({});
+  const [open, setOpen] = useState<string | null>(null);
+  const gatewayUrl = serverUrl.trim();
+  const gateway = useGateway(gatewayUrl);
   const art = useRotatingArt();
   const resumed = useRef(false);
   // another sign-in took the session over: this tab waits for the player instead of taking it back by itself
   const [takingBack, setTakingBack] = useState(false);
-  const elsewhere = (session.signedInElsewhere || takingBack) && !invite && !backFromGithub && !backFromOidc;
+  const elsewhere = session.signedInElsewhere || takingBack;
 
   useEffect(() => {
-    if (resumed.current || invite || backFromGithub || backFromOidc) return;
+    if (resumed.current) return;
     resumed.current = true;
     void session.resume().then((ok) => {
       if (!ok) return;
-      if (restarted) {
-        notify('Server restarted', 'The server restarted while you were connected, so active games could not be restored.', 'info');
-      }
+      if (restarted) notify(t('login.restarted.title'), t('login.restarted.text'), 'info');
       navigate(destination, { replace: true });
     });
-  }, [session, navigate, destination, invite, backFromGithub, backFromOidc, restarted]);
+  }, [session, navigate, destination, restarted, t]);
 
-  // the invite seeded registration, but the server signs in with the provider only: the sign-in screen says so
-  useEffect(() => {
-    if (oidcOnly && mode === 'register') switchMode('sit');
-  }, [oidcOnly, mode]);
-
-  // single sign-on: the proxy in front already said who this is, or the server takes nobody else
-  const signOn = mode === 'sit' && !elsewhere ? info?.signOn ?? null : null;
-  const signOnOnly = !!info?.signOnOnly;
+  const page = book.gateways[gatewayUrl];
+  const looks = page?.looks ?? {};
+  // a first visit sits down on the first listed server; an address that isn't a gateway is its one server
+  const picked = gateway.servers.length === 1 && gateway.servers[0].id === ''
+    ? ['']
+    : (page?.picked ?? gateway.servers.slice(0, 1).map((server) => server.id)).filter((id) => gateway.servers.some((server) => server.id === id));
+  const name = book.userName.trim();
+  const nameError = name && !NAME_RULE.test(name) ? t('login.nameRule') : null;
+  const nameOn = (id: string) => looks[id]?.userName ?? name;
   const busy = session.phase === 'signingIn' || dealing;
-  const name = userName.trim();
-  const nameError = name && !/^[A-Za-z0-9_]{3,14}$/.test(name) ? t('login.nameRule') : null;
-  const turnstileKey = (mode === 'register' || mode === 'ask') && info?.turnstileSiteKey ? info.turnstileSiteKey : null;
-  const checked = !turnstileKey || !!turnstileToken;
-  const minPassword = info?.minPasswordLength || 8;
-  const passwordRule = t('login.passwordRule', { min: minPassword });
-  const passwordProblem = password && (mode === 'register' || mode === 'reset') ? checkPassword(password, minPassword, name) : null;
-  const passwordError = passwordProblem ? t(PASSWORD_PROBLEMS[passwordProblem], { min: minPassword }) : null;
-  const canSubmit = mode === 'sit' ? !!name && !nameError && (!accounts || !!password)
-    : mode === 'register' ? !!name && !nameError && !!email.trim() && !!password && !passwordError && checked && agreed
-      : mode === 'forgot' ? !!email.trim()
-        : mode === 'ask' ? !!name && !nameError && !!email.trim() && checked
-          : mode === 'githubName' || mode === 'oidcName' ? !!name && !nameError
-          : code.length === 6 && !!password && !passwordError;
-  const submitLabel = t(mode === 'register' ? 'login.submit.register' : mode === 'forgot' ? 'login.submit.forgot' : mode === 'reset' ? 'login.submit.reset'
-    : mode === 'ask' ? 'login.submit.ask' : mode === 'githubName' ? 'login.submit.github' : mode === 'oidcName' ? 'login.submit.oidc'
-    : busy ? 'login.submit.busy' : accounts ? 'login.submit.signIn' : 'login.submit.sit');
+  const canSubmit = picked.length > 0 && picked.every((id) => NAME_RULE.test(nameOn(id)));
+  const rowError = (id: string) => (session.serverUrl === gatewayUrl ? session.servers.find((server) => server.id === id)?.error ?? null : null);
 
-  function switchMode(next: Mode) {
-    setMode(next);
-    setNotice(null);
-    setPassword('');
-    setTurnstileToken('');
-    useSession.setState({ error: null });
-  }
-
-  /** The form shakes and starts over; a Turnstile token is used up by the try, so the check runs again. */
-  function refuse() {
-    setRefused((count) => count + 1);
-    setTurnstileToken('');
-  }
-
-  // signed on: in straight away on a first visit or a reload, unless this device signed out
-  const signedOn = useRef(false);
-  useEffect(() => {
-    if (!signOn || signedOn.current || invite || backFromGithub) return;
-    signedOn.current = true;
-    if (useSession.getState().phase !== 'signedOut') return;
-    void session.signInWithSignOn(serverUrl.trim(), signOn, true).then((ok) => ok && seated());
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the server names the player
-  }, [signOn]);
-
-  async function continueSignedOn() {
-    if (signOn && await session.signInWithSignOn(serverUrl.trim(), signOn)) seated();
-    else refuse();
-  }
-
-  // back from GitHub: sign in to the account it names, or pick a name for a new one first
-  const githubDone = useRef(false);
-  // the naming retry sends the server's resume secret, never the code from the URL again
-  const githubResume = useRef<string | null>(null);
-  useEffect(() => {
-    if (!github || status !== 'online' || githubDone.current) return;
-    githubDone.current = true;
-    // only finish a sign-in this tab started: a callback link someone else sent would sign in to their account
-    if (takeSignInState() !== github.state) {
-      useSession.setState({ error: t('login.otherTab') });
-      setMode('sit');
-      return;
-    }
-    void finishGithub(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the server answers
-  }, [status]);
-
-  async function finishGithub(chosen: string | null) {
-    if (!github) return;
-    setWorking(true);
-    try {
-      const result = await api.githubFinish(github.state, chosen && githubResume.current ? githubResume.current : github.code, chosen);
-      if (result.userName && result.rememberToken) {
-        if (await session.signInWithToken(serverUrl.trim(), result.userName, result.rememberToken)) seated();
-        return;
-      }
-      githubResume.current = result.resume ?? null;
-      setMode('githubName');
-      if (result.suggestedName && !chosen) setUserName(result.suggestedName);
-      useSession.setState({ error: result.nameProblem ?? (chosen ? null : t('login.github.nameTaken')) });
-    } catch (error) {
-      useSession.setState({ error: error instanceof Error ? error.message : String(error) });
-      setMode('sit');
-    } finally {
-      setWorking(false);
-    }
-  }
-
-  async function startGithub() {
-    setWorking(true);
-    try {
-      const url = await api.githubStart();
-      keepSignInState(url);
-      window.location.assign(url);
-    } catch (error) {
-      useSession.setState({ error: error instanceof Error ? error.message : String(error) });
-      setWorking(false);
-    }
-  }
-
-  // back from the identity provider: sign in to the account it names, or pick a name for a new one first
-  const oidcDone = useRef(false);
-  // the naming retry sends the server's resume secret, never the code from the URL again
-  const oidcResume = useRef<string | null>(null);
-  useEffect(() => {
-    if (!oidc || status !== 'online' || oidcDone.current) return;
-    oidcDone.current = true;
-    // only finish a sign-in this tab started: a callback link someone else sent would sign in to their account
-    if (takeSignInState() !== oidc.state) {
-      useSession.setState({ error: t('login.otherTab') });
-      setMode('sit');
-      return;
-    }
-    void finishOidc(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the server answers
-  }, [status]);
-
-  async function finishOidc(chosen: string | null) {
-    if (!oidc) return;
-    setWorking(true);
-    try {
-      const result = await api.oidcFinish(oidc.state, chosen && oidcResume.current ? oidcResume.current : oidc.code, chosen);
-      if (result.userName && result.rememberToken) {
-        // the ID-token ref marks the sign-in as a provider one: its sign-out ends the provider session too
-        if (await session.signInWithOidc(serverUrl.trim(), result.userName, result.rememberToken, result.idTokenRef ?? null)) seated();
-        return;
-      }
-      oidcResume.current = result.resume ?? null;
-      setMode('oidcName');
-      if (result.suggestedName && !chosen) setUserName(result.suggestedName);
-      useSession.setState({ error: result.nameProblem ?? (chosen ? null : t('login.oidc.nameTaken')) });
-    } catch (error) {
-      useSession.setState({ error: error instanceof Error ? error.message : String(error) });
-      setMode('sit');
-    } finally {
-      setWorking(false);
-    }
-  }
-
-  async function startOidc() {
-    setWorking(true);
-    try {
-      const url = await api.oidcStart();
-      keepSignInState(url);
-      window.location.assign(url);
-    } catch (error) {
-      useSession.setState({ error: error instanceof Error ? error.message : String(error) });
-      setWorking(false);
-    }
-  }
-
-  async function takeBack() {
-    setTakingBack(true);
-    if (await session.takeBack()) {
-      seated();
-      return;
-    }
-    // what this tab had no longer works: the form, saying why
-    setTakingBack(false);
-    refuse();
+  function toggle(id: string, on: boolean) {
+    book.setPicked(gatewayUrl, on ? [...picked, id] : picked.filter((other) => other !== id));
   }
 
   function seated() {
@@ -291,47 +105,25 @@ export function LoginScreen() {
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (!canSubmit) return;
-    const url = serverUrl.trim();
-    if (mode === 'sit') {
-      if (await session.signIn(url, name, password, remember)) seated();
-      else refuse();
+    const choices: ServerSignIn[] = gateway.servers
+      .filter((server) => picked.includes(server.id))
+      .map((server) => ({ id: server.id, label: server.label, userName: nameOn(server.id), password: passwords[server.id] ?? '' }));
+    if (await session.signIn(gatewayUrl, choices)) seated();
+    else setRefused((count) => count + 1);
+  }
+
+  async function takeBack() {
+    setTakingBack(true);
+    if (await session.takeBack()) {
+      seated();
       return;
     }
-    setWorking(true);
-    try {
-      if (mode === 'register') {
-        if (await session.register(url, name, email.trim(), password, remember, invite, turnstileToken)) seated();
-        else refuse();
-      } else if (mode === 'githubName' && github) {
-        await finishGithub(name);
-      } else if (mode === 'oidcName' && oidc) {
-        await finishOidc(name);
-      } else if (mode === 'ask') {
-        try {
-          if (rpc.getStatus() !== 'open' || rpc.getUrl() !== url) await rpc.connect(url);
-          await api.accessRequest(name, email.trim(), note.trim() || null, turnstileToken || null);
-          switchMode('sit');
-          setNotice(t('login.asked', { email: email.trim() }));
-        } catch (error) {
-          useSession.setState({ error: error instanceof Error ? error.message : String(error) });
-          refuse();
-        }
-      } else if (mode === 'forgot') {
-        if (await session.requestPasswordReset(url, email.trim())) {
-          setMode('reset');
-          setCode('');
-          setNotice(t('login.codeSent', { email: email.trim() }));
-        }
-      } else if (await session.resetPassword(url, email.trim(), code, password)) {
-        switchMode('sit');
-        setNotice(t('login.passwordChanged'));
-      } else {
-        refuse();
-      }
-    } finally {
-      setWorking(false);
-    }
+    // what this tab had no longer works: the form, saying why
+    setTakingBack(false);
+    setRefused((count) => count + 1);
   }
+
+  const elsewhereName = session.servers.find((server) => server.signedInElsewhere)?.userName ?? name;
 
   return (
     <div className={[styles.mat, dealing ? styles.leaving : ''].join(' ')}>
@@ -353,7 +145,7 @@ export function LoginScreen() {
       {elsewhere && (
         <section className={styles.seat} aria-labelledby="elsewhere-title">
           <h2 id="elsewhere-title" className={styles.seatLabel}>{t('login.elsewhere.title')}</h2>
-          <p className={styles.notice} role="status">{t('login.elsewhere.text', { name: session.userName })}</p>
+          <p className={styles.notice} role="status">{t('login.elsewhere.text', { name: elsewhereName })}</p>
           <Button type="button" variant="decision" size="xl" busy={busy || takingBack} className={styles.submit} onClick={() => void takeBack()}>
             {t('login.elsewhere.useHere', { app: APP_NAME })}
           </Button>
@@ -365,205 +157,74 @@ export function LoginScreen() {
       )}
 
       <form key={refused} hidden={elsewhere} className={[styles.seat, refused > 0 ? styles.refused : ''].join(' ')} onSubmit={submit} aria-labelledby="seat-title">
-        <h2 id="seat-title" className={styles.seatLabel}>{t(MODE_TITLES[mode === 'sit' && accounts ? 'signIn' : mode])}</h2>
-        {info?.notice && <p className={styles.serverNotice}>{info.notice}</p>}
-        {contributors && mode === 'sit' && <p className={styles.notice}>{t('login.contributors')}</p>}
-        {oidcOnly && mode === 'sit' && <p className={styles.notice} role="status">{t('login.oidcOnly', { name: info.oidcName || 'OIDC' })}</p>}
-        {inviteOnly && !invite && mode === 'register' && <p className={styles.notice}>{t('login.inviteOnly')}</p>}
-        {info?.ownerPending && (mode === 'sit' || mode === 'register') && <p className={styles.notice}>{t('login.ownerPending')}</p>}
-        {maintenanceAt > 0 && <p className={styles.notice} role="status">{t('shell.maintenanceHint')}{info?.maintenanceMessage ? ` ${info.maintenanceMessage}` : ''}</p>}
-        {invite && mode === 'register' && (
-          <p className={inviteCheck?.valid === false ? styles.error : styles.notice} role="status">
-            {inviteCheck === null ? t('login.invite.checking') : inviteCheck.valid ? t('login.invite.valid') : inviteCheck.reason}
-          </p>
-        )}
+        <h2 id="seat-title" className={styles.seatLabel}>{t('login.title.sit')}</h2>
 
-        {signOn && (
-          <>
-            <SeatPlate name={signOn} placeholder={t('login.yourName')} />
-            <Button type="button" variant="decision" size="xl" busy={busy} className={styles.submit} onClick={() => void continueSignedOn()}>
-              {t('login.signOn.continue')}
-            </Button>
-            <p className={styles.quiet}>{t('login.signOn.hint')}</p>
-          </>
-        )}
-        {!signOn && signOnOnly && mode === 'sit' && <p className={styles.notice} role="status">{t('login.signOn.only')}</p>}
+        <SeatPlate name={name && !nameError ? name : ''} avatarId={avatarId} placeholder={t('login.yourName')} />
+        <Field
+          label={t('login.playerName')}
+          value={book.userName}
+          autoComplete="username"
+          autoFocus
+          maxLength={14}
+          onChange={(event) => book.setUserName(event.target.value)}
+          error={nameError}
+          required
+        />
+        <div className={styles.lookRow}>
+          <SigilSelect label={t('login.sigil')} value={avatarId} onChange={(value) => updateSettings({ avatarId: value ?? DEFAULT_AVATAR_ID })} />
+          <FlagSelect label={t('login.flag')} value={flag} onChange={(value) => updateSettings({ flag: value ?? 'world' })} />
+        </div>
 
-        {!signOn && !signOnOnly && (mode === 'sit' || mode === 'register' || mode === 'ask' || mode === 'githubName' || mode === 'oidcName') && (
-          <>
-            <SeatPlate name={name && !nameError ? name : ''} placeholder={t('login.yourName')} />
-            <Field
-              label={accounts ? t('login.accountName') : t('login.playerName')}
-              value={userName}
-              autoComplete="username"
-              autoFocus
-              maxLength={14}
-              onChange={(event) => setUserName(event.target.value)}
-              error={nameError}
-              required
+        <fieldset className={styles.servers}>
+          <legend className={styles.serversLabel}>{t('login.servers')}</legend>
+          {gateway.status === 'online' && gateway.servers.map((server) => (
+            <ServerRow
+              key={server.id}
+              server={server}
+              picked={picked.includes(server.id)}
+              onPick={(on) => toggle(server.id, on)}
+              open={open === server.id}
+              onOpen={() => setOpen((current) => (current === server.id ? null : server.id))}
+              look={looks[server.id] ?? {}}
+              onLook={(patch) => book.setLook(gatewayUrl, server.id, patch)}
+              globalName={name}
+              password={passwords[server.id] ?? ''}
+              onPassword={(password) => setPasswords((current) => ({ ...current, [server.id]: password }))}
+              error={rowError(server.id)}
             />
-          </>
-        )}
+          ))}
+          {gateway.status === 'checking' && <p className={styles.quiet}>{t('login.server.checking')}…</p>}
+          {gateway.status === 'offline' && <p className={styles.quiet}>{t(navigator.onLine ? 'login.gateway.unreachable' : 'login.server.noNetwork')}</p>}
+        </fieldset>
 
-        {(mode === 'register' || mode === 'forgot' || mode === 'reset' || mode === 'ask') && (
-          <Field
-            label={t('login.email')}
-            type="email"
-            value={email}
-            autoComplete="email"
-            autoFocus={mode === 'forgot'}
-            onChange={(event) => setEmail(event.target.value)}
-            hint={mode === 'register' ? t('login.emailHint') : mode === 'ask' ? t('login.askEmailHint') : undefined}
-            required
-            readOnly={mode === 'reset'}
-          />
-        )}
-
-        {mode === 'ask' && (
-          <Field
-            label={t('login.askNote')}
-            value={note}
-            maxLength={500}
-            onChange={(event) => setNote(event.target.value)}
-            hint={t('login.askNoteHint')}
-          />
-        )}
-
-        {mode === 'reset' && (
-          <Field
-            label={t('login.code')}
-            value={code}
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            autoFocus
-            maxLength={6}
-            onChange={(event) => setCode(event.target.value.replace(/\D/g, ''))}
-            hint={t('login.codeHint')}
-            required
-          />
-        )}
-
-        {mode === 'sit' && !signOn && !signOnOnly && !oidcOnly && (accounts || needsPassword) && (
-          <Field
-            label={t('login.password')}
-            type="password"
-            value={password}
-            autoComplete="current-password"
-            autoFocus={needsPassword && !accounts}
-            onChange={(event) => setPassword(event.target.value)}
-            required={accounts}
-          />
-        )}
-        {(mode === 'register' || mode === 'reset') && (
-          <Field
-            label={mode === 'reset' ? t('login.newPassword') : t('login.password')}
-            type="password"
-            value={password}
-            autoComplete="new-password"
-            onChange={(event) => setPassword(event.target.value)}
-            hint={passwordRule}
-            error={passwordError}
-            required
-          />
-        )}
-
-        {((mode === 'sit' && accounts && !signOn && !signOnOnly) || mode === 'register') && (
-          <label className={styles.remember}>
-            <input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} />
-            {t('login.remember')}
-          </label>
-        )}
-
-        {mode === 'register' && (
-          <label className={styles.remember}>
-            <input type="checkbox" checked={agreed} required onChange={(event) => setAgreed(event.target.checked)} />
-            <span>
-              <RichText
-                text={t('login.agree')}
-                parts={{
-                  terms: <Link to="/terms" target="_blank">{t('login.agree.terms')}</Link>,
-                  privacy: <Link to="/privacy" target="_blank">{t('login.agree.privacy')}</Link>,
-                }}
-              />
-            </span>
-          </label>
-        )}
-
-        {mode === 'sit' && !accounts && !needsPassword && !oidcOnly && (
-          <button type="button" className={styles.linkButton} onClick={() => setNeedsPassword(true)}>
-            <KeyRound size={15} aria-hidden="true" /> {t('login.needsPassword')}
+        <div className={styles.server}>
+          <button type="button" className={styles.serverChip} aria-expanded={editGateway} onClick={() => setEditGateway((value) => !value)}>
+            <span className={[styles.dot, styles[gateway.status]].join(' ')} aria-hidden="true" />
+            <span>{describeAddress(serverUrl) ?? t('login.server.choose')}</span>
+            <span className={styles.statusText}>{t(gateway.status === 'online' ? 'login.server.online' : gateway.status === 'offline' ? (navigator.onLine ? 'login.server.offline' : 'login.server.noNetwork') : 'login.server.checking')}</span>
+            <ChevronDown size={15} aria-hidden="true" className={editGateway ? styles.flipped : ''} />
           </button>
-        )}
+          {editGateway && (
+            <Field
+              label={t('login.gateway.address')}
+              value={serverUrl}
+              onChange={(event) => setServerUrl(event.target.value)}
+              hint={t('login.server.hint')}
+              spellCheck={false}
+            />
+          )}
+        </div>
 
-        {mode === 'sit' && (
-          <div className={styles.server}>
-            <button type="button" className={styles.serverChip} aria-expanded={editServer} onClick={() => setEditServer((value) => !value)}>
-              <span className={[styles.dot, styles[status]].join(' ')} aria-hidden="true" />
-              <span>{describeServer(serverUrl) ?? t('login.server.choose')}</span>
-              <span className={styles.statusText}>{t(status === 'online' ? 'login.server.online' : status === 'offline' ? (navigator.onLine ? 'login.server.offline' : 'login.server.noNetwork') : 'login.server.checking')}</span>
-              <ChevronDown size={15} aria-hidden="true" className={editServer ? styles.flipped : ''} />
-            </button>
-            {editServer && (
-              <Field
-                label={t('login.server.address')}
-                value={serverUrl}
-                onChange={(event) => setServerUrl(event.target.value)}
-                hint={t('login.server.hint')}
-                spellCheck={false}
-              />
-            )}
-          </div>
-        )}
-
-        {turnstileKey && (
-          <div className={styles.turnstile}>
-            <Suspense fallback={null}>
-              <TurnstileWidget siteKey={turnstileKey} onToken={setTurnstileToken} onUnavailable={() => setTurnstileBroken(true)} />
-            </Suspense>
-            {turnstileBroken && <p className={styles.error} role="alert">{t('login.turnstile.unavailable')}</p>}
-          </div>
-        )}
-
-        {notice && <p className={styles.notice} role="status">{notice}</p>}
         {session.expired && !session.error && <p className={styles.error} role="alert">{t('login.serverRestarted')}</p>}
-        {session.staleLogin && !session.error && <p className={styles.notice} role="status">{t('login.staleLogin')}</p>}
         {session.error && <p className={styles.error} role="alert">{session.error}</p>}
 
-        {!signOn && !(signOnOnly && mode === 'sit') && !(mode === 'sit' && oidcOnly) && (
-          <Button type="submit" variant="decision" size="xl" busy={busy || working} disabled={!canSubmit} className={styles.submit}>
-            {submitLabel}
-          </Button>
-        )}
+        <Button type="submit" variant="decision" size="xl" busy={busy} disabled={!canSubmit} className={styles.submit}>
+          {t(busy ? 'login.submit.busy' : 'login.submit.sit')}
+        </Button>
 
-        {mode === 'sit' && accounts && !signOn && info?.github && !oidcOnly && (
-          <Button type="button" variant="quiet" icon={<GithubMark />} onClick={startGithub} busy={working}>
-            {t('login.github')}
-          </Button>
-        )}
-
-        {mode === 'sit' && accounts && !signOn && !signOnOnly && info?.oidc && (
-          <Button type="button" variant={oidcOnly ? 'decision' : 'quiet'} size={oidcOnly ? 'xl' : 'md'} className={oidcOnly ? `${styles.submit} ${styles.tight}` : ''} icon={<Fingerprint size={oidcOnly ? 45 : 16} />} onClick={startOidc} busy={working}>
-            {t('login.oidc', { name: info.oidcName || 'OIDC' })}
-          </Button>
-        )}
-
-        {mode === 'sit' && accounts && !signOn && !signOnOnly && (!oidcOnly || contributors || inviteOnly) && (
-          <div className={styles.accountLinks}>
-            {!oidcOnly && <button type="button" className={styles.linkButton} onClick={() => switchMode('register')}>{t('login.createAccount')}</button>}
-            {(contributors || inviteOnly) && <button type="button" className={styles.linkButton} onClick={() => switchMode('ask')}>{t('login.ask')}</button>}
-            {!oidcOnly && (info?.mail
-              ? <button type="button" className={styles.linkButton} onClick={() => switchMode('forgot')}>{t('login.forgot')}</button>
-              : <span className={styles.quiet}>{t('login.forgotAskAdmin')}</span>)}
-          </div>
-        )}
-        {mode !== 'sit' && (
-          <button type="button" className={styles.linkButton} onClick={() => switchMode('sit')}>
-            <ArrowLeft size={15} aria-hidden="true" /> {t('login.back')}
-          </button>
-        )}
         <nav className={styles.legal} aria-label={t('shell.about')}>
           <Link to="/about" className={styles.about}>{t('shell.about')}</Link>
-          <CommitStamp compact serverCommit={info?.commit} serverVersion={info?.version} />
+          <CommitStamp compact />
         </nav>
       </form>
 
@@ -572,20 +233,108 @@ export function LoginScreen() {
   );
 }
 
-/** GitHub's mark (Octicons, MIT), for Sign in with GitHub. */
-function GithubMark() {
+interface ServerRowProps {
+  server: ServerOption;
+  picked: boolean;
+  onPick(on: boolean): void;
+  open: boolean;
+  onOpen(): void;
+  look: ServerLook;
+  onLook(patch: ServerLook): void;
+  globalName: string;
+  password: string;
+  onPassword(password: string): void;
+  error: string | null;
+}
+
+/** A server to sit down on, with the name, sigil, flag and password used there when they differ. */
+function ServerRow({ server, picked, onPick, open, onOpen, look, onLook, globalName, password, onPassword, error }: ServerRowProps) {
+  const t = useT();
+  const ownName = look.userName ?? '';
+  const nameError = ownName && !NAME_RULE.test(ownName) ? t('login.nameRule') : null;
+  const own = [look.userName && t('login.server.as', { name: look.userName }), password && t('login.password')].filter(Boolean).join(' · ');
   return (
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-      <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" />
-    </svg>
+    <div className={[styles.serverRow, picked ? styles.serverPicked : ''].join(' ')}>
+      <div className={styles.serverLine}>
+        <label className={styles.serverPick}>
+          <input type="checkbox" checked={picked} onChange={(event) => onPick(event.target.checked)} />
+          <span className={styles.serverName}>{server.label}</span>
+        </label>
+        <span className={styles.serverState}>
+          {[server.release, server.ready ? null : t('login.server.starting')].filter(Boolean).join(' · ')}
+        </span>
+        <button
+          type="button"
+          className={styles.serverOwn}
+          aria-expanded={open}
+          aria-label={t('login.server.ownLabel', { server: server.label })}
+          onClick={onOpen}
+        >
+          <span>{own || t('login.server.own')}</span>
+          <ChevronDown size={15} aria-hidden="true" className={open ? styles.flipped : ''} />
+        </button>
+      </div>
+      {error && <p className={styles.rowError} role="alert">{error}</p>}
+      {open && (
+        <div className={styles.serverLook}>
+          <Field
+            label={t('login.server.name')}
+            value={ownName}
+            placeholder={globalName}
+            maxLength={14}
+            onChange={(event) => onLook({ userName: event.target.value })}
+            error={nameError}
+          />
+          <div className={styles.lookRow}>
+            <SigilSelect label={t('login.sigil')} value={look.avatarId} same onChange={(value) => onLook({ avatarId: value })} />
+            <FlagSelect label={t('login.flag')} value={look.flag} same onChange={(value) => onLook({ flag: value })} />
+          </div>
+          <Field
+            label={t('login.password')}
+            type="password"
+            value={password}
+            autoComplete="current-password"
+            hint={t('login.server.passwordHint')}
+            onChange={(event) => onPassword(event.target.value)}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The sigil, or with same, "the one used everywhere" (undefined). */
+function SigilSelect({ label, value, same = false, onChange }: { label: string; value: number | undefined; same?: boolean; onChange(value: number | undefined): void }) {
+  const t = useT();
+  return (
+    <SelectField label={label} value={value ?? ''} onChange={(event) => onChange(event.target.value ? Number(event.target.value) : undefined)}>
+      {same && <option value="">{t('login.look.same')}</option>}
+      <option value={DEFAULT_AVATAR_ID}>{t('login.sigil.initial')}</option>
+      {SIGILS.map((sigil) => <option key={sigil.id} value={sigil.id}>{sigil.label}</option>)}
+    </SelectField>
+  );
+}
+
+const FLAGS = flagChoices();
+
+function FlagSelect({ label, value, same = false, onChange }: { label: string; value: string | undefined; same?: boolean; onChange(value: string | undefined): void }) {
+  const t = useT();
+  return (
+    <SelectField label={label} value={value ?? ''} onChange={(event) => onChange(event.target.value || undefined)}>
+      {same && <option value="">{t('login.look.same')}</option>}
+      {FLAGS.map((choice) => <option key={choice.code} value={choice.code}>{choice.label}</option>)}
+    </SelectField>
   );
 }
 
 /** How you'll appear at the table, printed as you type. */
-function SeatPlate({ name, placeholder }: { name: string; placeholder: string }) {
+function SeatPlate({ name, avatarId, placeholder }: { name: string; avatarId: number; placeholder: string }) {
+  const sigil = sigilOf(avatarId);
   return (
     <div className={[styles.plate, name ? styles.plateOn : ''].join(' ')} aria-hidden="true">
-      <span key={name.slice(0, 1)} className={styles.avatar}>{name ? name.slice(0, 1).toUpperCase() : '?'}</span>
+      <span key={sigil ?? name.slice(0, 1)} className={styles.avatar}>
+        {sigil ? <SigilIcon sigil={sigil} size="0.9em" /> : name ? name.slice(0, 1).toUpperCase() : '?'}
+      </span>
       <span className={styles.plateText}>
         <span className={styles.plateName}>{name || placeholder}</span>
       </span>
@@ -626,8 +375,8 @@ function Deck({ dealing }: { dealing: boolean }) {
   );
 }
 
-/** The server's host, or null when there is no address yet. */
-function describeServer(url: string): string | null {
+/** The address's host, or null when there is no address yet. */
+function describeAddress(url: string): string | null {
   try {
     return new URL(url).host;
   } catch {
@@ -636,18 +385,25 @@ function describeServer(url: string): string | null {
 }
 
 /**
- * Whether the server answers, and whether it has accounts; checked on load and when the address changes (the connection
- * is kept for sign-in).
+ * Whether the gateway answers, and its servers; checked on load and when the address changes (the connection is kept
+ * for sign-in), and again every few seconds while a server is still starting. An address that isn't a gateway is a
+ * server reached directly: its one entry.
  */
-function useServerStatus(url: string): { status: ServerStatus; info: ServerInfo | null } {
-  const [result, setResult] = useState<{ url: string; status: ServerStatus; info: ServerInfo | null } | null>(null);
+function useGateway(url: string): { status: GatewayStatus; servers: ServerOption[] } {
+  const [result, setResult] = useState<{ url: string; status: GatewayStatus; servers: ServerOption[] } | null>(null);
   // the installed app opens offline too (its shell is cached): check again when the network comes back
-  const [backOnline, setBackOnline] = useState(0);
+  const [recheck, setRecheck] = useState(0);
   useEffect(() => {
-    const recheck = () => setBackOnline((count) => count + 1);
-    window.addEventListener('online', recheck);
-    return () => window.removeEventListener('online', recheck);
+    const again = () => setRecheck((count) => count + 1);
+    window.addEventListener('online', again);
+    return () => window.removeEventListener('online', again);
   }, []);
+  const starting = result?.url === url && result.servers.some((server) => !server.ready);
+  useEffect(() => {
+    if (!starting) return;
+    const timer = setInterval(() => setRecheck((count) => count + 1), POLL_MS);
+    return () => clearInterval(timer);
+  }, [starting]);
   useEffect(() => {
     let cancelled = false;
     const timer = setTimeout(async () => {
@@ -657,35 +413,28 @@ function useServerStatus(url: string): { status: ServerStatus; info: ServerInfo 
           await new Promise((resolve) => setTimeout(resolve, 150));
         }
         if (rpc.getStatus() !== 'open' || rpc.getUrl() !== url) await rpc.connect(url);
-        const info = await api.serverInfo();
-        if (!cancelled) setResult({ url, status: 'online', info });
+        const servers = await gatewayServers(url);
+        if (!cancelled) setResult({ url, status: 'online', servers });
       } catch {
-        if (!cancelled) setResult({ url, status: 'offline', info: null });
+        if (!cancelled) setResult({ url, status: 'offline', servers: [] });
       }
     }, 400);
     return () => {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [url, backOnline]);
-  return result?.url === url ? { status: result.status, info: result.info } : { status: 'checking', info: null };
+  }, [url, recheck]);
+  return result?.url === url ? { status: result.status, servers: result.servers } : { status: 'checking', servers: [] };
 }
 
-/** Whether the invite link still works: null while it is being checked (or the server isn't reached yet). */
-function useInviteCheck(code: string, online: boolean): InviteCheck | null {
-  const [result, setResult] = useState<InviteCheck | null>(null);
-  useEffect(() => {
-    if (!code || !online) return;
-    let cancelled = false;
-    api.inviteCheck(code)
-      .then((check) => !cancelled && setResult(check))
-      // an older server without invites: let registration say what is wrong
-      .catch(() => !cancelled && setResult({ valid: true }));
-    return () => {
-      cancelled = true;
-    };
-  }, [code, online]);
-  return result;
+async function gatewayServers(url: string): Promise<ServerOption[]> {
+  try {
+    const servers = await apiOn('').gatewayServers();
+    return servers.map((server) => ({ id: server.id, label: `${server.host}:${server.port}`, release: server.release, ready: server.ready }));
+  } catch (error) {
+    if (!(error instanceof RpcError)) throw error;
+    return [{ id: '', label: describeAddress(url) ?? url, release: null, ready: true }];
+  }
 }
 
 /** Art printed into the mat, changing every few seconds: the starter decks' covers. */
@@ -710,27 +459,4 @@ function useRotatingArt() {
     return () => clearInterval(timer);
   }, [covers.length]);
   return covers.length ? covers[index % covers.length] : null;
-}
-
-const SIGN_IN_STATE_KEY = 'playmat.signInState';
-
-/** Remembers, for this tab only, the state of the sign-in it is about to start. */
-function keepSignInState(url: string) {
-  try {
-    const state = new URL(url).searchParams.get('state');
-    if (state) sessionStorage.setItem(SIGN_IN_STATE_KEY, state);
-  } catch {
-    // no storage: the callback is refused and the player starts again
-  }
-}
-
-/** The state this tab started, read once. */
-function takeSignInState(): string | null {
-  try {
-    const state = sessionStorage.getItem(SIGN_IN_STATE_KEY);
-    sessionStorage.removeItem(SIGN_IN_STATE_KEY);
-    return state;
-  } catch {
-    return null;
-  }
 }

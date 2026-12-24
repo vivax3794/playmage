@@ -86,7 +86,7 @@ describe('games store', () => {
 
   test('a game is remembered for a reload until it ends', async () => {
     const { useGames, useSession } = await load();
-    useSession.setState({ serverUrl: 'ws://server', userName: 'ana' });
+    useSession.setState({ serverKey: 'ws://server', userName: 'ana' });
     useGames.getState().open('g1', 'p1', 'play', { tableId: 't1', parentTableId: null });
     const { openGamesToRestore } = await import('./openGames');
     expect(openGamesToRestore('ws://server', 'ana').map((record) => record.gameId)).toEqual(['g1']);
@@ -98,7 +98,7 @@ describe('games store', () => {
   test('a game is played with the deck last loaded for play, and keeps it through a reload', async () => {
     const { useGames, useSession } = await load();
     const { useDecks } = await import('./decks');
-    useSession.setState({ serverUrl: 'ws://server', userName: 'ana' });
+    useSession.setState({ serverKey: 'ws://server', userName: 'ana' });
     useDecks.setState({ playing: 'echoes' });
     useGames.getState().open('g1', 'p1', 'play');
     useGames.getState().open('w1', null, 'watch');

@@ -83,18 +83,18 @@ export const useGames = create<GamesState>((set, get) => ({
     const stops: (() => void)[] = [];
     if (mode === 'play') stops.push(watchForAttention(session));
     // remembered so a reload can rejoin it (replays are not worth it), until it ends: a reload then has nothing to rejoin
-    const { serverUrl, userName } = useSession.getState();
+    const { serverKey, userName } = useSession.getState();
     let deckId: string | null = null;
     if (mode !== 'replay') {
-      const remembered = openGameRecord(serverUrl, userName, gameId);
+      const remembered = openGameRecord(serverKey, userName, gameId);
       // a game rejoined after a reload keeps its deck; the next game of a match is played with the same one
       if (mode === 'play') deckId = remembered?.deckId ?? useDecks.getState().playing;
-      rememberOpenGame(serverUrl, userName, {
+      rememberOpenGame(serverKey, userName, {
         gameId, playerId, mode, tableId: table?.tableId ?? null, parentTableId: table?.parentTableId ?? null, openedAt: Date.now(), deckId,
       });
       const unsubscribe = session.store.subscribe((state) => {
         if (!state.gameOver) return;
-        forgetOpenGame(serverUrl, userName, gameId);
+        forgetOpenGame(serverKey, userName, gameId);
         unsubscribe();
       });
       stops.push(unsubscribe);
@@ -133,8 +133,8 @@ export const useGames = create<GamesState>((set, get) => ({
     stopWatching.get(gameId)?.();
     stopWatching.delete(gameId);
     get().sessions[gameId]?.dispose();
-    const { serverUrl, userName } = useSession.getState();
-    forgetOpenGame(serverUrl, userName, gameId);
+    const { serverKey, userName } = useSession.getState();
+    forgetOpenGame(serverKey, userName, gameId);
     set((state) => {
       const sessions = { ...state.sessions };
       delete sessions[gameId];
@@ -228,8 +228,8 @@ function watchAgain(session: GameSession): void {
 
 /** Reopens the games remembered for this player (page reload); returns how many. */
 function restoreOpenGames(): number {
-  const { serverUrl, userName } = useSession.getState();
-  const records = openGamesToRestore(serverUrl, userName);
+  const { serverKey, userName } = useSession.getState();
+  const records = openGamesToRestore(serverKey, userName);
   for (const record of records) {
     const known = useGames.getState().sessions[record.gameId];
     // the server may already have sent it back (START_GAME arrives as soon as the restore token is accepted)

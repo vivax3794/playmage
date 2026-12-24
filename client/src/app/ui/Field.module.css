@@ -49,3 +49,15 @@
   font-size: var(--text-sm);
   color: var(--danger-text);
 }
+
+.select {
+  min-width: 0;
+  padding-right: 8px;
+  font-size: var(--text-md);
+  cursor: pointer;
+}
+
+.select option {
+  background: rgb(var(--mat-rgb));
+  color: var(--ink-strong);
+}

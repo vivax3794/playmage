@@ -1,17 +1,25 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { createFakeConnection, type FakeConnection } from '../../test/fakeConnection';
+import type { ServerSignIn } from './session';
 
+const GATEWAY = 'ws://gateway:8787';
 
-const SERVER = 'ws://server:17172';
+/** The address itself: a server reached directly, or the gateway's first listed one. */
+const direct = (userName: string, password = ''): ServerSignIn => ({ id: '', label: 'gateway:8787', userName, password });
+const on = (id: string, userName: string, password = ''): ServerSignIn => ({ id, label: `${id}.example:17171`, userName, password });
 
 async function load() {
   const { useSession } = await import('./session');
   return { useSession, fake: (await import('../connection')) as unknown as FakeConnection };
 }
 
-function restoreSaved() {
-  return JSON.parse(localStorage.getItem('playmat.restore') ?? 'null');
+function tokens() {
+  return JSON.parse(localStorage.getItem('playmat.restoreTokens') ?? '{}');
+}
+
+function signedInSaved() {
+  return JSON.parse(localStorage.getItem('playmat.signedIn') ?? 'null');
 }
 
 async function flush() {
@@ -29,60 +37,188 @@ beforeEach(() => {
   localStorage.clear();
 });
 
-describe('session store', () => {
-  test('signs in, remembers the login and the restore token', async () => {
-    const { useSession, fake } = await load();
-    expect(await useSession.getState().signIn(SERVER, 'alice', '')).toBe(true);
+afterEach(() => {
+  vi.useRealTimers();
+});
 
-    expect(fake.rpc.connect).toHaveBeenCalledWith(SERVER);
+describe('session store', () => {
+  test('signs in, remembers the sign-in and the restore token', async () => {
+    const { useSession, fake } = await load();
+    expect(await useSession.getState().signIn(GATEWAY, [direct('alice')])).toBe(true);
+
+    expect(fake.rpc.connect).toHaveBeenCalledWith(GATEWAY);
     expect(fake.api.connectUser).toHaveBeenCalledWith('alice', '', '');
-    expect(useSession.getState()).toMatchObject({ phase: 'signedIn', roomId: 'room-1', userName: 'alice', error: null });
-    expect(restoreSaved()).toEqual({ serverUrl: SERVER, userName: 'alice', token: 'token-1' });
-    expect(JSON.parse(localStorage.getItem('playmat.login')!)).toEqual({ serverUrl: SERVER, userName: 'alice', passwordless: true, account: false });
+    expect(useSession.getState()).toMatchObject({ phase: 'signedIn', roomId: 'room-1', userName: 'alice', playingOn: '', serverKey: GATEWAY, error: null });
+    expect(tokens()).toEqual({ [GATEWAY]: { userName: 'alice', token: 'token-1' } });
+    expect(signedInSaved()).toEqual({ serverUrl: GATEWAY, servers: [{ id: '', label: 'gateway:8787', userName: 'alice', passwordless: true }], playingOn: '' });
   });
 
   test('goes on as the account name the server spells, whatever case was typed', async () => {
-    localStorage.setItem('playmat.restore', JSON.stringify({ serverUrl: SERVER, userName: 'Alice', token: 'old' }));
+    localStorage.setItem('playmat.restoreTokens', JSON.stringify({ [GATEWAY]: { userName: 'Alice', token: 'old' } }));
     const { useSession, fake } = await load();
     fake.api.sessionUserName.mockResolvedValueOnce('Alice');
-    expect(await useSession.getState().signIn(SERVER, 'alice', 'pw')).toBe(true);
+    expect(await useSession.getState().signIn(GATEWAY, [direct('alice', 'pw')])).toBe(true);
 
     expect(fake.api.connectUser).toHaveBeenCalledWith('alice', 'pw', 'old');
     expect(useSession.getState().userName).toBe('Alice');
-    expect(restoreSaved()).toEqual({ serverUrl: SERVER, userName: 'Alice', token: 'token-1' });
-    expect(JSON.parse(localStorage.getItem('playmat.login')!)).toMatchObject({ userName: 'Alice', account: true });
+    expect(tokens()[GATEWAY]).toEqual({ userName: 'Alice', token: 'token-1' });
   });
 
-  test('sends the saved restore token only to the same server and user', async () => {
-    localStorage.setItem('playmat.restore', JSON.stringify({ serverUrl: SERVER, userName: 'alice', token: 'old' }));
+  test("sends a server's restore token only to that server, for the same player", async () => {
+    localStorage.setItem('playmat.restoreTokens', JSON.stringify({ [`${GATEWAY}#beta`]: { userName: 'alice', token: 'old' } }));
     const { useSession, fake } = await load();
-    await useSession.getState().signIn(SERVER, 'alice', 'pw');
-    expect(fake.api.connectUser).toHaveBeenLastCalledWith('alice', 'pw', 'old');
+    await useSession.getState().signIn(GATEWAY, [on('ymage', 'alice')]);
+    expect(fake.api.connectUser).toHaveBeenLastCalledWith('alice', '', '');
 
     await useSession.getState().signOut(true);
-    await useSession.getState().signIn(SERVER, 'bob', '');
+    await useSession.getState().signIn(GATEWAY, [on('beta', 'bob')]);
     expect(fake.api.connectUser).toHaveBeenLastCalledWith('bob', '', '');
   });
 
   test('a refused login stays signed out with an explanation', async () => {
     const { useSession, fake } = await load();
     fake.api.connectUser.mockResolvedValueOnce(false);
-    expect(await useSession.getState().signIn(SERVER, 'alice', 'bad')).toBe(false);
+    expect(await useSession.getState().signIn(GATEWAY, [direct('alice', 'bad')])).toBe(false);
     expect(useSession.getState().phase).toBe('signedOut');
     expect(useSession.getState().error).toMatch(/refused/);
-    expect(restoreSaved()).toBeNull();
+    expect(tokens()).toEqual({});
   });
 
-  test('an older server without restore tokens still signs in', async () => {
+  test("a gateway that can't be reached says so", async () => {
+    const { useSession, fake } = await load();
+    const { ConnectionError } = await import('../../core/rpc/RpcClient');
+    fake.rpc.connect.mockRejectedValueOnce(new ConnectionError('Could not reach the server'));
+    expect(await useSession.getState().signIn(GATEWAY, [on('beta', 'alice')])).toBe(false);
+    expect(useSession.getState()).toMatchObject({ phase: 'signedOut', error: expect.stringMatching(/Can't reach/) });
+  });
+
+  test('a server without restore tokens still signs in', async () => {
     const { useSession, fake } = await load();
     fake.api.sessionGetRestoreToken.mockRejectedValueOnce(new Error('unknown method'));
-    expect(await useSession.getState().signIn(SERVER, 'alice', '')).toBe(true);
-    expect(restoreSaved()).toBeNull();
+    expect(await useSession.getState().signIn(GATEWAY, [direct('alice')])).toBe(true);
+    expect(tokens()).toEqual({});
+  });
+
+  describe('several servers', () => {
+    test('signs in to each through its own api, and plays on the first that lets us in', async () => {
+      const { useSession, fake } = await load();
+      fake.api.connectUser.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+      expect(await useSession.getState().signIn(GATEWAY, [on('beta', 'alice', 'pw'), on('ymage', 'al')])).toBe(true);
+
+      expect(fake.apiOn).toHaveBeenCalledWith('beta');
+      expect(fake.apiOn).toHaveBeenCalledWith('ymage');
+      expect(fake.playingOn()).toBe('ymage');
+      expect(useSession.getState()).toMatchObject({ phase: 'signedIn', playingOn: 'ymage', userName: 'al', serverKey: `${GATEWAY}#ymage`, error: null });
+      expect(useSession.getState().servers.map((server) => [server.id, server.phase, server.error])).toEqual([
+        ['beta', 'signedOut', expect.stringMatching(/refused/)],
+        ['ymage', 'signedIn', null],
+      ]);
+      expect(signedInSaved().servers.map((server: { id: string }) => server.id)).toEqual(['ymage']);
+      expect(Object.keys(tokens())).toEqual([`${GATEWAY}#ymage`]);
+    });
+
+    test('each refusal stays on its own row', async () => {
+      const { useSession, fake } = await load();
+      fake.api.connectUser.mockResolvedValue(false);
+      expect(await useSession.getState().signIn(GATEWAY, [on('beta', 'alice'), on('ymage', 'alice')])).toBe(false);
+      expect(useSession.getState()).toMatchObject({ phase: 'signedOut', error: null });
+      expect(useSession.getState().servers.every((server) => server.error?.includes('refused'))).toBe(true);
+    });
+
+    test('plays on another server, and remembers it for the next sign-in', async () => {
+      const { useSession, fake } = await load();
+      fake.api.serverGetMainRoomId.mockResolvedValueOnce('beta-room').mockResolvedValueOnce('ymage-room');
+      await useSession.getState().signIn(GATEWAY, [on('beta', 'alice'), on('ymage', 'al')]);
+      expect(useSession.getState()).toMatchObject({ playingOn: 'beta', roomId: 'beta-room' });
+
+      useSession.getState().playOn('ymage');
+      expect(useSession.getState()).toMatchObject({ playingOn: 'ymage', userName: 'al', roomId: 'ymage-room', serverKey: `${GATEWAY}#ymage` });
+      expect(fake.playingOn()).toBe('ymage');
+      expect(signedInSaved().playingOn).toBe('ymage');
+
+      await useSession.getState().signOut(true);
+      await useSession.getState().signIn(GATEWAY, [on('beta', 'alice'), on('ymage', 'al')]);
+      expect(useSession.getState().playingOn).toBe('ymage');
+    });
+
+    test('a server that restarts leaves the others signed in, and the app moves on to one of them', async () => {
+      const { useSession, fake } = await load();
+      await useSession.getState().signIn(GATEWAY, [on('beta', 'alice'), on('ymage', 'al')]);
+      fake.rpc.loseSession('roomJoinTable', 'beta');
+
+      expect(useSession.getState()).toMatchObject({ phase: 'signedIn', playingOn: 'ymage', expired: false });
+      expect(useSession.getState().servers.find((server) => server.id === 'beta')).toMatchObject({ phase: 'signedOut', expired: true });
+      expect(Object.keys(tokens())).toEqual([`${GATEWAY}#ymage`]);
+      expect(signedInSaved().servers.map((server: { id: string }) => server.id)).toEqual(['ymage']);
+    });
+
+    test("the gateway's word that a server closed signs back in to that one only", async () => {
+      const { useSession, fake } = await load();
+      await useSession.getState().signIn(GATEWAY, [on('beta', 'alice', 'pw'), on('ymage', 'al')]);
+      fake.apiOn.mockClear();
+      fake.api.connectUser.mockClear();
+
+      fake.rpc.closeServer('beta');
+      await vi.waitFor(() => expect(useSession.getState().loginCount).toBe(2));
+      expect(fake.apiOn.mock.calls.map(([server]) => server)).toEqual(['beta']);
+      expect(fake.api.connectUser).toHaveBeenCalledWith('alice', 'pw', 'token-1');
+    });
+
+    test('waits for a server the gateway is still bringing up', async () => {
+      vi.useFakeTimers();
+      const { useSession, fake } = await load();
+      // the store's own copy of the module: the test's modules were reset
+      const { RpcError } = await import('../../core/rpc/RpcClient');
+      await useSession.getState().signIn(GATEWAY, [on('beta', 'alice')]);
+      fake.api.connectUser.mockRejectedValueOnce(new RpcError('connectUser', -32000, 'beta.example:17171 is still starting. Try again in a moment.'));
+
+      fake.rpc.closeServer('beta');
+      await flush();
+      expect(useSession.getState().loginCount).toBe(1);
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(useSession.getState()).toMatchObject({ phase: 'signedIn', loginCount: 2 });
+    });
+
+    test('a server closed by another sign-in steps aside there, and nowhere else', async () => {
+      const { useSession, fake } = await load();
+      await useSession.getState().signIn(GATEWAY, [on('beta', 'alice'), on('ymage', 'al')]);
+      fake.api.connectUser.mockClear();
+
+      fake.rpc.closeServer('beta', 4001);
+      await flush();
+      expect(fake.api.connectUser).not.toHaveBeenCalled();
+      expect(useSession.getState()).toMatchObject({ phase: 'signedIn', playingOn: 'ymage', signedInElsewhere: false });
+      expect(useSession.getState().servers.find((server) => server.id === 'beta')).toMatchObject({ phase: 'signedOut', signedInElsewhere: true });
+    });
+
+    test('a reconnect signs back in to every server', async () => {
+      const { useSession, fake } = await load();
+      await useSession.getState().signIn(GATEWAY, [on('beta', 'alice'), on('ymage', 'al')]);
+      fake.apiOn.mockClear();
+      fake.rpc.setStatus('reconnecting');
+      fake.rpc.setStatus('open');
+      await vi.waitFor(() => expect(useSession.getState().loginCount).toBe(3));
+      expect(new Set(fake.apiOn.mock.calls.map(([server]) => server))).toEqual(new Set(['beta', 'ymage']));
+    });
+
+    test('signing out tells every server, and its closing connections sign nothing back in', async () => {
+      const { useSession, fake } = await load();
+      await useSession.getState().signIn(GATEWAY, [on('beta', 'alice'), on('ymage', 'al')]);
+      fake.api.disconnectSession.mockImplementation(async () => fake.rpc.closeServer('beta'));
+      fake.api.connectUser.mockClear();
+
+      await useSession.getState().signOut();
+      await flush();
+      expect(fake.api.disconnectSession).toHaveBeenCalledTimes(2);
+      expect(fake.api.connectUser).not.toHaveBeenCalled();
+      expect(useSession.getState()).toMatchObject({ phase: 'signedOut', servers: [] });
+      expect(tokens()).toEqual({});
+    });
   });
 
   test('a reconnect logs back in with the password and the newest restore token', async () => {
     const { useSession, fake } = await load();
-    await useSession.getState().signIn(SERVER, 'alice', 'secret');
+    await useSession.getState().signIn(GATEWAY, [direct('alice', 'secret')]);
     fake.api.sessionGetRestoreToken.mockResolvedValueOnce('token-2');
 
     fake.rpc.setStatus('reconnecting');
@@ -93,40 +229,44 @@ describe('session store', () => {
     expect(fake.api.connectUser).toHaveBeenLastCalledWith('alice', 'secret', 'token-1');
     await vi.waitFor(() => expect(useSession.getState().loginCount).toBe(2));
     expect(useSession.getState()).toMatchObject({ phase: 'signedIn', roomId: 'room-1', expired: false });
-    expect(restoreSaved()).toMatchObject({ token: 'token-2' });
+    expect(tokens()[GATEWAY]).toMatchObject({ token: 'token-2' });
   });
 
-  test('preferences go to the server after every login, the silent one after a dropped connection too', async () => {
+  test('preferences go to every server after every login, the silent one after a dropped connection too', async () => {
     const { useSession, fake } = await load();
+    const { useSignInBook } = await import('./signInBook');
     await import('./settings');
-    await useSession.getState().signIn(SERVER, 'alice', '');
-    await vi.waitFor(() => expect(fake.api.connectSetUserData).toHaveBeenCalledTimes(1));
+    useSignInBook.getState().setLook(GATEWAY, 'ymage', { avatarId: 20, flag: 'de' });
+    await useSession.getState().signIn(GATEWAY, [on('beta', 'alice'), on('ymage', 'al')]);
+    await vi.waitFor(() => expect(fake.api.connectSetUserData).toHaveBeenCalledTimes(2));
+    const sent = fake.api.connectSetUserData.mock.calls.map(([, userData]) => [userData.avatarId, userData.flagName]);
+    expect(sent).toEqual([[10, 'world.png'], [20, 'de.png']]);
 
     // the server forgets them with the old session: without them it skips the beginning of combat (Greasefang)
     fake.rpc.setStatus('reconnecting');
     fake.rpc.setStatus('open');
-    await vi.waitFor(() => expect(fake.api.connectSetUserData).toHaveBeenCalledTimes(2));
+    await vi.waitFor(() => expect(fake.api.connectSetUserData.mock.calls.length).toBeGreaterThanOrEqual(4));
     const userData = fake.api.connectSetUserData.mock.lastCall?.[1] as { userSkipPrioritySteps: { yourTurn: { beforeCombat: boolean } } };
     expect(userData.userSkipPrioritySteps.yourTurn.beforeCombat).toBe(true);
   });
 
   test('a reconnect to a restarted server sends the player to sign in again', async () => {
     const { useSession, fake } = await load();
-    await useSession.getState().signIn(SERVER, 'alice', '');
+    await useSession.getState().signIn(GATEWAY, [direct('alice')]);
     // a new server: a new main room
     fake.api.serverGetMainRoomId.mockResolvedValueOnce('room-2');
     fake.rpc.setStatus('reconnecting');
     fake.rpc.setStatus('open');
     await vi.waitFor(() => expect(useSession.getState().phase).toBe('signedOut'));
     expect(useSession.getState()).toMatchObject({ roomId: null, error: null, expired: true });
-    expect(restoreSaved()).toBeNull();
+    expect(tokens()).toEqual({});
     // the sign-in screen stays put instead of signing back in silently
-    expect(JSON.parse(localStorage.getItem('playmat.login')!)).toMatchObject({ userName: 'alice', passwordless: false });
+    expect(signedInSaved().servers).toEqual([]);
   });
 
   test('a reconnect the restarted server refuses (an account without its password) signs out the same way', async () => {
     const { useSession, fake } = await load();
-    await useSession.getState().signIn(SERVER, 'alice', '');
+    await useSession.getState().signIn(GATEWAY, [direct('alice')]);
     fake.api.connectUser.mockResolvedValueOnce(false);
     fake.rpc.setStatus('reconnecting');
     fake.rpc.setStatus('open');
@@ -137,25 +277,23 @@ describe('session store', () => {
 
   test('a call the server turns away for want of a session signs out', async () => {
     const { useSession, fake } = await load();
-    await useSession.getState().signIn(SERVER, 'alice', '');
+    await useSession.getState().signIn(GATEWAY, [direct('alice')]);
     fake.rpc.loseSession('roomCreateTable');
     expect(useSession.getState()).toMatchObject({ phase: 'signedOut', expired: true });
   });
 
   test('signing in again clears the restart notice', async () => {
     const { useSession, fake } = await load();
-    await useSession.getState().signIn(SERVER, 'alice', '');
-    fake.api.serverGetMainRoomId.mockResolvedValueOnce('room-2');
-    fake.rpc.setStatus('reconnecting');
-    fake.rpc.setStatus('open');
-    await vi.waitFor(() => expect(useSession.getState().expired).toBe(true));
-    await useSession.getState().signIn(SERVER, 'alice', '');
+    await useSession.getState().signIn(GATEWAY, [direct('alice')]);
+    fake.rpc.loseSession('roomCreateTable');
+    await useSession.getState().signIn(GATEWAY, [direct('alice')]);
     expect(useSession.getState()).toMatchObject({ phase: 'signedIn', expired: false });
+    expect(fake.api.connectUser).toHaveBeenCalledTimes(2);
   });
 
   test('a failed reconnect login signs the player out', async () => {
     const { useSession, fake } = await load();
-    await useSession.getState().signIn(SERVER, 'alice', '');
+    await useSession.getState().signIn(GATEWAY, [direct('alice')]);
     fake.api.connectUser.mockRejectedValueOnce(new Error('session expired'));
     fake.rpc.setStatus('reconnecting');
     fake.rpc.setStatus('open');
@@ -165,149 +303,61 @@ describe('session store', () => {
 
   test('a closed connection signs out with a message', async () => {
     const { useSession, fake } = await load();
-    await useSession.getState().signIn(SERVER, 'alice', '');
+    await useSession.getState().signIn(GATEWAY, [direct('alice')]);
     fake.rpc.setStatus('closed');
     expect(useSession.getState()).toMatchObject({ phase: 'signedOut', roomId: null, error: 'The connection to the server was lost.' });
   });
 
   test('signing out for good forgets the restore token; keeping games keeps it', async () => {
     const { useSession, fake } = await load();
-    await useSession.getState().signIn(SERVER, 'alice', '');
+    await useSession.getState().signIn(GATEWAY, [direct('alice')]);
     await useSession.getState().signOut(true);
     expect(fake.api.disconnectSession).toHaveBeenCalledWith(true);
-    expect(restoreSaved()).toMatchObject({ token: 'token-1' });
+    expect(tokens()[GATEWAY]).toMatchObject({ token: 'token-1' });
 
-    await useSession.getState().signIn(SERVER, 'alice', '');
+    await useSession.getState().signIn(GATEWAY, [direct('alice')]);
     await useSession.getState().signOut();
     expect(fake.api.disconnectSession).toHaveBeenLastCalledWith(false);
-    expect(restoreSaved()).toBeNull();
-    expect(JSON.parse(localStorage.getItem('playmat.login')!)).toMatchObject({ passwordless: false });
-    expect(useSession.getState()).toMatchObject({ phase: 'signedOut', roomId: null });
+    expect(tokens()).toEqual({});
+    expect(signedInSaved()).toMatchObject({ serverUrl: GATEWAY, servers: [] });
+    expect(useSession.getState()).toMatchObject({ phase: 'signedOut', roomId: null, error: null });
   });
 
-  test('resume signs a passwordless player back in, and nobody else', async () => {
-    localStorage.setItem('playmat.login', JSON.stringify({ serverUrl: SERVER, userName: 'alice', passwordless: true }));
+  test('resume signs back in to the servers that need no password or still hold the player, and no others', async () => {
+    localStorage.setItem('playmat.signedIn', JSON.stringify({
+      serverUrl: GATEWAY,
+      servers: [
+        { id: 'beta', label: 'beta', userName: 'alice', passwordless: true },
+        { id: 'xdhs', label: 'xdhs', userName: 'alice', passwordless: false },
+        { id: 'ymage', label: 'ymage', userName: 'al', passwordless: false },
+      ],
+    }));
+    localStorage.setItem('playmat.restoreTokens', JSON.stringify({ [`${GATEWAY}#ymage`]: { userName: 'al', token: 'held' } }));
     let loaded = await load();
-    expect(loaded.useSession.getState()).toMatchObject({ serverUrl: SERVER, userName: 'alice' });
+    expect(loaded.useSession.getState().serverUrl).toBe(GATEWAY);
     expect(await loaded.useSession.getState().resume()).toBe(true);
-    expect(loaded.fake.api.connectUser).toHaveBeenCalledWith('alice', '', '');
+    expect(loaded.useSession.getState().servers.map((server) => server.id)).toEqual(['beta', 'ymage']);
+    expect(loaded.fake.api.connectUser).toHaveBeenCalledWith('al', '', 'held');
 
     freshModules();
-    localStorage.setItem('playmat.login', JSON.stringify({ serverUrl: SERVER, userName: 'alice', passwordless: false }));
+    localStorage.setItem('playmat.signedIn', JSON.stringify({ serverUrl: GATEWAY, servers: [{ id: 'xdhs', label: 'xdhs', userName: 'alice', passwordless: false }] }));
     loaded = await load();
     expect(await loaded.useSession.getState().resume()).toBe(false);
     expect(loaded.fake.api.connectUser).not.toHaveBeenCalled();
   });
 
   test('a failed resume does not show an error on the sign-in screen', async () => {
-    localStorage.setItem('playmat.login', JSON.stringify({ serverUrl: SERVER, userName: 'alice', passwordless: true }));
+    localStorage.setItem('playmat.signedIn', JSON.stringify({ serverUrl: GATEWAY, servers: [{ id: '', label: 'x', userName: 'alice', passwordless: true }] }));
     const { useSession, fake } = await load();
     fake.api.connectUser.mockResolvedValueOnce(false);
     expect(await useSession.getState().resume()).toBe(false);
     expect(useSession.getState().error).toBeNull();
   });
 
-  describe('single sign-on', () => {
-    function loginSaved() {
-      return JSON.parse(localStorage.getItem('playmat.login') ?? 'null');
-    }
-
-    test('signs in as the signed-on account without a password, and a reload does it again', async () => {
-      let loaded = await load();
-      expect(await loaded.useSession.getState().signInWithSignOn(SERVER, 'alice', true)).toBe(true);
-      expect(loaded.fake.api.connectUser).toHaveBeenCalledWith('alice', '', '');
-      expect(loginSaved()).toEqual({ serverUrl: SERVER, userName: 'alice', passwordless: false, account: true, signOn: true });
-
-      freshModules();
-      loaded = await load();
-      expect(await loaded.useSession.getState().resume()).toBe(true);
-      expect(loaded.fake.api.connectUser).toHaveBeenCalledWith('alice', '', 'token-1');
-      expect(loginSaved().signOn).toBe(true);
-    });
-
-    test('after signing out, only the player signs back in', async () => {
-      const { useSession, fake } = await load();
-      await useSession.getState().signInWithSignOn(SERVER, 'alice');
-      await useSession.getState().signOut();
-      fake.api.connectUser.mockClear();
-
-      expect(await useSession.getState().resume()).toBe(false);
-      expect(await useSession.getState().signInWithSignOn(SERVER, 'alice', true)).toBe(false);
-      expect(fake.api.connectUser).not.toHaveBeenCalled();
-      expect(await useSession.getState().signInWithSignOn(SERVER, 'alice')).toBe(true);
-    });
-
-    test('a password sign-in is not remembered as a sign-on', async () => {
-      const { useSession } = await load();
-      await useSession.getState().signInWithSignOn(SERVER, 'alice');
-      await useSession.getState().signOut();
-      await useSession.getState().signIn(SERVER, 'alice', 'secret');
-      expect(loginSaved().signOn).toBeUndefined();
-    });
-  });
-
-  describe('keep me signed in', () => {
-    function deviceSaved() {
-      return JSON.parse(localStorage.getItem('playmat.remember') ?? 'null');
-    }
-
-    test('a password sign-in with remember keeps the device token, and a reload signs in with it', async () => {
-      const first = await load();
-      expect(await first.useSession.getState().signIn(SERVER, 'alice', 'secret', true)).toBe(true);
-      expect(first.fake.api.authRememberLogin).toHaveBeenCalled();
-      expect(deviceSaved()).toEqual({ serverUrl: SERVER, userName: 'alice', token: 'device-1' });
-
-      // a reload after the server forgot us: no restore token left, only the device
-      localStorage.removeItem('playmat.restore');
-      freshModules();
-      const second = await load();
-      expect(await second.useSession.getState().resume()).toBe(true);
-      expect(second.fake.api.connectUser).toHaveBeenCalledWith('alice', '', '', null, null, 'device-1');
-      expect(second.useSession.getState().phase).toBe('signedIn');
-    });
-
-    test('without remember an account still needs its password after the server forgets it', async () => {
-      const first = await load();
-      await first.useSession.getState().signIn(SERVER, 'alice', 'secret', false);
-      expect(first.fake.api.authRememberLogin).not.toHaveBeenCalled();
-      expect(deviceSaved()).toBeNull();
-
-      localStorage.removeItem('playmat.restore');
-      freshModules();
-      const second = await load();
-      expect(await second.useSession.getState().resume()).toBe(false);
-      expect(second.fake.api.connectUser).not.toHaveBeenCalled();
-    });
-
-    test('signing out forgets the device on the server too', async () => {
-      const { useSession, fake } = await load();
-      await useSession.getState().signIn(SERVER, 'alice', 'secret', true);
-      await useSession.getState().signOut();
-      expect(fake.api.authForgetLogin).toHaveBeenCalledWith('alice', 'device-1');
-      expect(deviceSaved()).toBeNull();
-    });
-
-    test('a device token the server turns away is dropped', async () => {
-      localStorage.setItem('playmat.login', JSON.stringify({ serverUrl: SERVER, userName: 'alice', account: true }));
-      localStorage.setItem('playmat.remember', JSON.stringify({ serverUrl: SERVER, userName: 'alice', token: 'revoked' }));
-      const { useSession, fake } = await load();
-      fake.api.connectUser.mockResolvedValueOnce(false);
-      expect(await useSession.getState().resume()).toBe(false);
-      expect(deviceSaved()).toBeNull();
-      expect(useSession.getState().error).toBeNull();
-      // the sign-in screen says why it asks for the password again (a password reset signs every device out)
-      expect(useSession.getState().staleLogin).toBe(true);
-    });
-  });
-
   describe('signed in somewhere else', () => {
-    function deviceSaved() {
-      return JSON.parse(localStorage.getItem('playmat.remember') ?? 'null');
-    }
-
     test('steps aside without signing back in, so two tabs cannot keep taking the session from each other', async () => {
       const { useSession, fake } = await load();
-      await useSession.getState().signIn(SERVER, 'alice', 'secret', true);
+      await useSession.getState().signIn(GATEWAY, [direct('alice', 'secret')]);
       fake.rpc.signInElsewhere();
 
       expect(useSession.getState()).toMatchObject({ phase: 'signedOut', roomId: null, signedInElsewhere: true, expired: false, error: null });
@@ -318,155 +368,44 @@ describe('session store', () => {
       await flush();
       expect(fake.api.connectUser).toHaveBeenCalledTimes(1);
       expect(useSession.getState().phase).toBe('signedOut');
-      // nothing is forgotten: the session comes back here with them
-      expect(restoreSaved()).toMatchObject({ token: 'token-1' });
-      expect(deviceSaved()).toMatchObject({ token: 'device-1' });
+      // nothing is forgotten: the session comes back here with it
+      expect(tokens()[GATEWAY]).toMatchObject({ token: 'token-1' });
     });
 
-    test('a lost connection still signs back in by itself', async () => {
+    test('use here takes the session back with the password typed in this tab', async () => {
       const { useSession, fake } = await load();
-      await useSession.getState().signIn(SERVER, 'alice', 'secret', true);
-      fake.rpc.setStatus('reconnecting');
-      fake.rpc.setStatus('open');
-      await vi.waitFor(() => expect(useSession.getState().loginCount).toBe(2));
-      expect(useSession.getState()).toMatchObject({ phase: 'signedIn', signedInElsewhere: false });
-    });
-
-    test('use here takes the session back with the remembered device', async () => {
-      const { useSession, fake } = await load();
-      await useSession.getState().signIn(SERVER, 'alice', 'secret', true);
-      fake.rpc.signInElsewhere();
-
-      expect(await useSession.getState().takeBack()).toBe(true);
-      expect(fake.api.connectUser).toHaveBeenLastCalledWith('alice', '', 'token-1', null, null, 'device-1');
-      expect(useSession.getState()).toMatchObject({ phase: 'signedIn', signedInElsewhere: false, loginCount: 2 });
-      expect(deviceSaved()).toMatchObject({ token: 'device-1' });
-    });
-
-    test('use here without a remembered device signs in with the password typed in this tab', async () => {
-      const { useSession, fake } = await load();
-      await useSession.getState().signIn(SERVER, 'alice', 'secret');
+      await useSession.getState().signIn(GATEWAY, [direct('alice', 'secret')]);
       fake.rpc.signInElsewhere();
 
       expect(await useSession.getState().takeBack()).toBe(true);
       expect(fake.api.connectUser).toHaveBeenLastCalledWith('alice', 'secret', 'token-1');
+      expect(useSession.getState()).toMatchObject({ phase: 'signedIn', signedInElsewhere: false, loginCount: 2 });
     });
 
-    test('use here after a password change elsewhere ends on the sign-in form, saying why', async () => {
+    test('on the last server left, the sign-in screen offers to take it back', async () => {
       const { useSession, fake } = await load();
-      await useSession.getState().signIn(SERVER, 'alice', 'secret', true);
-      fake.rpc.signInElsewhere();
-      // the reset signed every remembered device out
-      fake.api.connectUser.mockResolvedValueOnce(false);
+      await useSession.getState().signIn(GATEWAY, [on('beta', 'alice'), on('ymage', 'al')]);
+      fake.rpc.signInElsewhereOn('beta');
+      expect(useSession.getState().signedInElsewhere).toBe(false);
+      fake.rpc.signInElsewhereOn('ymage');
+      expect(useSession.getState()).toMatchObject({ phase: 'signedOut', signedInElsewhere: true });
 
-      expect(await useSession.getState().takeBack()).toBe(false);
-      expect(useSession.getState()).toMatchObject({ phase: 'signedOut', signedInElsewhere: false, staleLogin: true, error: null });
-      expect(deviceSaved()).toBeNull();
-    });
-
-    test('a refused password from this tab says the same', async () => {
-      const { useSession, fake } = await load();
-      await useSession.getState().signIn(SERVER, 'alice', 'old-password');
-      fake.rpc.signInElsewhere();
-      fake.api.connectUser.mockResolvedValueOnce(false);
-
-      expect(await useSession.getState().takeBack()).toBe(false);
-      expect(useSession.getState()).toMatchObject({ phase: 'signedOut', staleLogin: true, error: null });
+      fake.api.connectUser.mockClear();
+      expect(await useSession.getState().takeBack()).toBe(true);
+      expect(fake.api.connectUser).toHaveBeenCalledTimes(2);
+      expect(useSession.getState().servers.map((server) => server.phase)).toEqual(['signedIn', 'signedIn']);
     });
 
     test('signing in, or out, clears it', async () => {
       const { useSession, fake } = await load();
-      await useSession.getState().signIn(SERVER, 'alice', '');
+      await useSession.getState().signIn(GATEWAY, [direct('alice')]);
       fake.rpc.signInElsewhere();
-      await useSession.getState().signIn(SERVER, 'alice', '');
+      await useSession.getState().signIn(GATEWAY, [direct('alice')]);
       expect(useSession.getState().signedInElsewhere).toBe(false);
 
       fake.rpc.signInElsewhere();
       await useSession.getState().signOut();
-      expect(useSession.getState()).toMatchObject({ signedInElsewhere: false, staleLogin: false });
-    });
-  });
-
-  describe('provider sign-out (RP-initiated logout)', () => {
-    let assign: ReturnType<typeof vi.spyOn>;
-    beforeEach(() => {
-      assign = vi.spyOn(window.location, 'assign').mockImplementation(() => {});
-    });
-    afterEach(() => assign.mockRestore());
-
-    test('a provider sign-in is marked, and its sign-out ends the provider session before the server session', async () => {
-      const { useSession, fake } = await load();
-      await useSession.getState().signInWithOidc(SERVER, 'alice', 'device-1', 'ref-1');
-
-      // the ref rides on the login (no restore token on this fresh device), and the sign-in is marked as a provider one
-      expect(fake.api.connectUser).toHaveBeenCalledWith('alice', '', '', null, null, 'device-1', 'ref-1');
-      expect(useSession.getState().signedInViaOidc).toBe(true);
-
-      fake.api.oidcLogout.mockResolvedValueOnce({ url: 'https://id.example.test/logout?state=xyz', state: 'xyz', expired: false });
-      await useSession.getState().signOut();
-
-      expect(fake.api.oidcLogout).toHaveBeenCalledTimes(1);
-      expect(fake.api.disconnectSession).toHaveBeenCalledTimes(1);
-      // the end-session URL is fetched while the session still lives, and the browser goes there last
-      expect(fake.api.oidcLogout.mock.invocationCallOrder[0]).toBeLessThan(fake.api.disconnectSession.mock.invocationCallOrder[0]);
-      expect(assign).toHaveBeenCalledWith('https://id.example.test/logout?state=xyz');
-    });
-
-    test('a sign-in that did not come through the provider asks the server, and a null answer stands', async () => {
-      const { useSession, fake } = await load();
-      await useSession.getState().signIn(SERVER, 'alice', 'secret');
-      expect(useSession.getState().signedInViaOidc).toBe(false);
-
-      await useSession.getState().signOut();
-      expect(fake.api.oidcLogout).toHaveBeenCalledTimes(1); // the server decides: this account has no provider session
-      expect(assign).not.toHaveBeenCalled();
-      expect(useSession.getState()).toMatchObject({ phase: 'signedOut' });
-    });
-
-    test('a sign-in that did not come through the provider still ends the provider session when the server resolves one', async () => {
-      const { useSession, fake } = await load();
-      await useSession.getState().signIn(SERVER, 'alice', 'secret');
-
-      // the account is provider-linked: the server resolves its last verified token, so the sign-out hops
-      fake.api.oidcLogout.mockResolvedValueOnce({ url: 'https://id.example.test/logout?state=xyz', state: 'xyz', expired: true });
-      await useSession.getState().signOut();
-
-      expect(assign).toHaveBeenCalledWith('https://id.example.test/logout?state=xyz');
-      expect(useSession.getState()).toMatchObject({ phase: 'signedOut' });
-    });
-
-    test('a reconnection after a provider sign-in is not a provider sign-in, but its sign-out still asks', async () => {
-      const { useSession, fake } = await load();
-      await useSession.getState().signInWithOidc(SERVER, 'alice', 'device-1', 'ref-1');
-      fake.rpc.setStatus('reconnecting');
-      fake.rpc.setStatus('open');
-      await vi.waitFor(() => expect(useSession.getState().loginCount).toBe(2));
-      // the fresh session holds no ID token of its own
-      expect(useSession.getState().signedInViaOidc).toBe(false);
-
-      await useSession.getState().signOut();
-      expect(fake.api.oidcLogout).toHaveBeenCalledTimes(1); // the server resolves the account's last token, or says null
-      expect(assign).not.toHaveBeenCalled();
-    });
-
-    test('a provider sign-out the server declines signs out anyway', async () => {
-      const { useSession, fake } = await load();
-      await useSession.getState().signInWithOidc(SERVER, 'alice', 'device-1', 'ref-1');
-      fake.api.oidcLogout.mockResolvedValueOnce(null);
-
-      await useSession.getState().signOut();
-      expect(assign).not.toHaveBeenCalled();
-      expect(useSession.getState()).toMatchObject({ phase: 'signedOut', signedInViaOidc: false });
-    });
-
-    test('a provider sign-out whose call fails signs out anyway', async () => {
-      const { useSession, fake } = await load();
-      await useSession.getState().signInWithOidc(SERVER, 'alice', 'device-1', 'ref-1');
-      fake.api.oidcLogout.mockRejectedValueOnce(new Error('bridge closed'));
-
-      await useSession.getState().signOut();
-      expect(assign).not.toHaveBeenCalled();
-      expect(useSession.getState().phase).toBe('signedOut');
+      expect(useSession.getState().signedInElsewhere).toBe(false);
     });
   });
 });

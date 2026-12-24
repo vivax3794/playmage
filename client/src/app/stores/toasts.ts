@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { events } from '../connection';
 import { stripMarkup } from '../../core/game/prompt';
+import { t } from '../i18n';
 import { useSession } from './session';
 
 export interface ToastAction {
@@ -46,6 +47,17 @@ events.on('SHOW_USERMESSAGE', (data) => {
   if (useSession.getState().phase !== 'signedIn') return;
   const [title, message] = Array.isArray(data) ? data : ['Server', String(data ?? '')];
   notify(stripMarkup(title) || 'Server', stripMarkup(message));
+});
+
+// a server left (or let us down at sign-in) while the app goes on with the others: say which one and why
+useSession.subscribe((state, previous) => {
+  if (state.phase !== 'signedIn') return;
+  for (const server of state.servers) {
+    const before = previous.servers.find((old) => old.id === server.id)?.phase;
+    if (server.phase !== 'signedOut' || (before !== 'signedIn' && before !== 'signingIn')) continue;
+    const why = server.signedInElsewhere ? t('session.left.elsewhere') : server.expired ? t('session.left.restarted') : server.error ?? t('session.left.lost');
+    notify(server.label, why, 'error');
+  }
 });
 
 events.on('SERVER_MESSAGE', (message) => {

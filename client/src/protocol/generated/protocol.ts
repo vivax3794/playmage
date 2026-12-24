@@ -8,10 +8,24 @@ export type UUID = string;
 
 export type RpcAccess = 'public' | 'session' | 'login';
 
+/** One of the servers our gateway connects to; `id` names it in a call's `server` member. */
+export interface GatewayServer {
+  id: string;
+  host: string;
+  port: number;
+  /** a test server the gateway runs itself */
+  local: boolean;
+  /** the build of the server's release, when the gateway knows it */
+  release: string | null;
+  /** its proxy is up and takes calls */
+  ready: boolean;
+}
+
 /** Parameters and result of every RPC method. */
 export interface RpcMethods {
   ping: { params: [sessionId?: string | null, pingInfo?: string | null]; result: boolean };
   setCapabilities: { params: [capabilities: string[]]; result: string[] };
+  gatewayServers: { params: []; result: GatewayServer[] };
   connectUser: { params: [userName: string, password: string, sessionId: string, restoreSessionId?: string | null, clientVersion?: string | null, userIdStr?: string | null, rememberToken?: string | null, idTokenRef?: string | null]; result: boolean };
   connectAdmin: { params: [password: string, sessionId: string]; result: boolean };
   sessionGetRestoreToken: { params: [sessionId: string]; result: string };
@@ -320,6 +334,7 @@ export type RpcMethodName = keyof RpcMethods;
 export const RPC_METHODS: { readonly [M in RpcMethodName]: { readonly access: RpcAccess; readonly sessionParam: number } } = {
   ping: { access: 'public', sessionParam: 0 },
   setCapabilities: { access: 'public', sessionParam: -1 },
+  gatewayServers: { access: 'public', sessionParam: -1 },
   connectUser: { access: 'login', sessionParam: 2 },
   connectAdmin: { access: 'login', sessionParam: 1 },
   sessionGetRestoreToken: { access: 'session', sessionParam: 0 },

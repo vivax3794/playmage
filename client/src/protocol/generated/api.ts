@@ -19,6 +19,9 @@ export function createApi(rpc: RpcCaller) {
       rpc.call('ping', SESSION, pingInfo),
     setCapabilities: (capabilities: string[]) =>
       rpc.call('setCapabilities', capabilities),
+    /** answered by our gateway; a server reached directly doesn't know it */
+    gatewayServers: () =>
+      rpc.call('gatewayServers'),
     connectUser: (userName: string, password: string, restoreSessionId?: string | null, clientVersion?: string | null, userIdStr?: string | null, rememberToken?: string | null, idTokenRef?: string | null) =>
       rpc.call('connectUser', userName, password, SESSION, restoreSessionId, clientVersion, userIdStr, rememberToken, idTokenRef),
     connectAdmin: (password: string) =>

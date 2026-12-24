@@ -1,7 +1,7 @@
 import { vi } from 'vitest';
 import { ChatBacklog } from '../core/rpc/ChatBacklog';
 import { EventBus } from '../core/rpc/EventBus';
-import type { ConnectionStatus, ServerEvent } from '../core/rpc/RpcClient';
+import type { ConnectionStatus, ServerClosed, ServerEvent } from '../core/rpc/RpcClient';
 
 /**
  * A stand-in for src/app/connection.ts: an RpcClient-like socket whose status the test drives, a real EventBus on
@@ -17,8 +17,9 @@ export function createFakeConnection() {
   const statusListeners = new Set<(status: ConnectionStatus) => void>();
   const eventListeners = new Set<(event: ServerEvent) => void>();
   const sessionListeners = new Set<(server: string | null) => void>();
-  const lostListeners = new Set<(method: string) => void>();
-  const elsewhereListeners = new Set<() => void>();
+  const lostListeners = new Set<(method: string, server: string | null) => void>();
+  const elsewhereListeners = new Set<(server: string | null) => void>();
+  const closedListeners = new Set<(closed: ServerClosed) => void>();
 
   const setStatus = (next: ConnectionStatus) => {
     status = next;
@@ -45,22 +46,30 @@ export function createFakeConnection() {
       sessionListeners.add(listener);
       return () => sessionListeners.delete(listener);
     },
-    onSessionLost: (listener: (method: string) => void) => {
+    onSessionLost: (listener: (method: string, server: string | null) => void) => {
       lostListeners.add(listener);
       return () => lostListeners.delete(listener);
     },
-    onSignedInElsewhere: (listener: () => void) => {
+    onSignedInElsewhere: (listener: (server: string | null) => void) => {
       elsewhereListeners.add(listener);
       return () => elsewhereListeners.delete(listener);
     },
+    onServerClosed: (listener: (closed: ServerClosed) => void) => {
+      closedListeners.add(listener);
+      return () => closedListeners.delete(listener);
+    },
     /** test helpers */
     setStatus,
-    loseSession: (method: string) => lostListeners.forEach((listener) => listener(method)),
+    loseSession: (method: string, server: string | null = null) => lostListeners.forEach((listener) => listener(method, server)),
     /** like the real client when the bridge closes the connection with 4001: listeners first, then closed */
     signInElsewhere: () => {
-      elsewhereListeners.forEach((listener) => listener());
+      elsewhereListeners.forEach((listener) => listener(null));
       setStatus('closed');
     },
+    /** another sign-in took one gateway server over: a call there was turned away */
+    signInElsewhereOn: (server: string) => elsewhereListeners.forEach((listener) => listener(server)),
+    /** the gateway's GATEWAY_SERVER_CLOSED for one server */
+    closeServer: (server: string, code = 1006) => closedListeners.forEach((listener) => listener({ server, code, reason: '' })),
     emit: (event: ServerEvent) => eventListeners.forEach((listener) => listener(event)),
   };
 
@@ -83,7 +92,23 @@ export function createFakeConnection() {
     },
   });
 
-  return { rpc, events, chatBacklog, api: api as Record<string, ReturnType<typeof vi.fn>>, DEFAULT_SERVER_URL: 'ws://default:17172' };
+  // every server's api is the same mocks; apiOn records which server each call went to
+  const apiOn = vi.fn<(server: string) => typeof api>(() => api);
+  let playingOn = '';
+  const setPlayingOn = vi.fn((server: string) => {
+    playingOn = server;
+  });
+
+  return {
+    rpc,
+    events,
+    chatBacklog,
+    api: api as Record<string, ReturnType<typeof vi.fn>>,
+    apiOn,
+    setPlayingOn,
+    playingOn: () => playingOn,
+    DEFAULT_SERVER_URL: 'ws://default:8787',
+  };
 }
 
 export type FakeConnection = ReturnType<typeof createFakeConnection>;

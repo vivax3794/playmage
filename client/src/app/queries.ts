@@ -13,6 +13,11 @@ export const queryClient = new QueryClient({
   },
 });
 
+// every answer cached here is the server played on's: another server's come fresh
+useSession.subscribe((state, previous) => {
+  if (state.playingOn !== previous.playingOn) queryClient.removeQueries();
+});
+
 /** Game types, formats, tournament types and AI player types offered by this server. */
 export function useServerState() {
   const signedIn = useSession((state) => state.phase === 'signedIn');
