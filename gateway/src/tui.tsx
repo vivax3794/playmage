@@ -54,7 +54,7 @@ export function StatusScreen({ status }: { status: Status }) {
       {servers.map((server) => (
         <Box key={server.entry.id}>
           <ServerCell server={server} width={28} />
-          <StageCell stage={server.release} ready={server.label ?? 'ready'} width={30} />
+          <StageCell stage={server.release} ready={server.releaseName ?? 'ready'} width={30} />
           <StageCell stage={server.build} ready="built" width={12} />
           <StageCell stage={server.proxy} ready={`ws://127.0.0.1:${server.proxy.port}`} width={40} />
         </Box>

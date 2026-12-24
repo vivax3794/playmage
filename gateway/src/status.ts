@@ -10,7 +10,8 @@ export interface Stage {
 
 export interface ServerStatus {
   entry: ServerEntry;
-  label?: string;
+  /** The build the server's release names, such as `1.4.63-dev_2026-11-17_18-06`. */
+  releaseName?: string;
   release: Stage;
   build: Stage;
   /** Only for a local test server. */

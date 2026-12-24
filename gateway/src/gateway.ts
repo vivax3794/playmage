@@ -39,7 +39,7 @@ export class Gateway {
       status.update(id, () => ({ release: { phase: 'working', detail: 'checking' } }));
       const release = await this.releases.unpack(await releaseOf(entry.home),
         (detail) => status.update(id, () => ({ release: { phase: 'working', detail } })));
-      status.update(id, () => ({ label: release.label, release: { phase: 'ready' } }));
+      status.update(id, () => ({ releaseName: release.build, release: { phase: 'ready' } }));
 
       stage = 'build';
       status.update(id, () => ({ build: { phase: 'working', detail: 'building' } }));

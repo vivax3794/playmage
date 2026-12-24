@@ -17,7 +17,7 @@ describe('StatusScreen', () => {
     const status = new Status(servers, 8788);
     const screen = render(<StatusScreen status={status} />);
     status.update('beta-local', () => ({
-      label: '1.4.63-dev', release: { phase: 'ready' }, build: { phase: 'ready' }, server: { phase: 'ready' },
+      releaseName: '1.4.63-dev', release: { phase: 'ready' }, build: { phase: 'ready' }, server: { phase: 'ready' },
     }));
     status.update('beta-local', (current) => ({ proxy: { ...current.proxy, phase: 'ready' } }));
     status.update('beta', () => ({ release: { phase: 'working', detail: 'downloading 40%' } }));

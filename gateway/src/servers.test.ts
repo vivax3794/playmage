@@ -7,7 +7,9 @@ const beta = { id: 'beta', home: 'https://xmage.today/', host: 'beta.xmage.today
 describe('parseServers', () => {
   test('reads the shipped list', () => {
     const servers = parseServers(JSON.parse(readFileSync(new URL('../servers.json', import.meta.url), 'utf8')));
-    expect(servers.map((server) => [server.id, server.local])).toEqual([['beta-local', true], ['beta', false]]);
+    expect(servers.map((server) => [server.id, server.local])).toEqual([
+      ['beta-local', true], ['beta', false], ['ymage', false],
+    ]);
   });
 
   test('refuses what it cannot route', () => {

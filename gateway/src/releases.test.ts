@@ -8,7 +8,7 @@ test('servers on one release share one unpacking', async () => {
   const cache = mkdtempSync(join(tmpdir(), 'gateway-'));
   mkdirSync(join(cache, 'releases', 'L', 'xmage', 'mage-server'), { recursive: true });
   const releases = new Releases(cache);
-  const release = { label: 'L', url: 'https://example/mage-full_L.zip' };
+  const release = { build: 'B', label: 'L', url: 'https://example/mage-full_L.zip' };
   const first = releases.unpack(release, () => {});
   const second = releases.unpack(release, () => {});
   expect(second).toBe(first);

@@ -6,7 +6,12 @@ import { pipeline } from 'node:stream/promises';
 import { exec } from './exec.js';
 
 export interface Release {
-  /** The zip's name without `mage-full_` and `.zip`: names the build, not the XMage version. */
+  /** Names the build, not the XMage version: forks keep XMage's version while their code differs. */
+  build: string;
+  /**
+   * `<launcher host>_<build>`: names the release's folders, Maven repository version and proxy jar. Two launchers
+   * may publish builds under the same name.
+   */
   label: string;
   url: string;
 }
@@ -24,13 +29,19 @@ export async function releaseOf(home: string): Promise<Release> {
   return releaseFromConfig(await response.json(), String(configUrl));
 }
 
+/**
+ * XMage's zips carry the build in their name (`mage-full_1.4.63-dev_2026-11-17_18-06.zip`). Forks that publish a plain
+ * `mage-full.zip` as a GitHub release asset, such as ymage, name the build in `XMage.version` instead.
+ */
 export function releaseFromConfig(config: unknown, source: string): Release {
-  const full = (config as { XMage?: { full?: unknown } } | null)?.XMage?.full;
+  const xmage = (config as { XMage?: { full?: unknown; version?: unknown } } | null)?.XMage;
+  const full = xmage?.full;
   if (typeof full !== 'string') throw new Error(`${source} names no full release zip (XMage.full)`);
   const zipName = new URL(full).pathname.split('/').pop() ?? '';
-  const label = zipName.replace(/^mage-full_/, '').replace(/\.zip$/, '');
-  if (!/^[\w.-]+$/.test(label)) throw new Error(`${source}: can't name a build after "${zipName}"`);
-  return { label, url: full };
+  const named = zipName.match(/^mage-full_(.+)\.zip$/)?.[1];
+  const build = named ?? (typeof xmage?.version === 'string' ? xmage.version : '');
+  if (!/^[\w.-]+$/.test(build)) throw new Error(`${source}: can't name a build after "${zipName}"`);
+  return { build, label: `${new URL(source).hostname}_${build}`, url: full };
 }
 
 /** Unpacks each release once, however many servers run it, and tells every one of them how it is going. */

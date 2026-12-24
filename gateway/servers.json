@@ -11,5 +11,11 @@
     "home": "https://xmage.today/",
     "host": "beta.xmage.today",
     "port": 17171
+  },
+  {
+    "id": "ymage",
+    "home": "https://ymage-project.github.io/",
+    "host": "ymage.matoro.cc",
+    "port": 13370
   }
 ]

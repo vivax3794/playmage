@@ -35,8 +35,8 @@ change, and a release is fetched again when a server's launcher home points at a
 | `host`, `port` | the XMage server |
 | `local` | `true` runs the release's own server in test mode on `port` (any user name, cheats on); `host` should then be `localhost` |
 
-The shipped list has the beta release twice: as a local test server (proxy on 8788) and as beta.xmage.today itself
-(proxy on 8789).
+The shipped list has the beta release twice, as a local test server (proxy on 8788) and as beta.xmage.today itself
+(proxy on 8789), then ymage.matoro.cc (proxy on 8790).
 
 Two servers on one release share its download and its proxy build; each gets its own proxy process and card
 database. A proxy or test server that exits is started again after 1 s, then after up to 30 s while it keeps exiting.
@@ -45,8 +45,11 @@ database. A proxy or test server that exits is started again after 1 s, then aft
 
 Everything goes into `.cache/` (ignored): `downloads/` (release zips), `releases/<label>/` (unpacked), `repo/` (each
 release's jars as a Maven repository, from `../proxy/scripts/xmage-repo.sh`), `proxies/<label>.jar` and
-`run/<id>/` (a proxy's working folder and card database). The label is the release zip's name without
-`mage-full_`, such as `1.4.63-dev_2026-11-17_18-06`. Deleting a folder makes the next start rebuild it.
+`run/<id>/` (a proxy's working folder and card database). The label is the launcher home's host and the
+build the release names, such as `xmage.today_1.4.63-dev_2026-11-17_18-06`: forks keep XMage's version number while
+their code differs, and may reuse each other's build names. The build is the zip's name without `mage-full_`, or the
+config's `XMage.version` for a plain `mage-full.zip` (ymage's `20261222T233602`). Deleting a folder makes the next start
+rebuild it.
 
 ## Checks
 
