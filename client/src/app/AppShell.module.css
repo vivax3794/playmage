@@ -189,25 +189,6 @@
   background: var(--ink-ghost);
 }
 
-.menuLabel {
-  padding: 6px 10px 2px;
-  color: var(--ink-dim);
-  font-size: var(--text-sm);
-}
-
-.menuCheck {
-  display: inline-grid;
-  width: 16px;
-  place-items: center;
-}
-
-.menuNote {
-  margin-left: auto;
-  padding-left: var(--space-3);
-  color: var(--ink-dim);
-  font-size: var(--text-sm);
-}
-
 .buildFoot {
   position: fixed;
   right: calc(var(--stitch-inset) + var(--space-3));

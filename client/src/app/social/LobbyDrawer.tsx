@@ -99,13 +99,16 @@ function LobbyChat() {
   );
 }
 
-/** My tables still waiting for players, to invite someone to. */
+/** My tables on the default server still waiting for players, to invite someone there to. */
 function useMyOpenTables(): TableView[] {
-  const { data: tables = [] } = useTables();
-  const me = useSession((state) => state.userName);
+  const { data: tables } = useTables();
+  const defaultServer = useSession((state) => state.defaultServer);
   return useMemo(
-    () => tables.filter((table) => !table.isTournament && table.tableState === 'WAITING' && table.seats?.some((seat) => seat.playerName === me)),
-    [tables, me],
+    () => tables
+      .filter(({ server, table }) => server.id === defaultServer && !table.isTournament && table.tableState === 'WAITING'
+        && table.seats?.some((seat) => seat.playerName === server.userName))
+      .map(({ table }) => table),
+    [tables, defaultServer],
   );
 }
 

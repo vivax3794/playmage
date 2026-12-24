@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import type { TableView } from '../../protocol/generated/views';
 import { api } from '../connection';
-import { queryClient } from '../queries';
+import { queryClient, tablesKey } from '../queries';
 import { useSession } from '../stores/session';
 import { EventsScreen } from './EventsScreen';
 
@@ -33,8 +33,9 @@ function tournamentTable(overrides: Partial<TableView>): TableView {
 }
 
 function renderEvents(tables: TableView[], userName: string) {
-  useSession.setState({ userName, roomId: 'room-1' });
-  queryClient.setQueryData(['tables', 'room-1'], tables);
+  const server = { id: '', label: 'local', phase: 'signedIn', userName, roomId: 'room-1', error: null, expired: false, signedInElsewhere: false } as const;
+  useSession.setState({ userName, roomId: 'room-1', defaultServer: '', servers: [server] });
+  queryClient.setQueryData(tablesKey(server), tables);
   return render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter>

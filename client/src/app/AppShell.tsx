@@ -1,5 +1,5 @@
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
-import { BookOpen, Check, Info, LogOut, MessageSquare, Settings, WifiOff, Wrench } from 'lucide-react';
+import { BookOpen, Info, LogOut, MessageSquare, Settings, WifiOff, Wrench } from 'lucide-react';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { APP_NAME } from './brand';
@@ -14,7 +14,6 @@ import { useLobby } from './stores/lobby';
 import { useSettings } from './stores/settings';
 import { useSession } from './stores/session';
 import { useShellUi } from './stores/shellUi';
-import { useSignInBook } from './stores/signInBook';
 import { Toaster } from './ui/Toaster';
 import { IconButton } from './ui/Button';
 import { Mark } from './ui/Mark';
@@ -97,12 +96,7 @@ export function AppShell() {
   const userName = useSession((state) => state.userName);
   const connection = useSession((state) => state.connection);
   const signOut = useSession((state) => state.signOut);
-  const servers = useSession((state) => state.servers);
-  const playingOn = useSession((state) => state.playingOn);
-  const playOn = useSession((state) => state.playOn);
-  const serverUrl = useSession((state) => state.serverUrl);
-  const ownAvatar = useSignInBook((state) => (playingOn === null ? undefined : state.gateways[serverUrl]?.looks[playingOn]?.avatarId));
-  const avatarId = useSettings((state) => ownAvatar ?? state.settings.avatarId);
+  const avatarId = useSettings((state) => state.settings.avatarId);
   const navigate = useNavigate();
   const settingsOpen = useShellUi((state) => state.settingsOpen);
   const setSettingsOpen = useShellUi((state) => state.setSettingsOpen);
@@ -160,23 +154,6 @@ export function AppShell() {
                   <Info size={16} aria-hidden="true" /> {t('shell.about')}
                 </DropdownMenu.Item>
                 <DropdownMenu.Separator className={styles.menuRule} />
-                {servers.length > 1 && (
-                  <>
-                    <DropdownMenu.Label className={styles.menuLabel}>{t('shell.playingOn')}</DropdownMenu.Label>
-                    <DropdownMenu.RadioGroup value={playingOn ?? ''} onValueChange={playOn}>
-                      {servers.map((server) => (
-                        <DropdownMenu.RadioItem key={server.id} value={server.id} disabled={server.phase !== 'signedIn'} className={styles.menuItem}>
-                          <span className={styles.menuCheck} aria-hidden="true">
-                            <DropdownMenu.ItemIndicator><Check size={16} /></DropdownMenu.ItemIndicator>
-                          </span>
-                          {server.label}
-                          {server.phase !== 'signedIn' && <span className={styles.menuNote}>{t('shell.serverSignedOut')}</span>}
-                        </DropdownMenu.RadioItem>
-                      ))}
-                    </DropdownMenu.RadioGroup>
-                    <DropdownMenu.Separator className={styles.menuRule} />
-                  </>
-                )}
                 <DropdownMenu.Item className={styles.menuItem} onSelect={() => void signOut(false)}>
                   <LogOut size={16} aria-hidden="true" /> {t('shell.signOut')}
                 </DropdownMenu.Item>

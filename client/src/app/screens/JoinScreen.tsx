@@ -2,10 +2,9 @@ import { Bot, Lock, UserRound } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { formatRules } from '../../core/decks/formats';
-import { useTables } from '../queries';
+import { refreshTables, useTables } from '../queries';
 import { useDecks } from '../stores/decks';
 import { useDeckRoster } from '../stores/useDeckRoster';
-import { useSession } from '../stores/session';
 import { Button } from '../ui/Button';
 import { Field } from '../ui/Field';
 import { Zone } from '../ui/Zone';
@@ -16,14 +15,11 @@ import styles from './JoinScreen.module.css';
 export function JoinScreen() {
   const { tableId = '' } = useParams();
   const navigate = useNavigate();
-  const { data: tables = [], dataUpdatedAt, refetch } = useTables();
+  const { data: tables, dataUpdatedAt } = useTables();
   // the cached list may predate the table: only a list fetched after the link was opened can say it's gone
   const [openedAt] = useState(() => Date.now());
-  useEffect(() => {
-    void refetch();
-  }, [refetch]);
+  useEffect(refreshTables, []);
   const fresh = dataUpdatedAt >= openedAt;
-  const userName = useSession((state) => state.userName);
   const decks = useDecks();
   const roster = useDeckRoster();
   const [deckId, setDeckId] = useState<string | null>(null);
@@ -35,17 +31,18 @@ export function JoinScreen() {
     if (!decks.loaded) void decks.refresh();
   }, [decks]);
 
-  const table = tables.find((candidate) => candidate.tableId === tableId) ?? null;
+  const entry = tables.find((candidate) => candidate.table.tableId === tableId) ?? null;
+  const table = entry?.table ?? null;
   const chosen = roster.find((deck) => deck.id === (deckId ?? decks.selectedId)) ?? roster[0] ?? null;
-  const seated = !!table?.seats?.some((seat) => seat.playerName === userName);
+  const seated = !!table?.seats?.some((seat) => seat.playerName === entry?.server.userName);
   const open = table?.tableState === 'WAITING' && !!table.seats?.some((seat) => !seat.playerName);
 
   async function join() {
-    if (!table || !chosen) return;
+    if (!entry || !chosen) return;
     setBusy(true);
     setError(null);
     try {
-      await joinTable(table, chosen.id, password);
+      await joinTable(entry, chosen.id, password);
       decks.select(chosen.id);
       navigate('/tables');
     } catch (reason) {

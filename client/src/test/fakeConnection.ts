@@ -94,9 +94,9 @@ export function createFakeConnection() {
 
   // every server's api is the same mocks; apiOn records which server each call went to
   const apiOn = vi.fn<(server: string) => typeof api>(() => api);
-  let playingOn = '';
-  const setPlayingOn = vi.fn((server: string) => {
-    playingOn = server;
+  let defaultServer = '';
+  const setDefaultServer = vi.fn((server: string) => {
+    defaultServer = server;
   });
 
   return {
@@ -105,8 +105,8 @@ export function createFakeConnection() {
     chatBacklog,
     api: api as Record<string, ReturnType<typeof vi.fn>>,
     apiOn,
-    setPlayingOn,
-    playingOn: () => playingOn,
+    setDefaultServer,
+    defaultServer: () => defaultServer,
     DEFAULT_SERVER_URL: 'ws://default:8787',
   };
 }

@@ -75,7 +75,9 @@ function isSeatedInEvent(table: Pick<TableView, 'controllerName' | 'seats'>, use
 
 /** Drafts, sealed and constructed events: join one, follow yours, or host a new one. */
 export function EventsScreen() {
-  const { data: tables = [] } = useTables();
+  const defaultServer = useSession((state) => state.defaultServer);
+  const everyTable = useTables().data;
+  const tables = useMemo(() => everyTable.filter(({ server }) => server.id === defaultServer).map(({ table }) => table), [everyTable, defaultServer]);
   const roomId = useSession((state) => state.roomId);
   const userName = useSession((state) => state.userName);
   const tournaments = useEvents((state) => state.tournaments);

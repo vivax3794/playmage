@@ -15,10 +15,10 @@ import { notify } from '../stores/toasts';
  * Tables screen.
  */
 export function TableJoinWatch() {
-  const me = useSession((state) => state.userName);
+  const signIn = useSession((state) => state.loginCount);
   const navigate = useNavigate();
   const onTables = useLocation().pathname.startsWith('/tables');
-  const [filling, setFilling] = useState(false);
+  const [filling, setFilling] = useState<ReadonlySet<string>>(() => new Set());
   // read by the subscription, which stays put while the player moves between screens
   const where = useRef({ onTables, navigate });
   useEffect(() => {
@@ -26,21 +26,30 @@ export function TableJoinWatch() {
   }, [onTables, navigate]);
 
   useEffect(() => {
-    // the last list seen per room; a new player (another sign-in) starts over
+    // the last list seen per server's room; a new sign-in starts over
     const seen = new Map<string, TableView[]>();
     return queryClient.getQueryCache().subscribe((event) => {
       if (event.type !== 'updated' || event.action.type !== 'success' || event.query.queryKey[0] !== 'tables') return;
+      const serverId = event.query.queryKey[1];
+      const me = useSession.getState().servers.find((server) => server.id === serverId)?.userName ?? '';
       const tables = (event.query.state.data as TableView[] | undefined) ?? [];
       const key = event.query.queryHash;
       const guests = newGuests(seen.get(key), tables, me);
       seen.set(key, tables);
-      setFilling(tables.some((table) => hostedFilling(table, me)));
+      const fills = tables.some((table) => hostedFilling(table, me));
+      setFilling((current) => {
+        if (current.has(key) === fills) return current;
+        const next = new Set(current);
+        if (fills) next.add(key);
+        else next.delete(key);
+        return next;
+      });
       const { onTables: there, navigate: go } = where.current;
       for (const guest of guests) announce(guest, there ? null : () => go('/tables'));
     });
-  }, [me]);
+  }, [signIn]);
 
-  return filling ? <KeepTablesFresh /> : null;
+  return filling.size > 0 ? <KeepTablesFresh /> : null;
 }
 
 /** Keeps the table list polled while it is mounted (useTables refreshes a filling table's list in a background tab too). */

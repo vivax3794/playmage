@@ -204,7 +204,7 @@ export const usePlay = create<PlayState>((set, get) => ({
       }));
       // table setup is only needed here; keep it out of the entry chunk
       const { matchOptions } = await import('../../core/game/tableSetup');
-      const aiType = seatableAiType(options.aiType, queryClient.getQueryData<ServerState>(['serverState'])?.playerTypes);
+      const aiType = seatableAiType(options.aiType, queryClient.getQueryData<ServerState>(['serverState', useSession.getState().defaultServer])?.playerTypes);
       const table = await api.roomCreateTable(roomId, matchOptions({
         name: `${userName} vs AI`,
         gameType,

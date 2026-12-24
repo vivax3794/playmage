@@ -21,8 +21,6 @@ export default {
   'shell.feedback': 'Send feedback',
   'shell.about': 'About and credits',
   'shell.signOut': 'Sign out',
-  'shell.playingOn': 'Playing on',
-  'shell.serverSignedOut': 'signed out',
 
   // sign-in
   'login.title.sit': 'Take a seat',

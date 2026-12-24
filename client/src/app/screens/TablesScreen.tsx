@@ -1,12 +1,12 @@
 import { Bot, Eye, Link2, Lock, MessageSquare, Plus, UserRound } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { api } from '../connection';
+import { api, apiOn } from '../connection';
 import { toWire } from '../decks/deckModel';
-import { refreshTables, useServerState, useTables } from '../queries';
+import { refreshTables, useServerState, useTables, type ServerTable } from '../queries';
 import { useDecks } from '../stores/decks';
 import { useDeckRoster } from '../stores/useDeckRoster';
-import { useSession } from '../stores/session';
+import { signedInServers, useSession } from '../stores/session';
 import { notify } from '../stores/toasts';
 import type { TableView } from '../../protocol/generated/views';
 import { Button, IconButton } from '../ui/Button';
@@ -37,40 +37,41 @@ const STATE_LABEL: Record<string, string> = {
   FINISHED: 'Finished',
 };
 
-/** Every table on the server: join one with your selected deck, watch a game, or host your own. */
+/** Every table on the servers you're signed in to: join one with your selected deck, watch a game, or host your own. */
 export function TablesScreen() {
   const location = useLocation();
-  const { data: tables = [], isLoading } = useTables();
-  const userName = useSession((state) => state.userName);
-  const roomId = useSession((state) => state.roomId);
+  const { data: tables, isLoading } = useTables();
+  const several = useSession((state) => signedInServers(state).length > 1);
   const decks = useDecks();
   const roster = useDeckRoster();
   const selectedDeck = roster.find((deck) => deck.id === decks.selectedId) ?? roster[0] ?? null;
   const [hostOpen, setHostOpen] = useState(!!(location.state as { host?: string } | null)?.host);
   const [busyTable, setBusyTable] = useState<string | null>(null);
   // a passworded table asks for the password in a dialog before joining
-  const [locked, setLocked] = useState<TableView | null>(null);
+  const [locked, setLocked] = useState<ServerTable | null>(null);
   const [tablePassword, setTablePassword] = useState('');
 
   useEffect(() => {
     if (!decks.loaded) void decks.refresh();
   }, [decks]);
 
-  const games = tables.filter((table) => !table.isTournament);
-  const mine = games.filter((table) => table.seats?.some((seat) => seat.playerName === userName) && table.tableState !== 'FINISHED');
-  const open = games.filter((table) => table.tableState === 'WAITING' && !mine.includes(table));
-  const running = games.filter((table) => table.tableState !== 'WAITING' && table.tableState !== 'FINISHED' && !mine.includes(table));
+  const games = tables.filter(({ table }) => !table.isTournament);
+  const mine = games.filter(({ server, table }) => table.seats?.some((seat) => seat.playerName === server.userName) && table.tableState !== 'FINISHED');
+  const open = games.filter((entry) => entry.table.tableState === 'WAITING' && !mine.includes(entry));
+  const running = games.filter((entry) => entry.table.tableState !== 'WAITING' && entry.table.tableState !== 'FINISHED' && !mine.includes(entry));
+  const badge = (entry: ServerTable) => (several ? entry.server.label : undefined);
 
-  async function join(table: TableView, password?: string) {
-    if (!roomId || !table.tableId || !selectedDeck) return;
+  async function join(entry: ServerTable, password?: string) {
+    const { table } = entry;
+    if (!table.tableId || !selectedDeck) return;
     if (table.passworded && password === undefined) {
       setTablePassword('');
-      setLocked(table);
+      setLocked(entry);
       return;
     }
     setBusyTable(table.tableId);
     try {
-      await joinTable(table, selectedDeck.id, password ?? '');
+      await joinTable(entry, selectedDeck.id, password ?? '');
     } catch (error) {
       notify("Couldn't join", error instanceof Error ? error.message : String(error), 'error');
     } finally {
@@ -78,9 +79,9 @@ export function TablesScreen() {
     }
   }
 
-  async function watch(table: TableView) {
-    if (!roomId || !table.tableId) return;
-    const ok = await api.roomWatchTable(roomId, table.tableId).catch(() => false);
+  async function watch({ server, table }: ServerTable) {
+    if (!server.roomId || !table.tableId) return;
+    const ok = await apiOn(server.id).roomWatchTable(server.roomId, table.tableId).catch(() => false);
     if (!ok) notify("Can't watch this game", 'The table does not allow spectators.', 'error');
   }
 
@@ -95,8 +96,8 @@ export function TablesScreen() {
           {mine.length > 0 && (
             <div className={styles.group}>
               <h3 className={styles.groupLabel}>Your tables</h3>
-              {mine.map((table) => (
-                <MyTable key={table.tableId} table={table} />
+              {mine.map((entry) => (
+                <MyTable key={tableKey(entry)} entry={entry} server={badge(entry)} />
               ))}
             </div>
           )}
@@ -104,9 +105,9 @@ export function TablesScreen() {
             {open.length === 0 && !isLoading && (
               <p className={styles.empty}>No open tables. Host one to invite a friend or play the AI.</p>
             )}
-            {open.map((table) => (
-              <TableRow key={table.tableId} table={table}>
-                <Button size="sm" busy={busyTable === table.tableId} disabled={!selectedDeck} onClick={() => void join(table)}>
+            {open.map((entry) => (
+              <TableRow key={tableKey(entry)} table={entry.table} server={badge(entry)}>
+                <Button size="sm" busy={busyTable === entry.table.tableId} disabled={!selectedDeck} onClick={() => void join(entry)}>
                   Join
                 </Button>
               </TableRow>
@@ -116,10 +117,10 @@ export function TablesScreen() {
 
         <Zone label="Games in progress" className={styles.list}>
           {running.length === 0 && <p className={styles.empty}>No games are being played.</p>}
-          {running.map((table) => (
-            <TableRow key={table.tableId} table={table}>
-              {table.spectatorsAllowed && (
-                <Button size="sm" variant="quiet" icon={<Eye size={16} />} onClick={() => void watch(table)}>Watch</Button>
+          {running.map((entry) => (
+            <TableRow key={tableKey(entry)} table={entry.table} server={badge(entry)}>
+              {entry.table.spectatorsAllowed && (
+                <Button size="sm" variant="quiet" icon={<Eye size={16} />} onClick={() => void watch(entry)}>Watch</Button>
               )}
             </TableRow>
           ))}
@@ -132,7 +133,7 @@ export function TablesScreen() {
         open={!!locked}
         onOpenChange={(open) => !open && setLocked(null)}
         title="Table password"
-        description={locked ? `${locked.tableName} is private. Ask the host for its password.` : undefined}
+        description={locked ? `${locked.table.tableName} is private. Ask the host for its password.` : undefined}
         width="sm"
         footer={(
           <>
@@ -168,12 +169,16 @@ export function TablesScreen() {
   );
 }
 
-export function TableRow({ table, children }: { table: TableView; children?: React.ReactNode }) {
+const tableKey = ({ server, table }: ServerTable) => `${server.id}:${table.tableId}`;
+
+/** A table in the list; `server` names the server it is on, when the player is signed in to several. */
+export function TableRow({ table, server, children }: { table: TableView; server?: string; children?: React.ReactNode }) {
   const meta = `${table.gameType} · ${(table.deckType ?? '').replace(/^Constructed - /, '')} · ${table.controllerName}`;
   return (
     <article className={styles.row}>
       <div className={styles.rowMain}>
         <h3 className={styles.tableName} title={table.tableName}>
+          {server && <span className={styles.serverBadge}>{server}</span>}
           {table.passworded && <Lock size={14} aria-label="Password required" />}
           <span className={styles.tableNameText}>{table.tableName}</span>
         </h3>
@@ -193,9 +198,10 @@ export function TableRow({ table, children }: { table: TableView; children?: Rea
   );
 }
 
-function MyTable({ table }: { table: TableView }) {
-  const roomId = useSession((state) => state.roomId);
-  const userName = useSession((state) => state.userName);
+function MyTable({ entry, server: badge }: { entry: ServerTable; server?: string }) {
+  const { server, table } = entry;
+  const { roomId, userName } = server;
+  const api = apiOn(server.id);
   const [chatOpen, setChatOpen] = useState(false);
   // the server lists the controller first, then the other seated players: "host, guest"
   const isOwner = (table.controllerName ?? '').split(', ')[0] === userName;
@@ -209,7 +215,7 @@ function MyTable({ table }: { table: TableView }) {
   };
   return (
     <>
-      <TableRow table={table}>
+      <TableRow table={table} server={badge}>
         {table.tableState === 'WAITING' && (
           <Button size="sm" variant="quiet" icon={<Link2 size={16} />} onClick={copyInvite}>Invite</Button>
         )}
@@ -226,14 +232,14 @@ function MyTable({ table }: { table: TableView }) {
           <Button size="sm" variant="quiet" onClick={() => roomId && table.tableId && void api.roomLeaveTableOrTournament(roomId, table.tableId).finally(refreshTables)}>Leave</Button>
         )}
       </TableRow>
-      {chatOpen && table.tableId && <TableChat tableId={table.tableId} />}
+      {chatOpen && table.tableId && <TableChat serverId={server.id} tableId={table.tableId} userName={userName} />}
     </>
   );
 }
 
 /** The chat of a table you sit at: talk to the others while seats fill. */
-function TableChat({ tableId }: { tableId: string }) {
-  const chat = useChatRoom(tableId, (id) => api.chatFindByTable(id));
+function TableChat({ serverId, tableId, userName }: { serverId: string; tableId: string; userName: string }) {
+  const chat = useChatRoom(tableId, (id) => apiOn(serverId).chatFindByTable(id), userName);
   return (
     <div className={styles.tableChat}>
       <ChatPanel label="Table chat" lines={chat.lines} ready={chat.ready} onSend={chat.send} empty="Say hi to the table. /help lists commands." />

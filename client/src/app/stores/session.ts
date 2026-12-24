@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { apiOn, DEFAULT_SERVER_URL, rpc, setPlayingOn, type Api } from '../connection';
+import { apiOn, DEFAULT_SERVER_URL, rpc, setDefaultServer, type Api } from '../connection';
 import { CLOSE_SIGNED_IN_ELSEWHERE, ConnectionError, RPC_ERROR, RpcError, type ConnectionStatus } from '../../core/rpc/RpcClient';
 import { forgetOpenGames } from './openGames';
 import { readJson, writeJson } from './persist';
@@ -35,7 +35,6 @@ export interface ServerSession extends ServerChoice {
 interface SignedIn {
   serverUrl: string;
   servers: (ServerChoice & { userName: string; passwordless: boolean })[];
-  playingOn?: string;
 }
 
 /** Server-issued tokens that hand our user (and its tables) back to a later connection, by server key. */
@@ -55,11 +54,12 @@ export interface SessionState {
   serverUrl: string;
   /** the servers of this sign-in, in the order they were picked */
   servers: ServerSession[];
-  /** the server the app plays on: its lobby, tables and games */
-  playingOn: string | null;
-  /** names the server played on in what the app remembers per server (open games) */
+  /**
+   * The default server: the first signed-in one, which takes the calls that name no game, table, chat or room.
+   * serverKey names it in what the app remembers per server (open games); userName and roomId are its.
+   */
+  defaultServer: string | null;
   serverKey: string;
-  /** on the server played on */
   userName: string;
   roomId: string | null;
   /** counts logins, including the silent ones after a dropped connection: a server has just handed our games back */
@@ -74,7 +74,6 @@ export interface SessionState {
   signedInElsewhere: boolean;
   /** signs in to each server; true when at least one let us in */
   signIn(serverUrl: string, servers: ServerSignIn[]): Promise<boolean>;
-  playOn(serverId: string): void;
   signOut(keepGames?: boolean): Promise<void>;
   /** after a reload: sign back in to the servers that need no password or still hold the player for our token */
   resume(): Promise<boolean>;
@@ -166,16 +165,15 @@ async function signInTo(serverUrl: string, choice: ServerSignIn): Promise<Server
 
 const signedInRecord = () => readJson<SignedIn | null>(SIGNED_IN_KEY, null);
 
-/** The phase and the server played on that follow from the servers' own phases. */
-function settled(serverUrl: string, servers: ServerSession[], wanted: string | null): Partial<SessionState> {
-  const playing = servers.find((server) => server.id === wanted && server.phase === 'signedIn')
-    ?? servers.find((server) => server.phase === 'signedIn');
-  setPlayingOn(playing?.id ?? '');
-  if (!playing) return { servers, phase: 'signedOut', playingOn: null, roomId: null };
-  return { servers, phase: 'signedIn', playingOn: playing.id, serverKey: serverKey(serverUrl, playing.id), userName: playing.userName, roomId: playing.roomId };
+/** The phase and the default server that follow from the servers' own phases. */
+function settled(serverUrl: string, servers: ServerSession[]): Partial<SessionState> {
+  const first = servers.find((server) => server.phase === 'signedIn');
+  setDefaultServer(first?.id ?? '');
+  if (!first) return { servers, phase: 'signedOut', defaultServer: null, roomId: null };
+  return { servers, phase: 'signedIn', defaultServer: first.id, serverKey: serverKey(serverUrl, first.id), userName: first.userName, roomId: first.roomId };
 }
 
-function rememberSignedIn(state: Pick<SessionState, 'serverUrl' | 'servers' | 'playingOn'>): void {
+function rememberSignedIn(state: Pick<SessionState, 'serverUrl' | 'servers'>): void {
   writeJson<SignedIn>(SIGNED_IN_KEY, {
     serverUrl: state.serverUrl,
     servers: state.servers.filter((server) => server.phase === 'signedIn').map((server) => ({
@@ -184,7 +182,6 @@ function rememberSignedIn(state: Pick<SessionState, 'serverUrl' | 'servers' | 'p
       userName: server.userName,
       passwordless: !passwords.get(serverKey(state.serverUrl, server.id)),
     })),
-    playingOn: state.playingOn ?? undefined,
   });
 }
 
@@ -195,7 +192,7 @@ export const useSession = create<SessionState>((set, get) => ({
   connection: rpc.getStatus(),
   serverUrl: remembered?.serverUrl ?? DEFAULT_SERVER_URL,
   servers: [],
-  playingOn: null,
+  defaultServer: null,
   serverKey: '',
   userName: '',
   roomId: null,
@@ -217,13 +214,11 @@ export const useSession = create<SessionState>((set, get) => ({
     try {
       await connectTo(serverUrl);
     } catch (error) {
-      set({ ...settled(serverUrl, kept, get().playingOn), error: describeError(error) });
+      set({ ...settled(serverUrl, kept), error: describeError(error) });
       return false;
     }
     const results = await Promise.all(choices.map((choice) => signInTo(serverUrl, choice)));
-    const servers = [...kept, ...results];
-    const wanted = get().playingOn ?? signedInRecord()?.playingOn ?? null;
-    const next = settled(serverUrl, servers, wanted);
+    const next = settled(serverUrl, [...kept, ...results]);
     if (next.phase !== 'signedIn') {
       // one server: its reason is the form's; several: each row says its own
       set({ ...next, error: results.length === 1 ? results[0].error : null });
@@ -232,13 +227,6 @@ export const useSession = create<SessionState>((set, get) => ({
     set((state) => ({ ...next, loginCount: state.loginCount + 1 }));
     rememberSignedIn(get());
     return results.some((result) => result.phase === 'signedIn');
-  },
-
-  playOn(serverId) {
-    const { serverUrl, servers } = get();
-    if (!servers.some((server) => server.id === serverId && server.phase === 'signedIn')) return;
-    set(settled(serverUrl, servers, serverId));
-    rememberSignedIn(get());
   },
 
   async resume() {
@@ -270,8 +258,8 @@ export const useSession = create<SessionState>((set, get) => ({
     const { serverUrl, servers } = get();
     const signedIn = servers.filter((server) => server.phase === 'signedIn');
     // signed out before the servers hear of it, so their closing connections aren't taken for drops to recover from
-    setPlayingOn('');
-    set({ phase: 'signedOut', servers: [], playingOn: null, roomId: null, error: null, expired: false, signedInElsewhere: false });
+    setDefaultServer('');
+    set({ phase: 'signedOut', servers: [], defaultServer: null, roomId: null, error: null, expired: false, signedInElsewhere: false });
     await Promise.all(signedIn.map((server) => apiOn(server.id).disconnectSession(keepGames).catch(() => undefined)));
     passwords.clear();
     // leaving for good gives the tables up, so the tokens (and the games to rejoin) are of no use any more
@@ -282,7 +270,7 @@ export const useSession = create<SessionState>((set, get) => ({
         forgetOpenGames(key, server.userName);
       }
     }
-    writeJson<SignedIn>(SIGNED_IN_KEY, { serverUrl, servers: [], playingOn: signedInRecord()?.playingOn });
+    writeJson<SignedIn>(SIGNED_IN_KEY, { serverUrl, servers: [] });
     rpc.disconnect();
   },
 }));
@@ -290,7 +278,7 @@ export const useSession = create<SessionState>((set, get) => ({
 function updateServer(serverId: string, patch: Partial<ServerSession>, overall: Partial<SessionState> = {}): void {
   const state = useSession.getState();
   const servers = state.servers.map((server) => (server.id === serverId ? { ...server, ...patch } : server));
-  const next = settled(state.serverUrl, servers, state.playingOn);
+  const next = settled(state.serverUrl, servers);
   useSession.setState(next.phase === 'signedOut' ? { ...next, ...overall } : next);
 }
 
@@ -356,10 +344,10 @@ rpc.onStatus((connection) => {
   useSession.setState({ connection });
   const state = useSession.getState();
   if (connection === 'closed' && state.phase === 'signedIn') {
-    setPlayingOn('');
+    setDefaultServer('');
     useSession.setState({
       phase: 'signedOut',
-      playingOn: null,
+      defaultServer: null,
       roomId: null,
       error: 'The connection to the server was lost.',
       servers: state.servers.map((server) => ({ ...server, phase: 'signedOut', roomId: null })),
@@ -378,9 +366,13 @@ rpc.onServerClosed(({ server, code }) => {
 
 // a call the server turned away because this connection has no session there any more
 rpc.onSessionLost((_method, server) => {
-  const playingOn = useSession.getState().playingOn;
-  const lost = server ?? playingOn;
+  const lost = server ?? useSession.getState().defaultServer;
   if (lost !== null) expire(lost);
 });
+
+/** The signed-in servers, in the order they were picked. */
+export function signedInServers(state: Pick<SessionState, 'servers'>): ServerSession[] {
+  return state.servers.filter((server) => server.phase === 'signedIn');
+}
 
 rpc.onSignedInElsewhere((server) => signedInElsewhere(server));

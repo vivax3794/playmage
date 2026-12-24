@@ -20,8 +20,8 @@ vi.mock('./MatPrint', () => ({
 
 beforeEach(() => {
   vi.useFakeTimers();
-  queryClient.setQueryData(['serverInfo'], { accounts: true });
-  useSession.setState({ phase: 'signedIn', userName: 'Alice' });
+  queryClient.setQueryData(['serverInfo', ''], { accounts: true });
+  useSession.setState({ phase: 'signedIn', userName: 'Alice', defaultServer: '' });
   usePlay.setState({ deckId: 'starter:test' });
   useDecks.setState({
     saved: [], sleeves: { 'starter:test': '#6e3f24' },

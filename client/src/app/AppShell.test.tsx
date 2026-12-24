@@ -25,7 +25,7 @@ describe('MaintenanceChip and useServerInfo', () => {
     vi.setSystemTime(start);
 
     const { MaintenanceChip, useSession, connection } = await load();
-    useSession.setState({ phase: 'signedIn', userName: 'alice', connection: 'open' });
+    useSession.setState({ phase: 'signedIn', userName: 'alice', connection: 'open', defaultServer: '' });
     connection.api.serverInfo = vi.fn(async () => ({
       maintenanceAt: start + 25_000,
       maintenanceMessage: 'Quick restart',
@@ -56,7 +56,7 @@ describe('MaintenanceChip and useServerInfo', () => {
   test('useServerInfo polls every minute while signed in', async () => {
     vi.useFakeTimers();
     const { useServerInfo, useSession, connection } = await load();
-    useSession.setState({ phase: 'signedIn', userName: 'alice', connection: 'open' });
+    useSession.setState({ phase: 'signedIn', userName: 'alice', connection: 'open', defaultServer: '' });
     connection.api.serverInfo = vi.fn(async () => ({ accounts: true }));
 
     function Probe() {

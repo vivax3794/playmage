@@ -11,8 +11,8 @@ const deck = { name: 'Forests', format: 'Constructed - Freeform', cards: [{ card
 
 function server(playerTypes: string[]) {
   vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}'));
-  useSession.setState({ roomId: 'room', userName: 'me' });
-  queryClient.setQueryData(['serverState'], { playerTypes });
+  useSession.setState({ roomId: 'room', userName: 'me', defaultServer: '' });
+  queryClient.setQueryData(['serverState', ''], { playerTypes });
   vi.spyOn(useDecks.getState(), 'loadForPlay').mockResolvedValue({ deck, id: 'mine' });
   vi.spyOn(api, 'getGameTypes').mockResolvedValue([{ name: 'Two Player Duel', minPlayers: 2, maxPlayers: 2 }]);
   const create = vi.spyOn(api, 'roomCreateTable').mockResolvedValue({ tableId: 'table' } as never);

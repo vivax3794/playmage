@@ -10,8 +10,8 @@ const direct = (userName: string, password = ''): ServerSignIn => ({ id: '', lab
 const on = (id: string, userName: string, password = ''): ServerSignIn => ({ id, label: `${id}.example:17171`, userName, password });
 
 async function load() {
-  const { useSession } = await import('./session');
-  return { useSession, fake: (await import('../connection')) as unknown as FakeConnection };
+  const { useSession, signedInServers } = await import('./session');
+  return { useSession, signedInServers, fake: (await import('../connection')) as unknown as FakeConnection };
 }
 
 function tokens() {
@@ -48,9 +48,9 @@ describe('session store', () => {
 
     expect(fake.rpc.connect).toHaveBeenCalledWith(GATEWAY);
     expect(fake.api.connectUser).toHaveBeenCalledWith('alice', '', '');
-    expect(useSession.getState()).toMatchObject({ phase: 'signedIn', roomId: 'room-1', userName: 'alice', playingOn: '', serverKey: GATEWAY, error: null });
+    expect(useSession.getState()).toMatchObject({ phase: 'signedIn', roomId: 'room-1', userName: 'alice', defaultServer: '', serverKey: GATEWAY, error: null });
     expect(tokens()).toEqual({ [GATEWAY]: { userName: 'alice', token: 'token-1' } });
-    expect(signedInSaved()).toEqual({ serverUrl: GATEWAY, servers: [{ id: '', label: 'gateway:8787', userName: 'alice', passwordless: true }], playingOn: '' });
+    expect(signedInSaved()).toEqual({ serverUrl: GATEWAY, servers: [{ id: '', label: 'gateway:8787', userName: 'alice', passwordless: true }] });
   });
 
   test('goes on as the account name the server spells, whatever case was typed', async () => {
@@ -100,15 +100,15 @@ describe('session store', () => {
   });
 
   describe('several servers', () => {
-    test('signs in to each through its own api, and plays on the first that lets us in', async () => {
+    test('signs in to each through its own api, and the first that lets us in is the default', async () => {
       const { useSession, fake } = await load();
       fake.api.connectUser.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
       expect(await useSession.getState().signIn(GATEWAY, [on('beta', 'alice', 'pw'), on('ymage', 'al')])).toBe(true);
 
       expect(fake.apiOn).toHaveBeenCalledWith('beta');
       expect(fake.apiOn).toHaveBeenCalledWith('ymage');
-      expect(fake.playingOn()).toBe('ymage');
-      expect(useSession.getState()).toMatchObject({ phase: 'signedIn', playingOn: 'ymage', userName: 'al', serverKey: `${GATEWAY}#ymage`, error: null });
+      expect(fake.defaultServer()).toBe('ymage');
+      expect(useSession.getState()).toMatchObject({ phase: 'signedIn', defaultServer: 'ymage', userName: 'al', serverKey: `${GATEWAY}#ymage`, error: null });
       expect(useSession.getState().servers.map((server) => [server.id, server.phase, server.error])).toEqual([
         ['beta', 'signedOut', expect.stringMatching(/refused/)],
         ['ymage', 'signedIn', null],
@@ -125,28 +125,23 @@ describe('session store', () => {
       expect(useSession.getState().servers.every((server) => server.error?.includes('refused'))).toBe(true);
     });
 
-    test('plays on another server, and remembers it for the next sign-in', async () => {
-      const { useSession, fake } = await load();
+    test('keeps each server its own room and name', async () => {
+      const { useSession, signedInServers, fake } = await load();
       fake.api.serverGetMainRoomId.mockResolvedValueOnce('beta-room').mockResolvedValueOnce('ymage-room');
       await useSession.getState().signIn(GATEWAY, [on('beta', 'alice'), on('ymage', 'al')]);
-      expect(useSession.getState()).toMatchObject({ playingOn: 'beta', roomId: 'beta-room' });
-
-      useSession.getState().playOn('ymage');
-      expect(useSession.getState()).toMatchObject({ playingOn: 'ymage', userName: 'al', roomId: 'ymage-room', serverKey: `${GATEWAY}#ymage` });
-      expect(fake.playingOn()).toBe('ymage');
-      expect(signedInSaved().playingOn).toBe('ymage');
-
-      await useSession.getState().signOut(true);
-      await useSession.getState().signIn(GATEWAY, [on('beta', 'alice'), on('ymage', 'al')]);
-      expect(useSession.getState().playingOn).toBe('ymage');
+      expect(useSession.getState()).toMatchObject({ defaultServer: 'beta', userName: 'alice', roomId: 'beta-room' });
+      expect(signedInServers(useSession.getState()).map((server) => [server.id, server.userName, server.roomId])).toEqual([
+        ['beta', 'alice', 'beta-room'],
+        ['ymage', 'al', 'ymage-room'],
+      ]);
     });
 
-    test('a server that restarts leaves the others signed in, and the app moves on to one of them', async () => {
+    test('a server that restarts leaves the others signed in, and the next becomes the default', async () => {
       const { useSession, fake } = await load();
       await useSession.getState().signIn(GATEWAY, [on('beta', 'alice'), on('ymage', 'al')]);
       fake.rpc.loseSession('roomJoinTable', 'beta');
 
-      expect(useSession.getState()).toMatchObject({ phase: 'signedIn', playingOn: 'ymage', expired: false });
+      expect(useSession.getState()).toMatchObject({ phase: 'signedIn', defaultServer: 'ymage', expired: false });
       expect(useSession.getState().servers.find((server) => server.id === 'beta')).toMatchObject({ phase: 'signedOut', expired: true });
       expect(Object.keys(tokens())).toEqual([`${GATEWAY}#ymage`]);
       expect(signedInSaved().servers.map((server: { id: string }) => server.id)).toEqual(['ymage']);
@@ -187,7 +182,7 @@ describe('session store', () => {
       fake.rpc.closeServer('beta', 4001);
       await flush();
       expect(fake.api.connectUser).not.toHaveBeenCalled();
-      expect(useSession.getState()).toMatchObject({ phase: 'signedIn', playingOn: 'ymage', signedInElsewhere: false });
+      expect(useSession.getState()).toMatchObject({ phase: 'signedIn', defaultServer: 'ymage', signedInElsewhere: false });
       expect(useSession.getState().servers.find((server) => server.id === 'beta')).toMatchObject({ phase: 'signedOut', signedInElsewhere: true });
     });
 

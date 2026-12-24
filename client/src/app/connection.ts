@@ -10,16 +10,29 @@ export const chatBacklog = new ChatBacklog(events);
 
 export type Api = ReturnType<typeof createApi>;
 
-/** The gateway server the app plays on; '' when the address is a server itself, or nothing is picked yet. */
-let playingOn = '';
+/** Where a call that names no game, table, chat or room goes: a signed-in gateway server, or '' for none. */
+let defaultServer = '';
 
-export function setPlayingOn(server: string): void {
-  playingOn = server;
+export function setDefaultServer(server: string): void {
+  defaultServer = server;
 }
 
-/** The API on the server the app plays on. */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Whether a call's parameters carry a server's id, which the gateway sends on to the server that made it. */
+export function carriesId(value: unknown): boolean {
+  if (typeof value === 'string') return UUID.test(value);
+  if (Array.isArray(value)) return value.some(carriesId);
+  if (value && typeof value === 'object') return Object.values(value).some(carriesId);
+  return false;
+}
+
+/**
+ * The API on whichever server a call belongs to: the gateway routes a call about a game, table, chat or room to the
+ * server it came from, and anything else goes to the default server.
+ */
 export const api: Api = createApi({
-  call: (method, ...params) => (playingOn ? rpc.callOn(playingOn, method, ...params) : rpc.call(method, ...params)),
+  call: (method, ...params) => (!defaultServer || carriesId(params) ? rpc.call(method, ...params) : rpc.callOn(defaultServer, method, ...params)),
 });
 
 const apis = new Map<string, Api>();

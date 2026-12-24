@@ -8,9 +8,12 @@ const EMPTY_LINES: ChatLine[] = [];
 
 /**
  * A table's or an event's chat while it is on screen: found with `find`, joined, followed, and left again.
- * `key` names the room (a table or tournament id); a new key joins the new room.
+ * `key` names the room (a table or tournament id); a new key joins the new room. `userName` is the player's name on
+ * the room's server, the default server's without one.
  */
-export function useChatRoom(key: string | null, find: (key: string) => Promise<string | null>) {
+export function useChatRoom(key: string | null, find: (key: string) => Promise<string | null>, userName?: string) {
+  const fallbackName = useSession((state) => state.userName);
+  const name = userName ?? fallbackName;
   const [chatId, setChatId] = useState<string | null>(null);
   const [room, setRoom] = useState<{ key: string | null; lines: ChatLine[] }>({ key, lines: EMPTY_LINES });
   const loginCount = useSession((state) => state.loginCount);
@@ -24,7 +27,7 @@ export function useChatRoom(key: string | null, find: (key: string) => Promise<s
     find(key)
       .then(async (id) => {
         if (cancelled || !id) return;
-        await api.chatJoin(id, useSession.getState().userName);
+        await api.chatJoin(id, name);
         if (cancelled) {
           api.chatLeave(id).catch(() => undefined);
           return;
@@ -58,7 +61,7 @@ export function useChatRoom(key: string | null, find: (key: string) => Promise<s
   }, [chatId, key]);
 
   const send = async (text: string) => {
-    if (chatId && text.trim()) await api.chatSendMessage(chatId, useSession.getState().userName, text.trim());
+    if (chatId && text.trim()) await api.chatSendMessage(chatId, name, text.trim());
   };
   const lines = room.key === key ? room.lines : EMPTY_LINES;
   return { lines, ready: !!chatId, send };

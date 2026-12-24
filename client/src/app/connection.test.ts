@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { resolveDefaultServerUrl } from './connection';
+import { afterEach, describe, expect, it, test, vi } from 'vitest';
+import { api, carriesId, resolveDefaultServerUrl, rpc, setDefaultServer } from './connection';
 
 describe('resolveDefaultServerUrl', () => {
   it('prefers an explicit VITE_MAGE_SERVER_URL over everything else', () => {
@@ -46,5 +46,40 @@ describe('resolveDefaultServerUrl', () => {
       sameOriginWs: 'true',
       location: { protocol: 'file:', host: '', hostname: '' },
     })).toBe('ws://localhost:8787');
+  });
+});
+
+const TABLE = '5f0c6a8e-2b1d-4c3e-9f7a-1d2e3f4a5b6c';
+
+describe('carriesId', () => {
+  test('finds a UUID anywhere in the parameters', () => {
+    expect(carriesId([TABLE])).toBe(true);
+    expect(carriesId(['me', { deck: { tableId: TABLE.toUpperCase() } }])).toBe(true);
+    expect(carriesId(['me', 'not-an-id', 3, null])).toBe(false);
+  });
+});
+
+describe('api', () => {
+  afterEach(() => {
+    setDefaultServer('');
+    vi.restoreAllMocks();
+  });
+
+  test("leaves a call about a server's own id for the gateway to route, and sends the rest to the default server", async () => {
+    const call = vi.spyOn(rpc, 'call').mockResolvedValue(true);
+    const callOn = vi.spyOn(rpc, 'callOn').mockResolvedValue({});
+    setDefaultServer('beta');
+
+    await api.matchStart(TABLE, TABLE);
+    await api.getServerState();
+
+    expect(call).toHaveBeenCalledWith('matchStart', expect.anything(), TABLE, TABLE);
+    expect(callOn).toHaveBeenCalledWith('beta', 'getServerState');
+  });
+
+  test('sends everything plainly without a default server', async () => {
+    const call = vi.spyOn(rpc, 'call').mockResolvedValue({});
+    await api.getServerState();
+    expect(call).toHaveBeenCalledWith('getServerState');
   });
 });
