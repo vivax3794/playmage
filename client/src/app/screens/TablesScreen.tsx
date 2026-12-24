@@ -168,17 +168,16 @@ export function TablesScreen() {
   );
 }
 
-function TableRow({ table, children }: { table: TableView; children?: React.ReactNode }) {
+export function TableRow({ table, children }: { table: TableView; children?: React.ReactNode }) {
+  const meta = `${table.gameType} · ${(table.deckType ?? '').replace(/^Constructed - /, '')} · ${table.controllerName}`;
   return (
     <article className={styles.row}>
       <div className={styles.rowMain}>
-        <h3 className={styles.tableName}>
+        <h3 className={styles.tableName} title={table.tableName}>
           {table.passworded && <Lock size={14} aria-label="Password required" />}
-          {table.tableName}
+          <span className={styles.tableNameText}>{table.tableName}</span>
         </h3>
-        <p className={styles.tableMeta}>
-          {table.gameType} · {(table.deckType ?? '').replace(/^Constructed - /, '')} · {table.controllerName}
-        </p>
+        <p className={styles.tableMeta} title={meta}>{meta}</p>
       </div>
       <ul className={styles.seats} aria-label="Seats">
         {(table.seats ?? []).map((seat, index) => (
