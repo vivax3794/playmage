@@ -2,7 +2,7 @@
 
 The browser client: sign in, build decks, play the AI or other players, draft and run events, at a table that aims
 for MTG Arena-level ease of play. It talks JSON-RPC over a WebSocket, in the shape of Playmat's server bridge, to our
-gateway, which connects to each XMage server.
+proxy (`../proxy`), which plays on a stock XMage server.
 
 - What it is for and who it serves: [PRODUCT.md](PRODUCT.md)
 - The design system (tokens, components, rules): [DESIGN.md](DESIGN.md)
@@ -51,24 +51,19 @@ src/
 
 ## Bringing a deck
 
-Players bring decks they already have through one import sheet (`src/app/decks/import`), opened from the Decks
-shelf, the deck builder's "From a list…" menu, or `/import`:
-
-- **A link** from Archidekt, TCGplayer, MTGTop8, Scryfall or ManaBox: the server reads the deck (`deckImportFromUrl`).
-- **A link** from Moxfield, MTGGoldfish, AetherHub, TappedOut or Deckstats: these sites block other apps, so the sheet opens the deck on its site, says where its export is, and finishes when the player pastes the list.
-- **A list** in Arena, MTGO, XMage `.dck`, MTGTop8 `.dec` or a site's text export, or a deck file dropped on the shelf.
-- **"Send to Playmage"**, a bookmarklet from Settings → Import: on a deck page it reads the deck in the player's own browser and opens `/import#deck=…`. The deck travels in the URL fragment, which no server sees.
+Players bring decks they already have as deck list text, through one import sheet (`src/app/decks/import`) opened
+from the Decks shelf or the deck builder's "From a list…" menu. It reads Arena, MTGO, XMage `.dck`, MTGTop8 `.dec`
+and the text exports of deck sites. There is no import by link: export the list on the site and paste it.
 
 ⌘V / Ctrl+V anywhere on Decks or the builder (outside a text field) opens the sheet with whatever is on the
-clipboard, and dropping a file, link or text on the shelf does the same.
+clipboard, and dropping a deck file or text on the shelf does the same.
 
 The sheet previews the deck box as it will sit on the shelf, with its curve, card list and a live legality check.
-Cards that don't match the card database become amber rows to fix (with a fuzzy printing search) or leave out;
-fixes are remembered for the next import. Commanders go into the sideboard, the XMage convention. Imported
-decks remember their site, so the Decks screen offers "Update from <site>" with a diff of what changed.
+Cards are matched against the server's card database (`lookupCards`). Those that don't match become amber rows to
+fix (with a fuzzy printing search) or leave out, and fixes are remembered for the next import. Commanders go into
+the sideboard, the XMage convention.
 
-The parsing and matching live in `src/core/deckImport` (pure, unit tested); the site table is
-`src/core/deckImport/sites.ts`.
+The parsing and matching live in `src/core/deckImport` (pure, unit tested).
 
 ## Playing together
 
@@ -78,15 +73,22 @@ The parsing and matching live in `src/core/deckImport` (pure, unit tested); the 
   whispers it. The link survives signing in first.
 - **Table and event chat** sit on your table's row and on the event screen.
 - **History**: matches that finished on the server since it last started.
-- **Spectating**: pick whose seat to watch from; players and spectators see how many are watching (`gameWatchers`).
+- **Spectating**: pick whose seat to watch from.
 - **Alerts**: while the tab is in the background, its title counts what waits for you (your move, a draft pick, a
   game starting, a whisper); Settings → Alerts adds browser notifications.
 
 ## Dev loop
 
 ```bash
-npm install
-npm run dev       # http://localhost:5173/, against a server you run yourself (default ws://localhost:17172)
+npm ci
+npm run dev       # http://localhost:5173/
+```
+
+The sign-in screen's server field defaults to `ws://localhost:8787`, the proxy (`../proxy/README.md`). To play
+against a local test server of the beta release, start one with the proxy in front of it:
+
+```bash
+cd ../proxy && node scripts/dev.mjs --home https://beta.xmage.today/
 ```
 
 To debug errors in the browser, `window.__mageErrors()` lists the last 50 reported errors.
@@ -115,7 +117,7 @@ npm run test:watch          # Vitest in watch mode
 npm run test:e2e            # Playwright specs against the dev server; specs that need a game server skip
 npm run test:e2e:ci         # the same specs against `vite preview` (run `npm run build` first)
 npm run test:e2e:app        # the live specs (e2e/app-*.spec.ts) against a running local server
-npm run test:e2e:import     # deck import against a running local server (MAGE_E2E_NETWORK=1 adds a real Archidekt deck)
+npm run test:e2e:import     # deck import against a running local server
 npm run size                # bundle-size budget of the last build
 npm run preview             # serve the production bundle
 ```
@@ -155,8 +157,8 @@ formatNumber(0.6, { style: 'percent' });            // and formatDate(date, opti
 Adding a string: add the key and its text to the right `en/*.ts` file. Keys are `area.thing` (`login.title.signIn`).
 A key with no message shows as the key itself and warns in dev.
 
-Still inline rather than in catalogs: the match screen, deck builder and importer, draft/build/event screens,
-social, Tables and History.
+Some screens still have inline English, all or in part: the match screen, deck builder and importer,
+draft/build/event screens, social, Tables and History. New text goes in the catalogs, on those screens too.
 
 ## Conventions
 

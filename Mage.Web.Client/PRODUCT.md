@@ -29,7 +29,7 @@ Arena-quality interaction on top of XMage's unrestricted card pool and formats: 
 
 - Desktop browsers first (1280x720 and up); tablets later. The match screen is not designed for phones.
 - Sessions last from a single 15-minute game to multi-hour drafts and tournaments.
-- The server is the XMage fork in this repository, reached over the WebSocket bridge (`docs/WebSocketAPI.md`).
+- The server is a stock XMage server, reached through the proxy in `../proxy` (its README describes the protocol).
 - Card images come from Scryfall.
 
 ## Capabilities and Constraints
@@ -48,7 +48,6 @@ Arena-quality interaction on top of XMage's unrestricted card pool and formats: 
 ## Evidence on Hand
 
 - Real card data and images (server card database, Scryfall).
-- Sample decks shipped with the desktop client: `../Mage.Client/release/sample-decks`.
 - No users, testimonials, ratings or press exist; do not invent any.
 
 ## Product Principles

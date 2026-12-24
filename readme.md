@@ -8,9 +8,9 @@ server and platform. Playmat's server side and platform features are gone; the c
 battlefield, stack and card zoom and many changes to how much of the game it plays for you: auto-pay, saved answers per
 deck, stops and more.
 
-It is meant to play on XMage servers: stock ones through a gateway that speaks XMage's protocol for the browser, and
-Playmat servers through the same gateway. The gateway is not written yet, so for now the client still expects a
-Playmat server.
+It plays on stock XMage servers through a proxy ([`proxy/`](proxy/README.md)) that speaks XMage's protocol for the
+browser, built against the server's own release. A gateway that runs one proxy per listed server and gives the
+client one address is next.
 
 Every line of this fork was written by an AI (Claude). Its maintainer plays it, checks what it does and spot-checks
 design choices, but doesn't review the code line by line.

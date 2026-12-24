@@ -4,7 +4,8 @@ Use this checklist before declaring the web client feature-complete against the 
 
 ## Reference Sources
 
-Use these Java client files as the source of truth when resolving behavior questions:
+Use these files of XMage's desktop client ([magefree/mage](https://github.com/magefree/mage), not in this repository)
+as the source of truth when resolving behavior questions:
 
 | Area | Java source |
 | --- | --- |
@@ -27,7 +28,7 @@ Use these Java client files as the source of truth when resolving behavior quest
 
 - [ ] `npm test` passes in `Mage.Web.Client`.
 - [ ] `npm run build` passes in `Mage.Web.Client`.
-- [ ] Known lint backlog is either fixed or explicitly documented with no new lint errors in changed files.
+- [ ] `npm run lint` passes with no warnings.
 - [ ] Callback fixture replay covers the scenario family being certified.
 - [ ] Browser testing includes current desktop Chrome plus one narrow viewport check for responsive overflow.
 - [ ] QA evidence folder or ticket includes screenshots/videos, debug export, callback fixture export, server log excerpt, and browser console state for every failed scenario.
