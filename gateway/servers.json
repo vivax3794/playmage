@@ -1,0 +1,15 @@
+[
+  {
+    "id": "beta-local",
+    "home": "https://xmage.today/",
+    "host": "localhost",
+    "port": 17171,
+    "local": true
+  },
+  {
+    "id": "beta",
+    "home": "https://xmage.today/",
+    "host": "beta.xmage.today",
+    "port": 17171
+  }
+]
