@@ -6,7 +6,7 @@ import { stripMarkup } from '../../core/game/prompt';
 import { attention } from './attention';
 import { useDecks } from './decks';
 import { forgetOpenGame, openGameRecord, openGamesToRestore, rememberOpenGame } from './openGames';
-import { useSession } from './session';
+import { serverKey as serverKeyOf, signedInServers, useSession, type ServerSession } from './session';
 import { notify } from './toasts';
 
 /** where a game was started from (START_GAME), for leaving its table between games */
@@ -35,7 +35,9 @@ interface GamesState {
   tables: Record<string, GameTable>;
   /** the deck each game is played with, when known */
   deckIds: Record<string, string>;
-  open(gameId: string, playerId: string | null, mode: GameSessionMode, table?: GameTable): GameSession;
+  /** the gateway server each game is on; null on a plain server address */
+  servers: Record<string, string | null>;
+  open(gameId: string, playerId: string | null, mode: GameSessionMode, table?: GameTable, server?: string | null): GameSession;
   /** Leave a game: tells the server (stop watching, quit the match...) and drops the local session. */
   close(gameId: string): void;
   /** Drops the local session only (the server has moved on, e.g. to the next game of the match). */
@@ -70,20 +72,46 @@ function watchForAttention(session: GameSession): () => void {
   };
 }
 
+/** The signed-in server a game is on, if it is one of them. */
+function serverOfGame(gameId: string): ServerSession | undefined {
+  const server = useGames.getState().servers[gameId];
+  return useSession.getState().servers.find((each) => each.id === server);
+}
+
+/** Where the open-game records of a game on a server are kept, and the name played under there. */
+function recordsOn(server: string | null | undefined): { serverKey: string; userName: string } {
+  const session = useSession.getState();
+  const found = session.servers.find((each) => each.id === server);
+  if (!found) return { serverKey: session.serverKey, userName: session.userName };
+  return { serverKey: serverKeyOf(session.serverUrl, found.id), userName: found.userName };
+}
+
+/** The player's name in a game: the one used on its server. */
+export function useNameInGame(gameId: string | null | undefined): string {
+  const server = useGames((state) => (gameId ? state.servers[gameId] : undefined));
+  return useSession((state) => state.servers.find((each) => each.id === server)?.userName ?? state.userName);
+}
+
+/** The player's name in a game, outside React. */
+export function nameInGame(gameId: string): string {
+  return serverOfGame(gameId)?.userName ?? useSession.getState().userName;
+}
+
 export const useGames = create<GamesState>((set, get) => ({
   sessions: {},
   latestGameId: null,
   tables: {},
   deckIds: {},
+  servers: {},
 
-  open(gameId, playerId, mode, table) {
+  open(gameId, playerId, mode, table, server = null) {
     const existing = get().sessions[gameId];
     if (existing) return existing;
     const session = new GameSession(api, events, { gameId, playerId, mode });
     const stops: (() => void)[] = [];
     if (mode === 'play') stops.push(watchForAttention(session));
     // remembered so a reload can rejoin it (replays are not worth it), until it ends: a reload then has nothing to rejoin
-    const { serverKey, userName } = useSession.getState();
+    const { serverKey, userName } = recordsOn(server);
     let deckId: string | null = null;
     if (mode !== 'replay') {
       const remembered = openGameRecord(serverKey, userName, gameId);
@@ -104,6 +132,7 @@ export const useGames = create<GamesState>((set, get) => ({
       sessions: { ...state.sessions, [gameId]: session },
       tables: table ? { ...state.tables, [gameId]: table } : state.tables,
       deckIds: deckId ? { ...state.deckIds, [gameId]: deckId } : state.deckIds,
+      servers: { ...state.servers, [gameId]: server },
       latestGameId: gameId,
     }));
     return session;
@@ -121,7 +150,7 @@ export const useGames = create<GamesState>((set, get) => ({
         endInfo,
         tableId: table?.tableId ?? null,
         parentTableId: table?.parentTableId ?? null,
-        roomId: useSession.getState().roomId,
+        roomId: (serverOfGame(gameId) ?? useSession.getState()).roomId,
       });
       // best effort: the player is leaving either way, and the server also cleans up when the session ends
       if (request) send(request).catch(() => undefined);
@@ -133,7 +162,7 @@ export const useGames = create<GamesState>((set, get) => ({
     stopWatching.get(gameId)?.();
     stopWatching.delete(gameId);
     get().sessions[gameId]?.dispose();
-    const { serverKey, userName } = useSession.getState();
+    const { serverKey, userName } = recordsOn(get().servers[gameId]);
     forgetOpenGame(serverKey, userName, gameId);
     set((state) => {
       const sessions = { ...state.sessions };
@@ -142,12 +171,14 @@ export const useGames = create<GamesState>((set, get) => ({
       delete tables[gameId];
       const deckIds = { ...state.deckIds };
       delete deckIds[gameId];
-      return { sessions, tables, deckIds, latestGameId: state.latestGameId === gameId ? null : state.latestGameId };
+      const servers = { ...state.servers };
+      delete servers[gameId];
+      return { sessions, tables, deckIds, servers, latestGameId: state.latestGameId === gameId ? null : state.latestGameId };
     });
   },
 }));
 
-events.on('START_GAME', (message) => {
+events.on('START_GAME', (message, event) => {
   const gameId = message?.gameId;
   if (!gameId) return;
   // the next game of a match replaces the finished one at the same table, once the player has moved on to it
@@ -161,7 +192,7 @@ events.on('START_GAME', (message) => {
   useGames.getState().open(gameId, message.playerId ?? null, 'play', {
     tableId: message.currentTableId ?? null,
     parentTableId: message.parentTableId ?? null,
-  });
+  }, event.server ?? null);
   api.gameJoin(gameId).catch((error) => notify('Could not join the game', String(error?.message ?? error), 'error'));
 });
 
@@ -197,7 +228,7 @@ events.on('WATCHGAME', (message, event) => {
   useGames.getState().open(gameId, null, 'watch', {
     tableId: message?.currentTableId ?? null,
     parentTableId: message?.parentTableId ?? null,
-  });
+  }, event.server ?? null);
   if (!known) api.gameWatchStart(gameId).catch((error) => notify("Couldn't watch the game", String(error?.message ?? error), 'error'));
 });
 
@@ -226,20 +257,24 @@ function watchAgain(session: GameSession): void {
     .catch(() => session.endAbsent('This game has ended.'));
 }
 
-/** Reopens the games remembered for this player (page reload); returns how many. */
+/** Reopens the games remembered for this player on each signed-in server (page reload); returns how many. */
 function restoreOpenGames(): number {
-  const { serverKey, userName } = useSession.getState();
-  const records = openGamesToRestore(serverKey, userName);
-  for (const record of records) {
-    const known = useGames.getState().sessions[record.gameId];
-    // the server may already have sent it back (START_GAME arrives as soon as the restore token is accepted)
-    if (known) continue;
-    const session = useGames.getState().open(record.gameId, record.playerId, record.mode, {
-      tableId: record.tableId, parentTableId: record.parentTableId,
-    });
-    session.markResyncing();
+  let count = 0;
+  for (const server of signedInServers(useSession.getState())) {
+    const { serverKey, userName } = recordsOn(server.id);
+    const records = openGamesToRestore(serverKey, userName);
+    count += records.length;
+    for (const record of records) {
+      const known = useGames.getState().sessions[record.gameId];
+      // the server may already have sent it back (START_GAME arrives as soon as the restore token is accepted)
+      if (known) continue;
+      const session = useGames.getState().open(record.gameId, record.playerId, record.mode, {
+        tableId: record.tableId, parentTableId: record.parentTableId,
+      }, server.id);
+      session.markResyncing();
+    }
   }
-  return records.length;
+  return count;
 }
 
 // the connection dropped: every board is stale until the server sends its game again
@@ -261,10 +296,17 @@ useSession.subscribe((state, previous) => {
   awaitRejoin();
 });
 
-// the server restarted: its games are gone, so ours are dropped rather than shown again after the next sign-in
+// a server restarted: its games are gone, so ours there are dropped rather than shown again after the next sign-in
 useSession.subscribe((state, previous) => {
-  if (!state.expired || previous.expired) return;
-  for (const gameId of Object.keys(useGames.getState().sessions)) useGames.getState().forget(gameId);
+  if (state.servers === previous.servers && state.expired === previous.expired) return;
+  const expired = (server: string | null) => {
+    const found = state.servers.find((each) => each.id === server);
+    return found ? found.expired && found.phase === 'signedOut' : state.expired && !previous.expired;
+  };
+  const { servers } = useGames.getState();
+  for (const gameId of Object.keys(useGames.getState().sessions)) {
+    if (expired(servers[gameId] ?? null)) useGames.getState().forget(gameId);
+  }
 });
 
 // profiling builds only (e2e/perf-live.mjs): a production build's autopilot reaches the games through this

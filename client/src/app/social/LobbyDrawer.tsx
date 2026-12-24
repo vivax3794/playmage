@@ -118,11 +118,14 @@ function LobbyChat() {
   const users = useLobby((state) => shownRoom(state).users);
   const incoming = useLobby((state) => state.draft);
   const names = useMemo(() => users.map((user) => user.userName ?? '').filter(Boolean), [users]);
+  const shown = useLobby(shownServer);
+  const me = useSession((state) => state.servers.find((server) => server.id === shown)?.userName);
   return (
     <ChatPanel
       label="Lobby chat"
       lines={lines}
       ready={ready}
+      myName={me}
       names={names}
       onSend={(text) => useLobby.getState().send(text)}
       incoming={incoming}

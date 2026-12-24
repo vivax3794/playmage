@@ -1,7 +1,7 @@
 import { Dices, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { formatPlanarResult, type DieRoll } from '../../core/game/dieRoll';
-import { useSession } from '../stores/session';
+import { useNameInGame } from '../stores/games';
 import { useSettings } from '../stores/settings';
 import { motionAllowed } from './flip';
 import { useMatchUi } from './matchUi';
@@ -22,11 +22,11 @@ function tumbleFace(roll: DieRoll, frame: number): string {
  * Animated die-roll toast/banner at the top of the table (#486): shows the die tumbling briefly (when animations
  * are enabled) and lands on the rolled result with the player and source card (e.g. Hoarding Ogre).
  */
-export function DieRollBanner() {
+export function DieRollBanner({ gameId }: { gameId?: string }) {
   const active = useMatchUi((state) => state.dieRoll);
   const setDieRoll = useMatchUi((state) => state.setDieRoll);
   const setZoom = useMatchUi((state) => state.setZoom);
-  const myName = useSession((state) => state.userName);
+  const myName = useNameInGame(gameId);
   const animations = useSettings((state) => state.settings.animations);
   // the roll whose tumble has finished, and the tumble's frame: set from timers only, so a new roll starts rolling
   // on its first render without a state update inside the effect

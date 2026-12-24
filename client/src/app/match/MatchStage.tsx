@@ -875,7 +875,7 @@ export function MatchStage({ session, state, onLeave }: MatchStageProps) {
             <Arrows sourceId={arrowSource} targetIds={arrowTargets} live={choosingTargets} attacks={attacks} leads={leads} defenderColors={defenderColors} />
             <PlaneBanner view={view} playable={clickable} canAct={canAct && !awaitingServer} onRoll={onClick} />
             <SchemeBanner />
-            <DieRollBanner />
+            <DieRollBanner gameId={state.gameId} />
             {mode === 'play' && <Coach view={view ?? null} mode={choosingStarter ? 'panel' : interaction.mode} awaiting={awaitingServer} gameOver={!!state.gameOver} />}
             <GameLog gameId={state.gameId} notices={state.notices} canChat={mode !== 'replay'} view={view} delayMs={state.broadcastDelayMs} inOrder={session.inOrder} />
             {mode === 'watch' && !view && state.broadcastDelayMs > 0 && (

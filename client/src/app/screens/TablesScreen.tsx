@@ -283,7 +283,7 @@ function TableChat({ serverId, tableId, userName }: { serverId: string; tableId:
   const chat = useChatRoom(tableId, (id) => apiOn(serverId).chatFindByTable(id), userName);
   return (
     <div className={styles.tableChat}>
-      <ChatPanel label="Table chat" lines={chat.lines} ready={chat.ready} onSend={chat.send} empty="Say hi to the table. /help lists commands." />
+      <ChatPanel label="Table chat" lines={chat.lines} ready={chat.ready} myName={userName} onSend={chat.send} empty="Say hi to the table. /help lists commands." />
     </div>
   );
 }

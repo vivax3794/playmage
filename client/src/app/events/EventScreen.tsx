@@ -185,5 +185,5 @@ function stateLine(state: string | undefined): string {
 /** Everyone in the event, between rounds. */
 function EventChat({ tournamentId, userName }: { tournamentId: string; userName: string }) {
   const chat = useChatRoom(tournamentId, (id) => api.chatFindByTournament(id), userName);
-  return <ChatPanel label="Event chat" lines={chat.lines} ready={chat.ready} onSend={chat.send} empty="Talk to the other players. /help lists commands." />;
+  return <ChatPanel label="Event chat" lines={chat.lines} ready={chat.ready} myName={userName} onSend={chat.send} empty="Talk to the other players. /help lists commands." />;
 }

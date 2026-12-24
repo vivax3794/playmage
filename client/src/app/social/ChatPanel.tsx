@@ -14,6 +14,8 @@ export interface ChatPanelProps {
   names?: readonly string[];
   lines: readonly ChatLine[];
   ready: boolean;
+  /** the player's name on the chat's server; the default server's without one */
+  myName?: string;
   onSend(text: string): Promise<void> | void;
   /** accessible name of the chat ("Lobby chat") */
   label: string;
@@ -31,8 +33,9 @@ export interface ChatPanelProps {
 let localSeq = 0;
 
 /** A chat: lines, whispers, links to invites, and a box that understands /help and /w. */
-export function ChatPanel({ names = [], lines, ready, onSend, label, placeholder, empty, incoming, onIncomingTaken, onLocal, className }: ChatPanelProps) {
-  const myName = useSession((state) => state.userName);
+export function ChatPanel({ names = [], lines, ready, myName: ownName, onSend, label, placeholder, empty, incoming, onIncomingTaken, onLocal, className }: ChatPanelProps) {
+  const defaultName = useSession((state) => state.userName);
+  const myName = ownName ?? defaultName;
   const [draft, setDraft] = useState('');
   const [ownLocal, setOwnLocal] = useState<ChatLine[]>([]);
   const input = useRef<HTMLInputElement>(null);

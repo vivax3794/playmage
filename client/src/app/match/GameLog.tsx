@@ -13,6 +13,7 @@ import {
 } from '../../core/game/gameLog';
 import type { CardView, ChatMessage, GameView } from '../../protocol/generated/views';
 import { api, chatBacklog, events } from '../connection';
+import { nameInGame, useNameInGame } from '../stores/games';
 import { readJson, writeJson } from '../stores/persist';
 import { useSession } from '../stores/session';
 import { IconButton } from '../ui/Button';
@@ -84,7 +85,7 @@ function useGameChat(
     api.chatFindByGame(gameId)
       .then(async (id) => {
         if (cancelled || !id) return;
-        await api.chatJoin(id, useSession.getState().userName);
+        await api.chatJoin(id, nameInGame(gameId));
         if (cancelled) {
           api.chatLeave(id).catch(() => undefined);
           return;
@@ -113,7 +114,7 @@ function useGameChat(
       handled.current.add(message);
       const parsed = parseChatMessage(message, `c${seq.current++}`);
       if (!parsed) return;
-      const me = useSession.getState().userName;
+      const me = nameInGame(gameId);
       const fromOther = parsed.tone !== 'chat' || parsed.who !== me;
       const show = () => {
         const current = latest.current;
@@ -146,7 +147,7 @@ function useGameChat(
   }, [chatId, gameId, relay, inOrder, cards]);
 
   const send = (text: string) => {
-    if (chatId && text.trim()) api.chatSendMessage(chatId, useSession.getState().userName, text.trim()).catch(() => undefined);
+    if (chatId && text.trim()) api.chatSendMessage(chatId, nameInGame(gameId), text.trim()).catch(() => undefined);
   };
   return { entries, send, ready: !!chatId, unread, clearUnread: () => setUnread(0) };
 }
@@ -167,7 +168,7 @@ export function GameLog({ gameId, notices, canChat, view, delayMs = 0, inOrder }
   const setScope = useMatchUi((state) => state.setLogScope);
   const muted = useChatMute((state) => !!state.muted[gameId]);
   const toggleMute = useChatMute((state) => state.toggleMute);
-  const myName = useSession((state) => state.userName);
+  const myName = useNameInGame(gameId);
   // every card seen this game, so lines about cards that left the table can still show them
   const cards = useRef(new Map<string, CardView>());
   useEffect(() => {

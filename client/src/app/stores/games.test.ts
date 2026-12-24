@@ -234,4 +234,48 @@ describe('games store', () => {
       { title: 'Game error', message: 'Game error occurred: java.lang.IllegalStateException: boom', tone: 'error' },
     ]);
   });
+
+  describe('several servers', () => {
+    const server = (id: string, userName: string) => (
+      { id, label: id, phase: 'signedIn', userName, roomId: `${id}-room`, error: null, expired: false, signedInElsewhere: false } as const
+    );
+
+    async function signedIn() {
+      const loaded = await load();
+      loaded.useSession.setState({
+        phase: 'signedIn', serverUrl: 'ws://gw', serverKey: 'ws://gw#beta', userName: 'alice', defaultServer: 'beta',
+        servers: [server('beta', 'alice'), server('ymage', 'al')],
+      });
+      const { useNameInGame } = await import('./games');
+      const { openGamesToRestore } = await import('./openGames');
+      return { ...loaded, useNameInGame, openGamesToRestore };
+    }
+
+    test("a game remembers its server: its record is kept there, under the name played there", async () => {
+      const { useGames, fake, openGamesToRestore } = await signedIn();
+      fake.rpc.emit({ method: 'START_GAME', messageId: 1, objectId: null, server: 'ymage', data: { gameId: 'g-y', playerId: 'p', currentTableId: 't' } } as never);
+
+      expect(useGames.getState().servers['g-y']).toBe('ymage');
+      expect(openGamesToRestore('ws://gw#ymage', 'al').map((record) => record.gameId)).toEqual(['g-y']);
+      expect(openGamesToRestore('ws://gw#beta', 'alice')).toEqual([]);
+    });
+
+    test("the player's name in a game is the one used on its server", async () => {
+      const { useGames, fake, useNameInGame } = await signedIn();
+      fake.rpc.emit({ method: 'START_GAME', messageId: 1, objectId: null, server: 'ymage', data: { gameId: 'g-y', playerId: 'p' } } as never);
+      const { renderHook } = await import('@testing-library/react');
+      expect(renderHook(() => useNameInGame('g-y')).result.current).toBe('al');
+      expect(renderHook(() => useNameInGame('unknown')).result.current).toBe('alice');
+      expect(useGames.getState().servers['unknown']).toBeUndefined();
+    });
+
+    test('a server that restarts drops only its own games', async () => {
+      const { useGames, useSession, fake } = await signedIn();
+      fake.rpc.emit({ method: 'START_GAME', messageId: 1, objectId: null, server: 'beta', data: { gameId: 'g-b', playerId: 'p' } } as never);
+      fake.rpc.emit({ method: 'START_GAME', messageId: 1, objectId: null, server: 'ymage', data: { gameId: 'g-y', playerId: 'p' } } as never);
+
+      useSession.setState({ servers: [server('beta', 'alice'), { ...server('ymage', 'al'), phase: 'signedOut', roomId: null, expired: true }] });
+      expect(Object.keys(useGames.getState().sessions)).toEqual(['g-b']);
+    });
+  });
 });
