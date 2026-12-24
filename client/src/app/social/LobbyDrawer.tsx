@@ -3,9 +3,11 @@ import { MessageCircle, MoreHorizontal, Send, X } from 'lucide-react';
 import { useEffect, useMemo } from 'react';
 import { inviteLink, toChatLines, type ChatLine } from '../../core/social/chatLine';
 import type { TableView, UsersView } from '../../protocol/generated/views';
+import { useShallow } from 'zustand/react/shallow';
+import { useT } from '../i18n';
 import { useTables } from '../queries';
-import { useLobby, type LobbyMessage, type LobbyTab } from '../stores/lobby';
-import { useSession } from '../stores/session';
+import { shownRoom, shownServer, useLobby, type LobbyMessage, type LobbyTab } from '../stores/lobby';
+import { signedInServers, useSession } from '../stores/session';
 import { notify } from '../stores/toasts';
 import { IconButton } from '../ui/Button';
 import { Avatar, Flag } from './Avatar';
@@ -39,6 +41,7 @@ export function LobbyDrawer() {
         </div>
         <IconButton label="Close lobby" icon={<X size={18} />} onClick={() => setOpen(false)} />
       </header>
+      <ServerTabs />
       <div className={styles.body} role="tabpanel" aria-label={PANEL_LABEL[tab]}>
         {tab === 'chat' ? <LobbyChat /> : <PlayerList />}
       </div>
@@ -51,11 +54,42 @@ const PANEL_LABEL: Record<LobbyTab, string> = { chat: 'Lobby chat', players: 'Pl
 function Tab({ id, label }: { id: LobbyTab; label: string }) {
   const tab = useLobby((state) => state.tab);
   const setOpen = useLobby((state) => state.setOpen);
-  const count = useLobby((state) => (id === 'players' ? state.users.length : 0));
+  const count = useLobby((state) => (id === 'players' ? shownRoom(state).users.length : 0));
   return (
     <button type="button" role="tab" aria-selected={tab === id} className={styles.tab} onClick={() => setOpen(true, id)}>
       {label}{count > 0 ? ` (${count})` : ''}
     </button>
+  );
+}
+
+/** Signed in to several servers: which one's room the drawer shows, with its unread lines. */
+function ServerTabs() {
+  const t = useT();
+  const servers = useSession(useShallow(signedInServers));
+  const shown = useLobby(shownServer);
+  const rooms = useLobby((state) => state.rooms);
+  const showServer = useLobby((state) => state.showServer);
+  if (servers.length < 2) return null;
+  return (
+    <div className={styles.serverTabs} role="tablist" aria-label={t('lobby.servers')}>
+      {servers.map((server) => {
+        const unread = rooms[server.id]?.unread ?? 0;
+        return (
+          <button
+            key={server.id}
+            type="button"
+            role="tab"
+            aria-selected={server.id === shown}
+            aria-label={unread ? t('lobby.server.unread', { server: server.label, count: unread }) : server.label}
+            className={styles.serverTab}
+            onClick={() => showServer(server.id)}
+          >
+            {server.label}
+            {unread > 0 && <span className={styles.serverUnread} aria-hidden="true">{unread > 99 ? '99+' : unread}</span>}
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
@@ -78,10 +112,10 @@ function linesOf(messages: readonly LobbyMessage[]): ChatLine[] {
 }
 
 function LobbyChat() {
-  const messages = useLobby((state) => state.messages);
+  const messages = useLobby((state) => shownRoom(state).messages);
   const lines = useMemo(() => linesOf(messages), [messages]);
-  const ready = useLobby((state) => !!state.chatId);
-  const users = useLobby((state) => state.users);
+  const ready = useLobby((state) => !!shownRoom(state).chatId);
+  const users = useLobby((state) => shownRoom(state).users);
   const incoming = useLobby((state) => state.draft);
   const names = useMemo(() => users.map((user) => user.userName ?? '').filter(Boolean), [users]);
   return (
@@ -99,23 +133,23 @@ function LobbyChat() {
   );
 }
 
-/** My tables on the default server still waiting for players, to invite someone there to. */
-function useMyOpenTables(): TableView[] {
+/** My tables on a server still waiting for players, to invite someone there to. */
+function useMyOpenTables(serverId: string | null): TableView[] {
   const { data: tables } = useTables();
-  const defaultServer = useSession((state) => state.defaultServer);
   return useMemo(
     () => tables
-      .filter(({ server, table }) => server.id === defaultServer && !table.isTournament && table.tableState === 'WAITING'
+      .filter(({ server, table }) => server.id === serverId && !table.isTournament && table.tableState === 'WAITING'
         && table.seats?.some((seat) => seat.playerName === server.userName))
       .map(({ table }) => table),
-    [tables, defaultServer],
+    [tables, serverId],
   );
 }
 
 function PlayerList() {
-  const users = useLobby((state) => state.users);
-  const me = useSession((state) => state.userName);
-  const myTables = useMyOpenTables();
+  const users = useLobby((state) => shownRoom(state).users);
+  const shown = useLobby(shownServer);
+  const me = useSession((state) => state.servers.find((server) => server.id === shown)?.userName ?? '');
+  const myTables = useMyOpenTables(shown);
   const sorted = useMemo(() => {
     const rank = (user: UsersView) => (user.userName === me ? 0 : 1);
     return [...users].sort((a, b) => rank(a) - rank(b) || (a.userName ?? '').localeCompare(b.userName ?? '', undefined, { sensitivity: 'base' }));

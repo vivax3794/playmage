@@ -1,12 +1,12 @@
 import { Users } from 'lucide-react';
-import { useLobby } from '../stores/lobby';
+import { totalOnline, totalUnread, useLobby } from '../stores/lobby';
 import styles from './LobbyDrawer.module.css';
 
-/** The rail's lobby button: who's online, and unread chat. */
+/** The rail's lobby button: who's online, and unread chat, over every server. */
 export function LobbyButton() {
   const open = useLobby((state) => state.open);
-  const unread = useLobby((state) => state.unread);
-  const online = useLobby((state) => state.users.length);
+  const unread = useLobby(totalUnread);
+  const online = useLobby(totalOnline);
   const setOpen = useLobby((state) => state.setOpen);
   return (
     <button

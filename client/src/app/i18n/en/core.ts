@@ -68,6 +68,8 @@ export default {
   'tables.server.signingIn': 'Signing in',
   'tables.server.signedOut': 'Signed out',
   'tables.host.server': 'Server',
+  'lobby.servers': 'Servers',
+  'lobby.server.unread': '{server}, {count} unread',
   'tables.host.description': 'Players on {server} see it under Open tables.',
 
   // a server the app was signed in to left while the others stay
