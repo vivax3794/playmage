@@ -39,7 +39,9 @@ npx eslint . --max-warnings 0
 node scripts/check-accessibility.mjs
 ```
 
-The client's guide, [client/README.md](client/README.md), covers its architecture and tests.
+The client's guide, [client/README.md](client/README.md), covers its architecture and tests. The working plans are in
+[`docs/`](docs/): [XMAGE_PLAN.md](docs/XMAGE_PLAN.md) for the servers, proxy and gateway, and
+[CLIENT_PLAN.md](docs/CLIENT_PLAN.md) for the client.
 
 ## Credits
 
