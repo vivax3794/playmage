@@ -336,6 +336,9 @@ final class StockApi {
                         .handler(call -> done(call.session(), s -> s.stopWatching(call.uuid(0)))),
                 named("replayStop").params("gameId", "sessionId").handler(call -> done(call.session(), s -> s.stopReplay(call.uuid(0)))),
                 named("gameResync").params("gameId", "sessionId").handler(call -> call.session().resendPrompt(call.uuid(0))),
+                // a test-mode server answers with a question: which group of its config/init.txt to run
+                named("cheatShow").params("gameId", "sessionId", "playerId")
+                        .handler(call -> done(call.session(), s -> s.cheatShow(call.uuid(0), call.uuid(2)))),
                 // game states always go out whole, so there is never a patch to recover from
                 named("gameStateResync").params("gameId", "sessionId").handler(call -> false),
                 named("sendPlayerUUID").params("gameId", "sessionId", "data?").handler(call -> {

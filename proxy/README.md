@@ -64,3 +64,5 @@ params, server callbacks pushed as `{"method", "objectId", "messageId", "data"}`
   server does the same check, except in test mode; through the proxy a test server holds decks to the format too.
   As on the server, the table owner's refused seat removes the table.
 - `gameResync` sends a game's open question again.
+- `cheatShow` asks a test-mode server for its cheats: it answers with a question listing the groups in its
+  `config/init.txt` (format in `init.example.txt` there), and runs the group picked.
