@@ -36,6 +36,7 @@ public final class JsonCodec {
             // a whole card view where a simple one is declared (the hand of a player whose turn you control) stays whole
             .registerTypeAdapter(SimpleCardView.class, (JsonSerializer<SimpleCardView>) (src, type, context) ->
                     src instanceof CardView ? context.serialize(src, CardView.class) : serializeSimpleCard(src))
+            .registerTypeAdapterFactory(new RoomDoors())
             .create();
 
     // simple views come with every draft pick and deck, so names come from a cache, not one query per card
