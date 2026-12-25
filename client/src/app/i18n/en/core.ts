@@ -74,6 +74,11 @@ export default {
   'session.left.restarted': 'It restarted, so its tables and games there are gone.',
   'session.left.lost': 'The connection to it was lost.',
 
+  // a deck the table's server refuses before you sit down
+  'deck.check.illegal': '{deck} isn’t legal in {format} on this server.',
+  'deck.check.yourDeck': 'Your deck',
+  'deck.check.more': { one: 'And {count} more problem.', other: 'And {count} more problems.' },
+
   // the deck shelf
   'decks.yourDecks': 'Your decks',
   'decks.fromStarter': { one: 'Copied from starter · {count} card', other: 'Copied from starter · {count} cards' },

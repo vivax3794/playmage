@@ -118,6 +118,38 @@ describe('TablesScreen', () => {
     expect(join).toHaveBeenCalledWith('ymage-room', 't-new', 'al', 'HUMAN', 1, expect.anything(), '');
   });
 
+  test("Host a table checks the deck on the chosen server before making the table, and an AI's illegal deck gives way to yours", async () => {
+    const deck = { name: 'Forests', format: 'Constructed - Freeform', cards: [{ cardName: 'Forest', amount: 60 }], sideboard: [] };
+    vi.spyOn(useDecks.getState(), 'loadForPlay').mockResolvedValue({ deck, id: 'starter:test' });
+    vi.spyOn(useDecks.getState(), 'loadList').mockResolvedValue(deck as never);
+    const beta = apiOn('beta');
+    vi.spyOn(beta, 'getServerState').mockResolvedValue({
+      gameTypes: [{ name: 'Two Player Duel', minPlayers: 2, maxPlayers: 2 }], deckTypes: ['Constructed - Freeform'],
+    } as never);
+    const validate = vi.spyOn(beta, 'deckValidate').mockResolvedValue({
+      valid: false, errors: [{ group: 'Deck', message: 'Must contain at least 60 cards: has only 59 cards' }],
+    } as never);
+    const create = vi.spyOn(beta, 'roomCreateTable').mockResolvedValue({ tableId: 't-new' } as never);
+    const join = vi.spyOn(beta, 'roomJoinTable').mockResolvedValue(true);
+    useDecks.setState({ saved: [], starters: [{ file: 'test', name: 'Forests', cards: 60, cover: { name: 'Forest', setCode: 'M21', cardNumber: '274' } }] });
+    show([server('beta', 'alice')], { beta: [] }, 'open');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Host a table' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Host' }));
+    expect(await within(dialog).findByText(/Forests isn’t legal in .* on this server\. Deck: Must contain at least 60 cards/)).toBeTruthy();
+    expect(create).not.toHaveBeenCalled();
+
+    const rival = { name: 'Rival', format: 'Constructed - Freeform', cards: [{ cardName: 'Island', amount: 60 }], sideboard: [] };
+    vi.spyOn(await import('../stores/aiDecks'), 'aiDecks').mockResolvedValue([rival]);
+    validate.mockImplementation(async (_type, wire) => ({ valid: wire.name !== 'Rival', errors: [] }) as never);
+    fireEvent.change(within(dialog).getByLabelText('AI players'), { target: { value: '1' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Host' }));
+    await vi.waitFor(() => expect(join).toHaveBeenCalledTimes(2));
+    expect(join.mock.calls[1][2]).toBe('AI 1');
+    expect((join.mock.calls[1][5] as { name: string }).name).toBe('Forests');
+  });
+
   test('one server needs no marks', () => {
     show([server('beta', 'alice')], { beta: [duel('t-beta', 'Beta duel')] });
     expect(within(screen.getByText('Beta duel').closest('article')!).queryByText('beta server')).toBeNull();

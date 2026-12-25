@@ -7,6 +7,7 @@ import type { ExpansionSetInfo, PlayerType, TableView, TimingOption } from '../.
 import type { WebTournamentOptions } from '../../protocol/options';
 import { useShallow } from 'zustand/react/shallow';
 import { apiOn, type Api } from '../connection';
+import { requireLegal } from '../decks/deckCheck';
 import { toWire } from '../decks/deckModel';
 import { registerMessages, t as translate, useT, type MessageKey } from '../i18n';
 import messages from '../i18n/en/events';
@@ -101,6 +102,11 @@ export function EventsScreen() {
         return;
       }
       deck = toWire((await useDecks.getState().loadForPlay(selected)).deck);
+      const checked = await requireLegal(server.id, table.deckType ?? '', deck).then(() => null, (error: Error) => error.message);
+      if (checked) {
+        notify(translate('events.joinFailed'), checked, 'error');
+        return;
+      }
       warmDeck(deck);
     }
     const ok = await apiOn(server.id).roomJoinTournament(roomId, table.tableId, userName, 'HUMAN', 1, deck).catch((error) => {
@@ -369,16 +375,16 @@ function HostDialog({ open, initialKind, onOpenChange }: { open: boolean; initia
         },
         limitedOptions: plan.limitedOptions,
       };
-      const table = await api.roomCreateTournament(roomId, options);
-      const tableId = table?.tableId;
-      if (!tableId) throw new Error(translate('events.notCreated'));
-
       let deck = EMPTY_DECK as Parameters<Api['roomJoinTournament']>[5];
       if (!limited) {
         if (!chosenDeckId) throw new Error(translate('events.pickDeckToPlay'));
         deck = toWire((await useDecks.getState().loadForPlay(chosenDeckId)).deck);
+        await requireLegal(host.id, format, deck);
         warmDeck(deck);
       }
+      const table = await api.roomCreateTournament(roomId, options);
+      const tableId = table?.tableId;
+      if (!tableId) throw new Error(translate('events.notCreated'));
       if (!await api.roomJoinTournament(roomId, tableId, userName, 'HUMAN', 1, deck)) throw new Error(translate('events.yourSeatRefused'));
       if (fillAi) {
         for (let seat = 1; seat < players; seat++) {

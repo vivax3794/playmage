@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useShallow } from 'zustand/react/shallow';
 import { apiOn } from '../connection';
+import { mayPlay, requireLegal } from '../decks/deckCheck';
 import { toWire } from '../decks/deckModel';
 import { useT } from '../i18n';
 import { refreshTables, useServerState, useTables, type ServerTable, type TableList } from '../queries';
@@ -339,6 +340,8 @@ function HostDialog({ open, onOpenChange, deckId }: { open: boolean; onOpenChang
     setError(null);
     try {
       const { deck } = await loadForPlay(deckId);
+      const wire = toWire(deck);
+      await requireLegal(server.id, deckType, wire);
       // the pictures download while the table fills, so the first hand lands with its art
       warmDeck(deck);
       const playerTypes = Array.from({ length: seatCount }, (_, index) => (index > 0 && index <= aiSeats ? 'COMPUTER_MAD' : 'HUMAN'));
@@ -353,19 +356,22 @@ function HostDialog({ open, onOpenChange, deckId }: { open: boolean; onOpenChang
         advanced,
       }));
       if (!table?.tableId) throw new Error('The server did not create the table.');
-      const wire = toWire(deck);
       if (!await api.roomJoinTable(roomId, table.tableId, userName, 'HUMAN', 1, wire, password)) {
-        throw new Error(`Your deck is not legal in ${formatRules(deckType).label}.`);
+        throw new Error('The server did not accept your seat.');
       }
       if (aiSeats > 0) {
-        // the AI brings the format's own decks, or starter decks of the right kind; a deck that doesn't fit gets a copy of yours
-        const rivals = await (await import('../stores/aiDecks')).aiDecks([], aiSeats, commander, { format: deckType }).catch(() => []);
+        // the AI brings the format's own decks, or starter decks of the right kind. The server removes the table when
+        // its owner seats an illegal deck, so a deck the format doesn't allow gives way to a copy of yours first.
+        const picked = await (await import('../stores/aiDecks')).aiDecks([], aiSeats, commander, { format: deckType }).catch(() => []);
+        const rivals = await Promise.all(Array.from({ length: aiSeats }, async (_, seat) => {
+          const rival = picked[seat] ? toWire(picked[seat]) : wire;
+          return rival === wire || await mayPlay(server.id, deckType, rival) ? rival : wire;
+        }));
         rivals.forEach(warmDeck);
-        for (let seat = 1; seat <= aiSeats; seat++) {
-          const rival = rivals[seat - 1] ? toWire(rivals[seat - 1]) : wire;
-          const aiSeatName = `AI ${seat}`;
-          const joined = await api.roomJoinTable(roomId, table.tableId, aiSeatName, 'COMPUTER_MAD', 4, rival, password);
-          if (!joined && rival !== wire) await api.roomJoinTable(roomId, table.tableId, aiSeatName, 'COMPUTER_MAD', 4, wire, password);
+        for (const [index, rival] of rivals.entries()) {
+          if (!await api.roomJoinTable(roomId, table.tableId, `AI ${index + 1}`, 'COMPUTER_MAD', 4, rival, password)) {
+            throw new Error('The server did not accept an AI seat.');
+          }
         }
       }
       refreshTables();
