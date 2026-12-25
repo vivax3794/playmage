@@ -20,7 +20,7 @@ import { useCardInfoStore } from '../cardInfo';
 import { deckColors, entryKey, finalizeDeck, groupDeck, manaCurve, printingOf } from '../deckModel';
 import { ManaCost } from '../../ui/ManaCost';
 import { ManaCurve } from '../ManaCurve';
-import { useValidation } from '../useValidation';
+import { useCheckServer, useValidation } from '../useValidation';
 import { cardLookup, useImportFlow } from './useImportFlow';
 import { useDefaultSleeve } from '../../looks/looks';
 import { sleeveOf } from '../../ui/sleeves';
@@ -267,7 +267,7 @@ function PreviewStep({ flow, draft, onDone }: { flow: Flow; draft: ImportDraft; 
   const target = useImportSheet((state) => state.target);
   const sleeves = useDecks((state) => state.sleeves);
   const defaultSleeve = useDefaultSleeve();
-  const server = useServerState();
+  const server = useServerState(useCheckServer());
   const [busy, setBusy] = useState(false);
   const { deck, counts } = useMemo(() => toDeck(draft), [draft]);
   const info = useMemo(() => {

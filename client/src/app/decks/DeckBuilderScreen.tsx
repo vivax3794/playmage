@@ -18,6 +18,7 @@ import { zoneLabel } from './zones';
 import { placePreview } from './previewPlacement';
 import { Collection } from './Collection';
 import { DeckPanel } from './DeckPanel';
+import { useCheckServer } from './useValidation';
 import type { DraggedCard, PreviewKind } from './deckDrag';
 import { useImportPaste } from './import/useImportShortcuts';
 import { Splitter } from './Splitter';
@@ -122,7 +123,7 @@ export function DeckBuilder({ initial }: { initial: DeckCardLists }) {
   const info = useCardInfo(allEntries);
   const format = deck.format || DEFAULT_FORMAT;
   const rules = formatRules(format);
-  const server = useServerState();
+  const server = useServerState(useCheckServer());
   const formats = useMemo(() => formatMenu(server.data?.deckTypes ?? [DEFAULT_FORMAT]), [server.data]);
   const identity = useCommanderIdentity(deck, info, rules);
 

@@ -32,7 +32,10 @@ import { ManaCurve } from './ManaCurve';
 import { PrintingPicker } from './PrintingPicker';
 import { SavedAnswersDialog } from './SavedAnswersDialog';
 import { SideboardPlansDialog } from './SideboardPlansDialog';
-import { useValidation } from './useValidation';
+import { useCheckServer, useValidation } from './useValidation';
+import { signedInServers, useSession } from '../stores/session';
+import { useShallow } from 'zustand/react/shallow';
+import { useT } from '../i18n';
 import styles from './DeckBuilder.module.css';
 import panel from './DeckPanel.module.css';
 
@@ -212,6 +215,7 @@ export function DeckPanel(props: DeckPanelProps) {
               </optgroup>
             ))}
           </select>
+          <CheckServerSelect />
           <span className={panel.total}>{total}{rules.deckSize ? <small> / {rules.deckSize}</small> : <small> cards</small>}</span>
           {validation.data && (validation.data.valid ? (
             <span className={[styles.chip, styles.chipOk].join(' ')}><Check size={15} aria-hidden="true" /> Legal</span>
@@ -447,6 +451,26 @@ function landSummary(deck: DeckCardLists, info: ReadonlyMap<string, CardView>): 
 }
 
 /** A zone tab; a deck card dropped on it moves there, a binder card is added there. */
+/** Which server checks the deck and lists the formats, while signed in to several: servers differ in both. */
+function CheckServerSelect() {
+  const t = useT();
+  const servers = useSession(useShallow(signedInServers));
+  const checking = useCheckServer();
+  const setPrefs = useBuilderPrefs((state) => state.set);
+  if (servers.length < 2) return null;
+  return (
+    <select
+      className={panel.format}
+      value={checking ?? ''}
+      onChange={(event) => setPrefs({ checkServer: event.target.value })}
+      aria-label={t('deck.check.server')}
+      title={t('deck.check.serverHint')}
+    >
+      {servers.map((server) => <option key={server.id} value={server.id}>{server.label}</option>)}
+    </select>
+  );
+}
+
 function ZoneTab({ id, controls, selected, label, title, count, onSelect, onDrop }: {
   id: string;
   /** the tab panel it shows */

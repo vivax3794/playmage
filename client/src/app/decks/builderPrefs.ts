@@ -4,7 +4,8 @@ import type { GroupBy, SortBy } from './deckGroups';
 
 /**
  * How the player likes the deck builder laid out, remembered per browser (not per deck): the split between the binder
- * and the deck, how the deck is drawn and grouped, the card size, and which panel sections are folded away.
+ * and the deck, how the deck is drawn and grouped, the card size, which panel sections are folded away, and the server
+ * decks are checked on.
  */
 
 /** split: the binder and the deck side by side; deck: the deck fills the page and the binder slides over it */
@@ -23,6 +24,8 @@ export interface BuilderPrefs {
   cardSize: number;
   /** sections folded away; missing means open */
   collapsed: Partial<Record<SectionKey, boolean>>;
+  /** the gateway's id of the server decks are checked on; null for the first one signed in */
+  checkServer: string | null;
 }
 
 export const PANEL_MIN = 300;
@@ -45,6 +48,7 @@ export const DEFAULT_PREFS: BuilderPrefs = {
   sortBy: 'mana',
   cardSize: CARD_SIZE_DEFAULT,
   collapsed: {},
+  checkServer: null,
 };
 
 const LAYOUTS: BuilderLayout[] = ['split', 'deck'];
@@ -68,6 +72,7 @@ export function sanitizePrefs(raw: unknown): BuilderPrefs {
     sortBy: pick(stored.sortBy, SORTS, DEFAULT_PREFS.sortBy),
     cardSize: clamp(Math.round(number(stored.cardSize, CARD_SIZE_DEFAULT)), CARD_SIZE_MIN, CARD_SIZE_MAX),
     collapsed: Object.fromEntries((['command', 'curve', 'lands'] as SectionKey[]).filter((key) => collapsed[key] === true).map((key) => [key, true])),
+    checkServer: typeof stored.checkServer === 'string' ? stored.checkServer : null,
   };
 }
 
@@ -89,8 +94,8 @@ interface PrefsState extends BuilderPrefs {
 export const useBuilderPrefs = create<PrefsState>((set, get) => {
   const save = (patch: Partial<BuilderPrefs>) => {
     set(patch);
-    const { layout, panelWidth, view, groupBy, sortBy, cardSize, collapsed } = get();
-    writeJson(KEY, { layout, panelWidth, view, groupBy, sortBy, cardSize, collapsed });
+    const { layout, panelWidth, view, groupBy, sortBy, cardSize, collapsed, checkServer } = get();
+    writeJson(KEY, { layout, panelWidth, view, groupBy, sortBy, cardSize, collapsed, checkServer });
   };
   return {
     ...loadPrefs(),

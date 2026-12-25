@@ -78,6 +78,8 @@ export default {
   'deck.check.illegal': '{deck} isn’t legal in {format} on this server.',
   'deck.check.yourDeck': 'Your deck',
   'deck.check.more': { one: 'And {count} more problem.', other: 'And {count} more problems.' },
+  'deck.check.server': 'Server to check the deck on',
+  'deck.check.serverHint': 'The formats and the legality check come from this server.',
 
   // the deck shelf
   'decks.yourDecks': 'Your decks',

@@ -5,8 +5,9 @@ import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { formatRules } from '../../core/decks/formats';
 import type { DeckCardLists } from '../../core/decks/types';
-import { api } from '../connection';
+import { api, apiOn } from '../connection';
 import { queryClient } from '../queries';
+import { useSession, type ServerSession } from '../stores/session';
 import { useBuilderPrefs } from './builderPrefs';
 import type { DeckZone } from './deckModel';
 import { DeckPanel, type DeckPanelProps } from './DeckPanel';
@@ -120,5 +121,27 @@ describe('DeckPanel', () => {
     expect(onPreview).toHaveBeenCalledWith(null);
     expect(trigger.getAttribute('data-state')).toBe('open');
     expect(screen.getByRole('menuitem', { name: 'Choose printing…' })).toBeTruthy();
+  });
+
+  test('signed in to several servers, the deck is checked on the one picked, and the pick is remembered', async () => {
+    const signedIn = (id: string): ServerSession => ({
+      id, label: `${id} server`, phase: 'signedIn', userName: 'me', roomId: `${id}-room`, error: null, expired: false, signedInElsewhere: false,
+    });
+    useSession.setState({ servers: [signedIn('beta'), signedIn('ymage')], defaultServer: 'beta' });
+    const onBeta = vi.spyOn(apiOn('beta'), 'deckValidate').mockResolvedValue({ valid: true, errors: [] });
+    const onYmage = vi.spyOn(apiOn('ymage'), 'deckValidate').mockResolvedValue({ valid: false, errors: [{ group: 'Deck', message: 'Too few cards' }] });
+    renderPanel();
+
+    await waitFor(() => expect(onBeta).toHaveBeenCalled());
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Server to check the deck on' }), 'ymage');
+    expect(await screen.findByRole('button', { name: /1 problem/ })).toBeTruthy();
+    expect(onYmage).toHaveBeenCalledWith('Constructed - Modern', expect.anything());
+    expect(useBuilderPrefs.getState().checkServer).toBe('ymage');
+    useSession.setState({ servers: [], defaultServer: null });
+  });
+
+  test('signed in to one server, there is no server to pick', () => {
+    renderPanel();
+    expect(screen.queryByRole('combobox', { name: 'Server to check the deck on' })).toBeNull();
   });
 });
