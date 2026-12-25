@@ -1,11 +1,11 @@
 /**
  * Boards to look at, set up on a real server and saved as the server sent them (`boardScenarios.live.test.ts` plays
  * them; `/dev/capture?id=<id>` draws each saved step). Each scenario starts at the player's first main phase with
- * an empty board: the practice tools add its cards, then its steps play.
+ * an empty board: the server's cheats add its cards, then its steps play.
  */
 
 export type ScenarioStep =
-  /** the practice tools: cards onto the player's battlefield or into their hand (at most 10 at a time) */
+  /** the server's cheats: cards onto the player's battlefield or into their hand */
   | { add: 'BATTLEFIELD' | 'HAND'; card: string; amount?: number }
   /**
    * cast a card from hand, or else from the graveyard; `ability` picks a half or an Adventure by a piece of its text;
@@ -32,7 +32,7 @@ export interface BoardScenario {
   id: string;
   title: string;
   /**
-   * The player's deck, for printings the practice tools can't give (they add a card's default printing): amount,
+   * The player's deck, for printings the cheats don't give (they add a card's default printing): amount,
    * name, set code and collector number. Lands nobody casts anything with otherwise.
    */
   deck?: [number, string, string, string][];
@@ -259,11 +259,12 @@ export const BOARD_SCENARIOS: BoardScenario[] = [
       { add: 'HAND', card: 'Raise the Alarm' },
       { add: 'HAND', card: 'Battlegrowth' },
       { add: 'HAND', card: 'Pressure Point' },
-      { cast: 'Raise the Alarm' },
-      { resolve: true },
+      // the counter and the tap go on before the new Soldiers come, so they land on an older one
       { cast: 'Battlegrowth', targets: ['Soldier Token'] },
       { resolve: true },
       { cast: 'Pressure Point', targets: ['Soldier Token'] },
+      { resolve: true },
+      { cast: 'Raise the Alarm' },
       { resolve: true },
       { capture: 'Four Soldiers: two made this turn, one with a counter, one tapped' },
     ],

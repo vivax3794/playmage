@@ -35,9 +35,24 @@ const DECK = deck('Scenario lands', [[40, 'Wastes']]);
 const SETTLE_MS = 400;
 const STEP_MS = 30_000;
 
+/** The name of the cheat group that makes a scenario's step `index`, an `add` step. */
+export function cheatGroup(scenario: BoardScenario, index: number): string {
+  return `scenario ${scenario.id} ${index}`;
+}
+
 /**
- * Plays one scenario on a server against its AI, through the client core as the app does, and returns the board at
- * each of its captures, as the server sent it.
+ * The scenarios' `add` steps as groups of a test-mode server's cheats (`mage-server/config/init.txt`), one group per
+ * step: `playScenario` asks for the cheat and picks the step's group.
+ */
+export function cheatFile(scenarios: readonly BoardScenario[]): string {
+  return scenarios.flatMap((scenario) => scenario.steps.flatMap((step, index) => ('add' in step
+    ? [`[${cheatGroup(scenario, index)}]`, `${step.add === 'HAND' ? 'hand' : 'battlefield'}:me:${step.card}:${step.amount ?? 1}`, '']
+    : []))).join('\n');
+}
+
+/**
+ * Plays one scenario on a test-mode server against its AI, through the client core as the app does, and returns the
+ * board at each of its captures, as the server sent it. The server's cheats must hold `cheatFile`'s groups for it.
  */
 export async function playScenario(serverUrl: string, scenario: BoardScenario, userName: string, log: (line: string) => void = () => undefined): Promise<ScenarioCaptures> {
   const rpc = new RpcClient({ stateDiffs: true });
@@ -76,9 +91,24 @@ export async function playScenario(serverUrl: string, scenario: BoardScenario, u
     });
     const captures: BoardCapture[] = [];
     await toMyMain(game, false);
-    for (const step of scenario.steps) {
+    const playerId = start.playerId;
+    for (const [index, step] of scenario.steps.entries()) {
       log(`${scenario.id}: ${JSON.stringify(step)}`);
-      await play(game, step, captures, () => question, (tool, card, amount) => api.gamePractice(gameId, tool, card, amount).then(() => undefined), async (view) => {
+      const cheat = async () => {
+        if (!playerId) throw new Error('no player id for the cheats');
+        const group = cheatGroup(scenario, index);
+        const asked = (state: GameSessionState) => state.interaction.prompt?.kind === 'chooseChoice';
+        await api.cheatShow(gameId, playerId);
+        await until(game, asked, 'the server offered no cheats (is it in test mode?)');
+        const { prompt, headline } = game.getState().interaction;
+        const choice = prompt?.kind === 'chooseChoice' ? prompt.choice : undefined;
+        const keyed = Object.entries(choice?.keyChoices ?? {}).find(([, text]) => text.includes(group))?.[0];
+        const plain = (choice?.choices ?? []).find((text) => text.includes(group));
+        const value = keyed ?? plain;
+        if (value === undefined) throw new Error(`no cheat group "${group}" offered at "${headline}"`);
+        await answer(game, { type: 'string', value });
+      };
+      await play(game, step, captures, () => question, cheat, async (view) => {
         const wanted = othersPermanents(view).filter((permanent) => permanent.name && !permanent.original && !permanent.copy && !permanent.faceDown && !permanent.isToken);
         if (wanted.length === 0) return [];
         const found = await api.lookupCards(wanted.map((permanent) => ({ cardName: permanent.name!, setCode: permanent.expansionSetCode ?? '', cardNumber: permanent.cardNumber ?? '', amount: 1 })));
@@ -99,7 +129,7 @@ async function play(
   step: ScenarioStep,
   captures: BoardCapture[],
   question: () => BoardCapture['question'],
-  practice: (tool: string, card: string, amount: number) => Promise<void>,
+  cheat: () => Promise<void>,
   lookUp: (view: GameView) => Promise<CardView[]>,
 ): Promise<void> {
   if ('capture' in step) {
@@ -122,7 +152,7 @@ async function play(
     const amount = step.amount ?? 1;
     const count = (state: GameSessionState) => (step.add === 'HAND' ? handCards(state.view) : myPermanents(state.view)).filter((card) => card.name === step.card).length;
     const before = count(game.getState());
-    await practice(step.add, step.card, amount);
+    await cheat();
     await until(game, (state) => count(state) >= before + amount, `${step.card} never arrived`);
     await settle(game, []);
     return;
@@ -136,8 +166,9 @@ async function play(
     return;
   }
   if ('activate' in step) {
-    const permanent = myPermanents(game.getState().view).find((each) => each.name === step.activate);
-    if (!permanent?.id) throw new Error(`${step.activate} is not on the battlefield`);
+    // a stock server names a Room by both doors, locked or not
+    const permanent = myPermanents(game.getState().view).find((each) => each.name === step.activate || each.name?.split(' // ').includes(step.activate));
+    if (!permanent?.id) throw new Error(`${step.activate} is not on the battlefield: ${myPermanents(game.getState().view).map((each) => each.name).join(', ')}`);
     await answer(game, { type: 'uuid', id: permanent.id });
     await settle(game, [...(step.targets ?? [])], { ability: step.ability, paying: permanent.id, until: step.until });
     return;
