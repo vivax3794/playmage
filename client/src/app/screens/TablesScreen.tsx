@@ -24,6 +24,8 @@ import { ChatPanel } from '../social/ChatPanel';
 import { useChatRoom } from '../social/useChatRoom';
 import { joinTable } from './joinTable';
 import { TableAdvancedFields } from './TableAdvancedFields';
+import { AiSeatFields } from './AiSeatFields';
+import { aiSeatsFor, gameAis, MIRROR_DECK, type AiSeat } from './aiSeats';
 import styles from './TablesScreen.module.css';
 import { PUBLIC_ORIGIN } from '../brand';
 
@@ -305,6 +307,8 @@ function HostDialog({ open, onOpenChange, deckId }: { open: boolean; onOpenChang
   const [seats, setSeats] = useState(2);
   const [wins, setWins] = useState(2);
   const [aiSeats, setAiSeats] = useState(0);
+  const [aiSetup, setAiSetup] = useState<AiSeat[]>([]);
+  const roster = useDeckRoster();
   const [password, setPassword] = useState('');
   const [advanced, setAdvanced] = useState<TableAdvanced>(DEFAULT_ADVANCED);
   const [busy, setBusy] = useState(false);
@@ -332,6 +336,14 @@ function HostDialog({ open, onOpenChange, deckId }: { open: boolean; onOpenChang
   const commander = isCommanderFormat(deckType);
   const menu = formatMenu(serverState?.deckTypes ?? []);
   const listed = menu.some((group) => group.types.includes(deckType));
+  const ais = gameAis(serverState?.playerTypes);
+  const aiCount = ais.length > 0 ? Math.min(aiSeats, seatCount - 1) : 0;
+  const ai = aiSeatsFor(aiCount, aiSetup, ais);
+  const changeAi = (index: number, patch: Partial<AiSeat>) => setAiSetup(() => {
+    const next = aiSeatsFor(Math.max(aiSetup.length, index + 1), aiSetup, ais);
+    next[index] = { ...next[index], ...patch };
+    return next;
+  });
 
   async function host() {
     if (!server || !roomId || !deckId) return;
@@ -342,9 +354,21 @@ function HostDialog({ open, onOpenChange, deckId }: { open: boolean; onOpenChang
       const { deck } = await loadForPlay(deckId);
       const wire = toWire(deck);
       await requireLegal(server.id, deckType, wire);
+      // the AI brings the deck picked for it, else the format's own decks, or starter decks of the right kind. The
+      // server removes the table when its owner seats an illegal deck, so a deck the format doesn't allow gives way to
+      // a copy of yours first.
+      const picked = aiCount === 0 ? [] : await (await import('../stores/aiDecks')).aiDecks(
+        ai.map((seat) => (seat.deck === MIRROR_DECK ? null : seat.deck)), aiCount, commander, { format: deckType, own: deckId },
+      ).catch(() => []);
+      const rivals = await Promise.all(ai.map(async (seat, index) => {
+        if (seat.deck === MIRROR_DECK || !picked[index]) return wire;
+        const rival = toWire(picked[index]);
+        return await mayPlay(server.id, deckType, rival) ? rival : wire;
+      }));
       // the pictures download while the table fills, so the first hand lands with its art
       warmDeck(deck);
-      const playerTypes = Array.from({ length: seatCount }, (_, index) => (index > 0 && index <= aiSeats ? 'COMPUTER_MAD' : 'HUMAN'));
+      rivals.forEach(warmDeck);
+      const playerTypes = Array.from({ length: seatCount }, (_, index) => (index > 0 && index <= aiCount ? ai[index - 1].type : 'HUMAN'));
       const table = await api.roomCreateTable(roomId, matchOptions({
         name: name.trim() || `${userName}'s table`,
         gameType: chosenGame,
@@ -359,19 +383,10 @@ function HostDialog({ open, onOpenChange, deckId }: { open: boolean; onOpenChang
       if (!await api.roomJoinTable(roomId, table.tableId, userName, 'HUMAN', 1, wire, password)) {
         throw new Error('The server did not accept your seat.');
       }
-      if (aiSeats > 0) {
-        // the AI brings the format's own decks, or starter decks of the right kind. The server removes the table when
-        // its owner seats an illegal deck, so a deck the format doesn't allow gives way to a copy of yours first.
-        const picked = await (await import('../stores/aiDecks')).aiDecks([], aiSeats, commander, { format: deckType }).catch(() => []);
-        const rivals = await Promise.all(Array.from({ length: aiSeats }, async (_, seat) => {
-          const rival = picked[seat] ? toWire(picked[seat]) : wire;
-          return rival === wire || await mayPlay(server.id, deckType, rival) ? rival : wire;
-        }));
-        rivals.forEach(warmDeck);
-        for (const [index, rival] of rivals.entries()) {
-          if (!await api.roomJoinTable(roomId, table.tableId, `AI ${index + 1}`, 'COMPUTER_MAD', 4, rival, password)) {
-            throw new Error('The server did not accept an AI seat.');
-          }
+      for (const [index, rival] of rivals.entries()) {
+        const seat = ai[index];
+        if (!await api.roomJoinTable(roomId, table.tableId, `AI ${index + 1}`, seat.type, seat.skill, rival, password)) {
+          throw new Error('The server did not accept an AI seat.');
         }
       }
       refreshTables();
@@ -448,13 +463,18 @@ function HostDialog({ open, onOpenChange, deckId }: { open: boolean; onOpenChang
               </select>
             </label>
           )}
-          <label className={styles.selectField}>
-            <span>AI players</span>
-            <select value={Math.min(aiSeats, seatCount - 1)} onChange={(event) => setAiSeats(Number(event.target.value))}>
-              {Array.from({ length: seatCount }, (_, index) => <option key={index} value={index}>{index === 0 ? 'None' : index}</option>)}
-            </select>
-          </label>
+          {ais.length > 0 || !serverState ? (
+            <label className={styles.selectField}>
+              <span>AI players</span>
+              <select value={aiCount} onChange={(event) => setAiSeats(Number(event.target.value))}>
+                {Array.from({ length: seatCount }, (_, index) => <option key={index} value={index}>{index === 0 ? 'None' : index}</option>)}
+              </select>
+            </label>
+          ) : (
+            <p className={styles.aiHint}>{t('tables.ai.none')}</p>
+          )}
         </div>
+        {aiCount > 0 && <AiSeatFields seats={ai} ais={ais} decks={roster} onChange={changeAi} />}
         <Field label="Password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} hint="Leave empty for an open table." />
         <TableAdvancedFields
           value={advanced}

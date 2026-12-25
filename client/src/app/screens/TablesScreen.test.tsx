@@ -125,6 +125,7 @@ describe('TablesScreen', () => {
     const beta = apiOn('beta');
     vi.spyOn(beta, 'getServerState').mockResolvedValue({
       gameTypes: [{ name: 'Two Player Duel', minPlayers: 2, maxPlayers: 2 }], deckTypes: ['Constructed - Freeform'],
+      playerTypes: ['HUMAN', 'COMPUTER_MAD'],
     } as never);
     const validate = vi.spyOn(beta, 'deckValidate').mockResolvedValue({
       valid: false, errors: [{ group: 'Deck', message: 'Must contain at least 60 cards: has only 59 cards' }],
@@ -148,6 +149,56 @@ describe('TablesScreen', () => {
     await vi.waitFor(() => expect(join).toHaveBeenCalledTimes(2));
     expect(join.mock.calls[1][2]).toBe('AI 1');
     expect((join.mock.calls[1][5] as { name: string }).name).toBe('Forests');
+  });
+
+  test('each AI seat sits with its own skill, deck and AI, among those the server offers', async () => {
+    const deck = { name: 'Forests', format: 'Variant Magic - Freeform Commander', cards: [{ cardName: 'Forest', amount: 99 }], sideboard: [{ cardName: 'Omnath', amount: 1 }] };
+    vi.spyOn(useDecks.getState(), 'loadForPlay').mockResolvedValue({ deck, id: 'starter:test' });
+    vi.spyOn(useDecks.getState(), 'loadList').mockResolvedValue(deck as never);
+    const beta = apiOn('beta');
+    vi.spyOn(beta, 'getServerState').mockResolvedValue({
+      gameTypes: [{ name: 'Freeform Commander Free For All', minPlayers: 2, maxPlayers: 4 }],
+      deckTypes: ['Variant Magic - Freeform Commander'],
+      playerTypes: ['HUMAN', 'COMPUTER_MAD', 'COMPUTER_MONTE_CARLO', 'COMPUTER_DRAFT_BOT'],
+    } as never);
+    vi.spyOn(beta, 'deckValidate').mockResolvedValue({ valid: true, errors: [] } as never);
+    vi.spyOn(beta, 'roomCreateTable').mockResolvedValue({ tableId: 't-new' } as never);
+    const join = vi.spyOn(beta, 'roomJoinTable').mockResolvedValue(true);
+    const rival = { name: 'Rival', format: 'Variant Magic - Freeform Commander', cards: [{ cardName: 'Island', amount: 99 }], sideboard: [{ cardName: 'Urza', amount: 1 }] };
+    const aiDecks = vi.spyOn(await import('../stores/aiDecks'), 'aiDecks').mockResolvedValue([rival, rival]);
+    useDecks.setState({ saved: [], starters: [{ file: 'test', name: 'Forests', cards: 100, cover: { name: 'Forest', setCode: 'M21', cardNumber: '274' } }] });
+    show([server('beta', 'alice')], { beta: [] }, 'open');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Host a table' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(await within(dialog).findByLabelText('Players'), { target: { value: '3' } });
+    fireEvent.change(within(dialog).getByLabelText('AI players'), { target: { value: '2' } });
+    fireEvent.change(within(dialog).getByLabelText('AI 1’s skill'), { target: { value: '9' } });
+    fireEvent.change(within(dialog).getByLabelText('Which AI plays AI 2'), { target: { value: 'COMPUTER_MONTE_CARLO' } });
+    fireEvent.change(within(dialog).getByLabelText('AI 2’s deck'), { target: { value: 'mirror' } });
+    expect(within(within(dialog).getByLabelText('Which AI plays AI 1')).queryByText(/draft/i)).toBeNull();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Host' }));
+
+    await vi.waitFor(() => expect(join).toHaveBeenCalledTimes(3));
+    expect(aiDecks).toHaveBeenCalledWith([null, null], 2, true, expect.objectContaining({ own: 'starter:test' }));
+    expect(join.mock.calls[1].slice(2, 5)).toEqual(['AI 1', 'COMPUTER_MAD', 9]);
+    expect((join.mock.calls[1][5] as { name: string }).name).toBe('Rival');
+    expect(join.mock.calls[2].slice(2, 5)).toEqual(['AI 2', 'COMPUTER_MONTE_CARLO', 4]);
+    expect((join.mock.calls[2][5] as { name: string }).name).toBe('Forests');
+  });
+
+  test('a server without AI players offers no AI seats', async () => {
+    vi.spyOn(useDecks.getState(), 'loadList').mockResolvedValue({ name: 'Forests', format: 'Constructed - Freeform', cards: [], sideboard: [] } as never);
+    vi.spyOn(apiOn('beta'), 'getServerState').mockResolvedValue({
+      gameTypes: [{ name: 'Two Player Duel', minPlayers: 2, maxPlayers: 2 }], deckTypes: ['Constructed - Freeform'], playerTypes: ['HUMAN'],
+    } as never);
+    useDecks.setState({ saved: [], starters: [{ file: 'test', name: 'Forests', cards: 60, cover: { name: 'Forest', setCode: 'M21', cardNumber: '274' } }] });
+    show([server('beta', 'alice')], { beta: [] }, 'open');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Host a table' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(await within(dialog).findByText('This server has no AI players.')).toBeTruthy();
+    expect(within(dialog).queryByLabelText('AI players')).toBeNull();
   });
 
   test('one server needs no marks', () => {
