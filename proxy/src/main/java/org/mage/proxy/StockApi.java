@@ -14,6 +14,7 @@ import mage.players.net.UserData;
 import mage.remote.Connection;
 import mage.remote.SessionImpl;
 import mage.utils.MageVersion;
+import mage.view.TableView;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
@@ -267,6 +268,7 @@ final class StockApi {
                         .handler(call -> {
                             DeckCardLists deck = deck(call, 6);
                             PlayerType type = OptionsMapper.toPlayerType(call.string(4));
+                            checkSeat(call.session(), call.uuid(1), call.uuid(2), call.string(3), deck);
                             return done(call.session(), s -> s.joinTable(call.uuid(1), call.uuid(2), call.string(3), type,
                                     call.integer(5), deck, call.optString(7, "")));
                         }),
@@ -275,6 +277,9 @@ final class StockApi {
                         .handler(call -> {
                             DeckCardLists deck = call.has(6) ? deck(call, 6) : null;
                             PlayerType type = OptionsMapper.toPlayerType(call.string(4));
+                            if (deck != null) {
+                                checkSeat(call.session(), call.uuid(1), call.uuid(2), call.string(3), deck);
+                            }
                             return done(call.session(), s -> s.joinTournamentTable(call.uuid(1), call.uuid(2), call.string(3),
                                     type, call.integer(5), deck, call.optString(7, "")));
                         }),
@@ -295,6 +300,7 @@ final class StockApi {
                         .handler(call -> call.session().server().isTableOwner(call.uuid(1), call.uuid(2))),
                 named("deckSubmit").params("sessionId", "tableId", "deck").handler(call -> {
                     DeckCardLists deck = deck(call, 2);
+                    checkSubmitted(call.session(), call.uuid(1), deck);
                     return done(call.session(), s -> s.submitDeck(call.uuid(1), deck));
                 }),
                 named("deckSave").params("sessionId", "tableId", "deck").handler(call -> {
@@ -448,6 +454,42 @@ final class StockApi {
 
     private static <T> T query(StockSession session, ServerQuery<T> call) throws Exception {
         return call.run(session.server());
+    }
+
+    /*
+     * Stock checks decks against the table's format only outside test mode (TableController: `!Main.isTestMode() &&
+     * !validate(deck)`), so a test server seats any deck. The proxy checks every seat and submitted deck itself, with
+     * stock's validators and wording. A table whose format it can't tell (not listed in the room, or a deck type the
+     * proxy hasn't registered) is left to the server.
+     */
+
+    /** Refuses a seat whose deck the table's format doesn't allow; like stock, the owner's refusal removes the table. */
+    private static void checkSeat(StockSession session, UUID roomId, UUID tableId, String playerName, DeckCardLists deck)
+            throws Exception {
+        TableView table = session.server().getTable(roomId, tableId).orElse(null);
+        if (table == null || (table.isTournament() && table.isLimited())) {
+            return;
+        }
+        String deckType = DeckFormats.tableDeckType(table.getDeckType());
+        String refusal = deckType == null ? null : DeckFormats.joinRefusal(deckType, playerName, deck);
+        if (refusal == null) {
+            return;
+        }
+        if (session.server().isTableOwner(roomId, tableId)) {
+            session.server().removeTable(roomId, tableId);
+        }
+        throw RpcException.serverError(refusal);
+    }
+
+    /** Refuses a deck submitted between games or for a limited event when the table's format doesn't allow it. */
+    private static void checkSubmitted(StockSession session, UUID tableId, DeckCardLists deck) throws Exception {
+        UUID roomId = session.server().getMainRoomId();
+        TableView table = roomId == null ? null : session.server().getTable(roomId, tableId).orElse(null);
+        String deckType = table == null ? null : DeckFormats.tableDeckType(table.getDeckType());
+        String refusal = deckType == null ? null : DeckFormats.submitRefusal(deckType, deck);
+        if (refusal != null) {
+            throw RpcException.serverError(refusal);
+        }
     }
 
     /**

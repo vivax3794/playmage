@@ -110,4 +110,54 @@ class CardSearchTest {
         assertThat(result.getAsJsonArray("errors")).isNotEmpty();
         assertThat(result.get("name").getAsString()).isNotEmpty();
     }
+
+    @Test
+    void refusesSeatsAndSubmittedDecksAsStockWordsIt() throws Exception {
+        Path config = Files.createTempFile("config", ".xml");
+        Files.writeString(config, "<config><deckTypes>"
+                + "<deckType name=\"Constructed - Vintage\" jar=\"mage-deck-constructed.jar\" className=\"mage.deck.Vintage\"/>"
+                + "<deckType name=\"Limited\" jar=\"mage-deck-limited.jar\" className=\"mage.deck.Limited\"/>"
+                + "</deckTypes></config>");
+        DeckFormats.register(config);
+
+        DeckCardLists short_ = new DeckCardLists();
+        short_.setCards(new ArrayList<>(List.of(new DeckCardInfo("Lightning Bolt", "149", "M11", 4))));
+        short_.setSideboard(new ArrayList<>());
+        DeckCardLists full = new DeckCardLists();
+        full.setCards(new ArrayList<>(List.of(new DeckCardInfo("Lightning Bolt", "149", "M11", 4),
+                new DeckCardInfo("Mountain", "238", "M11", 56))));
+        full.setSideboard(new ArrayList<>());
+
+        String seat = DeckFormats.joinRefusal("Constructed - Vintage", "AI 1", short_);
+        assertThat(seat).startsWith("You (AI 1) have an invalid deck for the selected ")
+                .contains(" Format. \n\n")
+                .endsWith("\n\nSelect a deck that is appropriate for the selected format and try again!");
+        assertThat(DeckFormats.submitRefusal("Limited", short_)).startsWith("Invalid deck for the selected ")
+                .endsWith("\n\nAdd enough cards and try again!");
+        assertThat(DeckFormats.joinRefusal("Constructed - Vintage", "Alice", full)).isNull();
+        assertThat(DeckFormats.submitRefusal("Limited", full)).isNull();
+    }
+
+    @Test
+    void findsATablesFormatByItsValidatorsNameAndBehindATournamentsBoosters() throws Exception {
+        Path config = Files.createTempFile("config", ".xml");
+        Files.writeString(config, "<config><deckTypes>"
+                + "<deckType name=\"Limited\" jar=\"mage-deck-limited.jar\" className=\"mage.deck.Limited\"/>"
+                + "<deckType name=\"Constructed - Vintage\" jar=\"mage-deck-constructed.jar\" className=\"mage.deck.Vintage\"/>"
+                + "<deckType name=\"Variant Magic - Commander\" jar=\"mage-deck-constructed.jar\" className=\"mage.deck.Commander\"/>"
+                + "</deckTypes></config>");
+        DeckFormats.register(config);
+
+        assertThat(DeckFormats.tableDeckType("Constructed - Vintage")).isEqualTo("Constructed - Vintage");
+        assertThat(DeckFormats.tableDeckType("Commander")).isEqualTo("Variant Magic - Commander");
+        assertThat(DeckFormats.tableDeckType("Limited M21 M21 M21")).isEqualTo("Limited");
+        assertThat(DeckFormats.tableDeckType("Limitless")).isNull();
+        assertThat(DeckFormats.tableDeckType(null)).isNull();
+
+        DeckCardLists burn = new DeckCardLists();
+        burn.setCards(new ArrayList<>(List.of(new DeckCardInfo("Lightning Bolt", "149", "M11", 4))));
+        burn.setSideboard(new ArrayList<>());
+        assertThat(DeckFormats.joinRefusal("Commander", "Alice", burn)).startsWith("You (Alice) have an invalid deck");
+        assertThat(DeckFormats.validate("Commander", burn).get("deckType").getAsString()).isEqualTo("Variant Magic - Commander");
+    }
 }

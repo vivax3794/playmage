@@ -59,4 +59,8 @@ params, server callbacks pushed as `{"method", "objectId", "messageId", "data"}`
   taken over is closed with code 4001, and must not log in again by itself. One whose session lost its link to the
   server is closed with 1012, and logs in again with its token.
 - A refused call answers with the server's reason as the error message (code -32000).
+- `roomJoinTable`, `roomJoinTournament` (constructed events) and `deckSubmit` check the deck against the table's
+  format first, with the formats `--serverConfig` names, and refuse an illegal one in the server's own words. The
+  server does the same check, except in test mode; through the proxy a test server holds decks to the format too.
+  As on the server, the table owner's refused seat removes the table.
 - `gameResync` sends a game's open question again.
