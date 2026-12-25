@@ -12,7 +12,6 @@ import { RequestDialog } from './RequestDialog';
 import { RouteError } from './screens/RouteError';
 import { useEvents } from './stores/events';
 import { useGames } from './stores/games';
-import { usePlay } from './stores/play';
 import { useSession } from './stores/session';
 import './stores/lobby';
 import './stores/settings';
@@ -28,7 +27,6 @@ function SignedIn() {
 
   useEffect(() => {
     if (!latestGameId) return;
-    usePlay.setState({ phase: 'idle', tableId: null });
     navigate(`/game/${latestGameId}`);
   }, [latestGameId, navigate]);
 
@@ -90,7 +88,6 @@ const router = createBrowserRouter([
           { path: '/tables', lazy: () => import('./screens/TablesScreen').then((m) => ({ Component: m.TablesScreen })) },
           // an invite link; signing in first comes back here
           { path: '/join/:tableId', lazy: () => import('./screens/JoinScreen').then((m) => ({ Component: m.JoinScreen })) },
-          { path: '/guide', lazy: () => import('./screens/GuideScreen').then((m) => ({ Component: m.GuideScreen })) },
           { path: '/history', lazy: () => import('./history/HistoryScreen').then((m) => ({ Component: m.HistoryScreen })) },
           // dev builds only: a list of the dev scenes
           ...(import.meta.env.DEV ? [{ path: '/dev', lazy: () => import('./dev/DevScreen').then((m) => ({ Component: m.DevScreen })) }] : []),

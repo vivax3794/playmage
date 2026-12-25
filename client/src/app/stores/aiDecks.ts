@@ -3,7 +3,16 @@ import { formatRules, isCommanderFormat } from '../../core/decks/formats';
 import { pickMetaDeck, type MetaDeck, type MetaTier } from '../../core/decks/metaDecks';
 import type { DeckCardLists } from '../../core/decks/types';
 import { META_PREFIX, rosterOf, STARTER_PREFIX, useDecks } from './decks';
-import { cardCount, MIN_DECK_SIZE, type RandomPool } from './play';
+
+/** Where a random AI deck comes from: the starter decks (a format game's own decks first), or every deck there is. */
+export type RandomPool = 'starters' | 'every';
+
+/** the smallest deck worth a game (limited size; constructed formats are checked by the server) */
+const MIN_DECK_SIZE = 40;
+
+function cardCount(cards: DeckCardLists['cards']): number {
+  return cards.reduce((sum, card) => sum + card.amount, 0);
+}
 
 const FREEFORM = 'Constructed - Freeform';
 const FREEFORM_COMMANDER = 'Variant Magic - Freeform Commander';

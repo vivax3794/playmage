@@ -7,7 +7,7 @@ import { EventBus } from '../../core/rpc/EventBus';
 import { api, rpc } from '../connection';
 import { queryClient } from '../queries';
 import { useDecks } from '../stores/decks';
-import { usePlay } from '../stores/play';
+import { useGames } from '../stores/games';
 import { useSession } from '../stores/session';
 import { useSettings } from '../stores/settings';
 import { useLooks } from '../looks/looks';
@@ -22,7 +22,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   queryClient.setQueryData(['serverInfo', ''], { accounts: true });
   useSession.setState({ phase: 'signedIn', userName: 'Alice', defaultServer: '' });
-  usePlay.setState({ deckId: 'starter:test' });
+  useGames.setState({ deckIds: { g1: 'starter:test', g4: 'starter:test' } });
   useDecks.setState({
     saved: [], sleeves: { 'starter:test': '#6e3f24' },
     starters: [{ file: 'test', name: 'Test', cards: 60, cover: { name: 'Forest', setCode: 'M21', cardNumber: '274' } }],

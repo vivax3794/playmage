@@ -463,9 +463,8 @@ describe('StartingPlayerOverlay', () => {
 });
 
 describe('GameOverOverlay', () => {
-  test('shows the result and the match score, and leaves or plays again', () => {
+  test('shows the result and the match score, and leaves', () => {
     const onLeave = vi.fn();
-    const onPlayAgain = vi.fn();
     render(
       <GameOverOverlay
         message="You won the game"
@@ -473,21 +472,17 @@ describe('GameOverOverlay', () => {
         myName="me"
         onLeave={onLeave}
         leaveLabel="Back to Tables"
-        onPlayAgain={onPlayAgain}
       />,
     );
     expect(screen.getByRole('heading', { name: 'Victory' })).toBeTruthy();
     expect(screen.getByText('You won the game.')).toBeTruthy();
     fireEvent.click(button('Back to Tables'));
-    fireEvent.click(button('Play again'));
     expect(onLeave).toHaveBeenCalledTimes(1);
-    expect(onPlayAgain).toHaveBeenCalledTimes(1);
   });
 
   test('a loss without end info reads from the message', () => {
     render(<GameOverOverlay message="You lost the game" endInfo={null} myName="me" onLeave={vi.fn()} leaveLabel="Back to Tables" />);
     expect(screen.getByRole('heading', { name: 'Defeat' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Play again' })).toBeNull();
   });
 
   test("says the match result and score in plain words, not the server's line", () => {
@@ -539,7 +534,7 @@ describe('GameOverOverlay', () => {
     expect(screen.getByRole('dialog')).toBeTruthy();
   });
 
-  test('shows the AI opponent deck name(s) from endInfo or client fallback (#416)', () => {
+  test('shows the AI opponent deck name(s) from endInfo (#416)', () => {
     const { rerender } = render(
       <GameOverOverlay
         message="You won the game"
@@ -561,18 +556,6 @@ describe('GameOverOverlay', () => {
       />,
     );
     expect(screen.getByText('Opponent decks: AI 1: Atraxa · AI 2: Urza')).toBeTruthy();
-
-    rerender(
-      <GameOverOverlay
-        message="You won the game"
-        endInfo={null}
-        myName="me"
-        onLeave={vi.fn()}
-        leaveLabel="Back to Tables"
-        opponentDecks={{ 'AI Opponent': 'Azorius Control' }}
-      />,
-    );
-    expect(screen.getByText("Opponent's deck: Azorius Control")).toBeTruthy();
   });
 });
 

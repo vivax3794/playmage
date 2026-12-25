@@ -36,7 +36,6 @@ import { useAutoAnswers } from '../stores/autoAnswers';
 import { useEvents } from '../stores/events';
 import { useDeckAnswers, useDeckManaAnswers } from '../stores/deckAnswers';
 import { useGames } from '../stores/games';
-import { usePlay } from '../stores/play';
 import { clampAiActionDelay, useAutomation, useSettings } from '../stores/settings';
 import { useManaPaymentSettings } from './useManaPaymentSettings';
 import { notify } from '../stores/toasts';
@@ -60,7 +59,6 @@ import { Arrows } from './Arrows';
 import { attackerTargetNames, combatArrows, defenderColorMap, stackLeads } from './attackArrows';
 import { buildBoard, cardKey, fitRow, type PermanentGroup, type PlayerBoard } from './boardModel';
 import { CardDetail } from './CardDetail';
-import { Coach } from './Coach';
 import { CardZoom } from './CardZoom';
 import { CombatPreview } from './CombatPreview';
 import { DamageAssigner } from './DamageAssigner';
@@ -146,7 +144,7 @@ function useKeptDefenders(view: GameView | null | undefined): GameView['combat']
 }
 
 function useSleeves(gameId: string) {
-  const deckId = usePlay((state) => state.deckId);
+  const deckId = useGames((state) => state.deckIds[gameId] ?? null);
   const sleeves = useDecks((state) => state.sleeves);
   const saved = useDecks((state) => state.saved);
   const starters = useDecks((state) => state.starters);
@@ -548,8 +546,6 @@ export function MatchStage({ session, state, onLeave }: MatchStageProps) {
     navigate(eventId ? `/event/${eventId}` : '/tables');
   }, [navigate, state.gameId, eventId, onLeave]);
   const leave = exit;
-  const deckId = usePlay((play) => play.deckId);
-  const playOpponentDecks = usePlay((play) => play.opponentDecks);
   // players see who is watching them too
   const watchers = useWatchers(state.gameId, mode === 'play' && !state.gameOver);
   // between games of a match the server deals the next game by itself: show the score, not a way out
@@ -557,11 +553,6 @@ export function MatchStage({ session, state, onLeave }: MatchStageProps) {
     const progress = mode === 'play' ? matchProgress(state.endInfo) : null;
     return progress && !progress.over ? progress : null;
   }, [mode, state.endInfo]);
-  const playAgain = useCallback(() => {
-    const { lastOptions } = usePlay.getState();
-    exit();
-    if (deckId) void usePlay.getState().playVsAi(deckId, lastOptions);
-  }, [exit, deckId]);
 
   // the arrow starts at the spell being cast (top of the stack) while choosing targets, or at whichever stack item is hovered
   const hoveredStackId = useMatchUi((ui) => ui.hoveredStackId);
@@ -876,7 +867,6 @@ export function MatchStage({ session, state, onLeave }: MatchStageProps) {
             <PlaneBanner view={view} playable={clickable} canAct={canAct && !awaitingServer} onRoll={onClick} />
             <SchemeBanner />
             <DieRollBanner gameId={state.gameId} />
-            {mode === 'play' && <Coach view={view ?? null} mode={choosingStarter ? 'panel' : interaction.mode} awaiting={awaitingServer} gameOver={!!state.gameOver} />}
             <GameLog gameId={state.gameId} notices={state.notices} canChat={mode !== 'replay'} view={view} delayMs={state.broadcastDelayMs} inOrder={session.inOrder} />
             {mode === 'watch' && !view && state.broadcastDelayMs > 0 && (
               <p className={styles.delayNote} role="status">
@@ -986,10 +976,7 @@ export function MatchStage({ session, state, onLeave }: MatchStageProps) {
                 myName={board.me?.player.name ?? null}
                 onLeave={leave}
                 leaveLabel={eventId ? 'Back to the event' : t('match.end.backToTables')}
-                // a rematch is only dealt against the computer; people go back to Tables
-                onPlayAgain={mode === 'play' && deckId && !eventId && vsAi ? playAgain : undefined}
                 onViewLog={() => useMatchUi.getState().toggleLog(true)}
-                opponentDecks={vsAi && deckId ? playOpponentDecks : undefined}
               />
             )}
             <CardZoom large={spectating && largeZoom} big={bigZoom} view={view} attackTargets={attackTargetNames} lastKnown={state.lastKnown} />

@@ -647,18 +647,15 @@ const END_GAME: Record<string, MessageKey> = { won: 'match.end.wonGame', lost: '
 const END_MATCH: Record<string, MessageKey> = { won: 'match.end.wonMatch', lost: 'match.end.lostMatch', draw: 'match.end.drawMatch' };
 
 /** The end of a game: who won, the match score, opponent deck(s), and where to go next. */
-export function GameOverOverlay({ message, endInfo, myName, onLeave, leaveLabel, onPlayAgain, onViewLog, opponentDecks }: {
+export function GameOverOverlay({ message, endInfo, myName, onLeave, leaveLabel, onViewLog }: {
   message: string;
   endInfo: GameEndView | null;
   /** the player's name, to tell from the server's message who won when there is no end-of-game info */
   myName: string | null;
   onLeave(): void;
   leaveLabel: string;
-  onPlayAgain?(): void;
   /** collapse the scrim and open the game log drawer (#483) */
   onViewLog?(): void;
-  /** fallback map of non-human opponent seat name -> deck name when endInfo has not arrived yet (#416) */
-  opponentDecks?: Record<string, string>;
 }) {
   const t = useT();
   const [inspectingBoard, setInspectingBoard] = useState(false);
@@ -688,11 +685,7 @@ export function GameOverOverlay({ message, endInfo, myName, onLeave, leaveLabel,
   const extra = stripMarkup(endInfo?.additionalInfo);
   const title = t(result ? END_TITLE[result] : 'match.end.over');
 
-  // opponent AI deck name(s): server-authoritative GameEndView first, client fallback second (#416)
-  const serverDecks = Object.entries(endInfo?.opponentDecks ?? {}).filter(([, deck]) => !!deck?.trim());
-  const deckEntries = serverDecks.length > 0
-    ? serverDecks
-    : Object.entries(opponentDecks ?? {}).filter(([, deck]) => !!deck?.trim());
+  const deckEntries = Object.entries(endInfo?.opponentDecks ?? {}).filter(([, deck]) => !!deck?.trim());
   const deckLine = deckEntries.length === 1
     ? t('match.end.opponentDeck', { deck: deckEntries[0][1] })
     : deckEntries.length > 1
@@ -740,7 +733,6 @@ export function GameOverOverlay({ message, endInfo, myName, onLeave, leaveLabel,
             </Button>
           )}
           <Button variant="print" size="lg" onClick={onLeave}>{leaveLabel}</Button>
-          {onPlayAgain && <Button variant="decision" size="xl" onClick={onPlayAgain}>Play again</Button>}
         </div>
       </div>
     </div>

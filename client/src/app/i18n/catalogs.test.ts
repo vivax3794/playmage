@@ -1,18 +1,16 @@
 import { describe, expect, test } from 'vitest';
 import about from './en/about';
-import ai from './en/ai';
 import core from './en/core';
 import events from './en/events';
 import match from './en/match';
 import settings from './en/settings';
-import guide from './en/guide';
 import { createTranslator, type Message } from './translate';
 
-const english: Record<string, Message> = { ...core, ...settings, ...events, ...about, ...ai, ...match, ...guide };
+const english: Record<string, Message> = { ...core, ...settings, ...events, ...about, ...match };
 
 describe('catalogs', () => {
   test('namespaces do not reuse a key', () => {
-    const count = [core, settings, events, about, ai, match, guide].reduce((total, catalog) => total + Object.keys(catalog).length, 0);
+    const count = [core, settings, events, about, match].reduce((total, catalog) => total + Object.keys(catalog).length, 0);
     expect(Object.keys(english)).toHaveLength(count);
   });
 
